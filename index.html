@@ -95,4 +95,120 @@ function tukarMode(modeBaru) {
   if (modeBaru === 'js') {
     document.getElementById('codeBos').value = contohJS;
     document.getElementById('previewWrap').style.display = 'none';
-    document.getElementById('codeBos
+    document.getElementById('codeBos').style.color = '#00ff88';
+  } else {
+    document.getElementById('codeBos').value = contohHTML;
+    document.getElementById('codeBos').style.color = '#ffcc00';
+  }
+  document.getElementById('output').innerText = "Mode ditukar ke " + (modeBaru === 'js' ? "JavaScript" : "HTML / Web App") + ". Tekan RUN untuk tengok!";
+}
+
+function getRenderUrl() {
+  const input = document.getElementById('renderUrl').value.trim();
+  if (input) return input.replace(/\/$/, '');
+  return RENDER_URL;
+}
+
+function jalankan() {
+  const code = document.getElementById('codeBos').value;
+  const out = document.getElementById('output');
+
+  if (MODE === 'html') {
+    // Untuk HTML - Tunjuk kat iframe putih tu!
+    document.getElementById('previewWrap').style.display = 'block';
+    const iframe = document.getElementById('preview');
+    iframe.srcdoc = code;
+    out.innerText = "✅ BERJAYA! Aplikasi Web Bos dah jalan!\n\nTengok kat bawah ni, aplikasi Bos yang Bos buat tu dah nampak! Scroll bawah sikit!";
+    out.style.color = "#a7f3d0";
+    document.getElementById('previewWrap').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+
+  // Untuk JavaScript - Pakai eval
+  try {
+    let logs = [];
+    const oldLog = console.log;
+    console.log = (...args) => { logs.push(args.join(' ')); };
+    let hasil = eval(code);
+    console.log = oldLog;
+    let teks = "";
+    if (logs.length > 0) teks += logs.join('\n') + "\n";
+    if (hasil !== undefined) teks += "\nHasil: " + hasil;
+    if (!teks) teks = "Code jalan! Tiada output.";
+    document.getElementById('previewWrap').style.display = 'none';
+    out.innerText = "✅ BERJAYA! Aplikasi Bos Dah Jalan!\n\n" + teks;
+    out.style.color = "#a7f3d0";
+  } catch(e) {
+    out.innerText = "❌ ERROR!\n\n" + e.message + "\n\nTekan BETULKAN + AUTO RUN, DeepSeek betulkan, terus nampak yang dah betul tu!";
+    out.style.color = "#fca5a5";
+  }
+}
+
+function bersihkan() {
+  document.getElementById('codeBos').value = "";
+  document.getElementById('output').innerText = "Dah bersih Bos! Tulis code baru...";
+  document.getElementById('previewWrap').style.display = 'none';
+}
+
+async function betulkan() {
+  const code = document.getElementById('codeBos').value;
+  const out = document.getElementById('output');
+  const url = getRenderUrl();
+
+  if (!code.trim()) {
+    out.innerText = "Bos belum tulis code lagi!";
+    return;
+  }
+
+  out.innerText = "⏳ DeepSeek tengah betulkan code Bos... Tunggu kejap...\n(Render free kadang lambat 30 saat pertama, sebab dia tidur, tunggu dia bangun!)";
+  out.style.color = "#facc15";
+
+  try {
+    const response = await fetch(url + "/betulkan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: code, error: out.innerText, mode: MODE })
+    });
+
+    const data = await response.json();
+
+    if (data.hasil) {
+      // Cari code dalam ``` ```
+      let codeBaru = data.hasil;
+      const match = data.hasil.match(/```(?:javascript|js|html|css)?\n([\s\S]*?)```/);
+      if (match) {
+        codeBaru = match[1].trim();
+      } else {
+        // Kalau DeepSeek tak bagi dalam ```, ambik semua
+        // Buang ayat-ayat penerangan, ambik yang macam code je
+        codeBaru = codeBaru;
+      }
+
+      // 1. LETAK CODE YANG DAH BETUL TU KAT ATAS!
+      document.getElementById('codeBos').value = codeBaru;
+
+      // 2. Tunjuk apa DeepSeek cakap
+      out.innerText = "✨ DEEPSEEK DAH BETULKAN!\n\nCode yang dah betul dah letak kat atas!\n\nPenjelasan DeepSeek:\n" + data.hasil;
+      out.style.color = "#a7f3d0";
+
+      // 3. AUTO RUN! Terus nampak aplikasi yang dah betul!
+      setTimeout(() => {
+        jalankan();
+        const out2 = document.getElementById('output');
+        out2.innerText += "\n\n---\n✅ Dah AUTO RUN! Aplikasi Bos yang dah betul tu dah nampak kat atas / bawah ni!";
+      }, 600);
+
+    } else if (data.error) {
+      out.innerText = "Error dari server: " + data.error;
+      out.style.color = "#fca5a5";
+    } else {
+      out.innerText = "Error tak diketahui. Check Render Bos dah jalan ke belum!";
+    }
+  } catch(e) {
+    out.innerText = "❌ Tak boleh sambung ke Render Bos!\n\n1. Check link Render Bos betul ke tak\n2. Render free tu tidur lepas 15 minit, buka link Render Bos dulu kat tab baru, tunggu dia tulis 'Hidup Bos!', baru tekan BETULKAN lagi!\n\nError: " + e.message;
+    out.style.color = "#fca5a5";
+  }
+}
+</script>
+</body>
+</html>
