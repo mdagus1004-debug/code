@@ -8,25 +8,45 @@
 <link rel="manifest" href='data:application/manifest+json,[STRIPPED] Kamu","short_name":"Koding Kamu","start_url":".","display":"standalone","background_color":"#0f0f0f","theme_color":"#4D6BFE","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/6132/6132222.png","sizes":"512x512","type":"image/png"}]}'>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <style>
-*{box-sizing:border-box} body{background:#0f0f0f;color:#fff;font-family:sans-serif;margin:0;padding:10px}
+*{box-sizing:border-box}
+:root{--bg:#0f0f0f;--card:#1e1e1e;--text:#fff;--input:#1a1a2e;--border:#333;--codebg:#000;--codecolor:#00ff88}
+body.light{--bg:#f2f2f2;--card:#fff;--text:#111;--input:#fff;--border:#ccc;--codebg:#1e1e1e;--codecolor:#f8f8f2}
+body{background:var(--bg);color:var(--text);font-family:sans-serif;margin:0;padding:10px}
 h2{text-align:center;font-size:18px;margin:5px 0} .badge{background:#4D6BFE;padding:2px 8px;border-radius:10px;font-size:11px}
 .top{display:flex;gap:6px;margin-bottom:6px} .top input{flex:1;padding:9px;border-radius:8px;border:none;background:#222;color:#fff;font-size:12px}
-.chatbox{display:flex;gap:6px;margin-bottom:8px} .chatbox input{flex:1;padding:12px;border-radius:10px;border:1px solid #4D6BFE;background:#1a1a2e;color:#fff;font-size:14px} .chatbox button{background:#4D6BFE;border:none;color:#fff;padding:12px 14px;border-radius:10px;font-weight:bold;cursor:pointer}
+body.light .top input{background:#fff;color:#111;border:1px solid #ccc}
+.chatbox{display:flex;gap:6px;margin-bottom:8px} .chatbox input{flex:1;padding:12px;border-radius:10px;border:1px solid #4D6BFE;background:var(--input);color:var(--text);font-size:14px} .chatbox button{background:#4D6BFE;border:none;color:#fff;padding:12px 14px;border-radius:10px;font-weight:bold;cursor:pointer}
 .template{display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap} .template button{flex:1;padding:8px 4px;border-radius:20px;border:1px solid #4D6BFE;background:#1a1a2e;color:#fff;cursor:pointer;font-size:12px;min-width:90px}
 .tabs{display:flex;gap:5px;margin-bottom:6px;flex-wrap:wrap} .tabs button{flex:1;padding:8px 4px;border-radius:8px;border:1px solid #333;background:#222;color:#aaa;cursor:pointer;font-size:12px;min-width:70px} .tabs button.aktif{background:#4D6BFE;color:#fff;border-color:#4D6BFE}
 .info{display:flex;justify-content:space-between;font-size:11px;color:#888;margin:4px 2px}
-textarea{width:100%;height:230px;background:#000;color:#00ff88;font-size:13px;padding:12px;border-radius:10px;border:1px solid #333;font-family:monospace}
-.btn-row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap} .btn-row button{flex:1;padding:13px;border:none;border-radius:10px;font-weight:bold;color:#fff;cursor:pointer;min-width:90px} .btn-run{background:#22c55e} .btn-fix{background:#4D6BFE} .btn-down{background:#f59e0b} .btn-copy{background:#8b5cf6} .btn-share{background:#ec4899} .btn-clear{background:#555} .btn-jelaskan{background:#06b6d4}
-.riwayat{background:#1e1e1e;border:1px solid #333;border-radius:10px;padding:10px;margin-top:10px;font-size:12px;max-height:120px;overflow:auto}
+.editorWrap{position:relative}
+textarea{width:100%;height:230px;background:var(--codebg);color:var(--codecolor);font-size:14px;padding:12px;border-radius:10px;border:1px solid var(--border);font-family:monospace}
+#symbols{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+#symbols button{background:#1a1a2e;color:#fff;border:1px solid #4D6BFE;padding:7px 10px;border-radius:20px;font-size:12px;cursor:pointer}
+body.light #symbols button{background:#eef2ff;color:#111}
+#indoBox{display:none;background:#fef3c7;color:#92400e;padding:10px;border-radius:10px;margin-top:8px;font-size:13px}
+.btn-row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap} .btn-row button{flex:1;padding:13px;border:none;border-radius:10px;font-weight:bold;color:#fff;cursor:pointer;min-width:90px} .btn-run{background:#22c55e} .btn-fix{background:#4D6BFE} .btn-down{background:#f59e0b} .btn-copy{background:#8b5cf6} .btn-share{background:#ec4899} .btn-clear{background:#555} .btn-jelaskan{background:#06b6d4} .btn-ghost{background:#333;color:#fff}
+.riwayat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:10px;font-size:12px;max-height:120px;overflow:auto}
 .riwayat b{color:#4D6BFE} .riwayat div{padding:4px 0;border-bottom:1px solid #222;cursor:pointer}
-#output{background:#1e1e1e;border:1px solid #333;padding:12px;border-radius:10px;margin-top:10px;white-space:pre-wrap;min-height:90px;font-size:13px}
-#previewWrap{display:none;margin-top:10px;background:#fff;border-radius:10px;overflow:hidden} #previewWrap h4{background:#222;margin:0;padding:8px 12px;font-size:13px} #preview{width:100%;height:280px;border:none;background:#fff}
-#linkBox{display:none;background:#1a1a2e;border:1px solid #4D6BFE;padding:12px;border-radius:10px;margin-top:10px;font-size:13px} #linkBox input{width:100%;padding:10px;border-radius:8px;border:none;background:#fff;color:#000;margin:8px 0} #linkBox button{background:#4D6BFE;color:#fff;border:none;padding:10px 14px;border-radius:8px;font-weight:bold;cursor:pointer;width:100%}
+#output{background:var(--card);border:1px solid var(--border);padding:12px;border-radius:10px;margin-top:10px;white-space:pre-wrap;min-height:90px;font-size:13px}
+#previewWrap{display:none;margin-top:10px;background:#fff;border-radius:10px;overflow:hidden} #previewWrap h4{background:#222;margin:0;padding:8px 12px;font-size:13px;color:#fff} #preview{width:100%;height:280px;border:none;background:#fff}
+#linkBox{display:none;background:#1a1a2e;border:1px solid #4D6BFE;padding:12px;border-radius:10px;margin-top:10px;font-size:13px;color:#fff} #linkBox input{width:100%;padding:10px;border-radius:8px;border:none;background:#fff;color:#000;margin:8px 0} #linkBox button{background:#4D6BFE;color:#fff;border:none;padding:10px 14px;border-radius:8px;font-weight:bold;cursor:pointer;width:100%}
 small{color:#888;display:block;text-align:center;margin-top:8px;font-size:11px}
+.toolbar{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.toolbar button{padding:8px 10px;border-radius:20px;border:1px solid #333;background:#222;color:#fff;cursor:pointer;font-size:12px}
+body.light .toolbar button{background:#fff;color:#111;border:1px solid #ccc}
 </style>
 </head>
 <body>
 <h2>🚀 Koding Kamu + Gemini <span class="badge">101/100</span></h2>
+
+<div class="toolbar">
+<button onclick="gantiMode()">🌙 / ☀️ Mode</button>
+<button onclick="ubahUkuran(1)">A+ Besar</button>
+<button onclick="ubahUkuran(-1)">A- Kecil</button>
+<button onclick="layarPenuh()">⛶ Layar Penuh</button>
+</div>
+
 <div class="top"><input id="renderUrl" value="https://coding-bos-backend.onrender.com"><button onclick="installPWA()" style="background:#22c55e;border:none;color:#fff;padding:9px 12px;border-radius:8px;font-weight:bold;cursor:pointer">📲 INSTALL</button></div>
 <div class="chatbox"><input id="chatInput" placeholder="💬 Tanya Gemini: Buatkan game ular pakai Python..."><button onclick="chatAI()">✨ BUATKAN</button></div>
 <div style="font-size:12px;color:#888;margin-bottom:4px">📚 Template Siap Pakai - Tekan 1 Kali, Langsung Jadi:</div>
@@ -48,7 +68,14 @@ small{color:#888;display:block;text-align:center;margin-top:8px;font-size:11px}
 <button id="tab-sql" onclick="tukarFile('sql')">🗄️ SQL</button>
 </div>
 <div class="info"><span id="infoBaris">Berkas: js</span><span>✅ Simpan Otomatis • Gemini 3.5 • 3.6 • 3.8 • 4</span></div>
+
+<!-- 8. TOMBOL SIMBOL BEDA PER BAHASA -->
+<div id="symbols"></div>
+
+<div class="editorWrap">
 <textarea id="codeBos" spellcheck="false" oninput="onKetik()"></textarea>
+</div>
+
 <div class="btn-row"><button class="btn-run" onclick="jalankan()">▶️ JALANKAN</button><button class="btn-fix" onclick="betulkan()">✨ PERBAIKI</button><button class="btn-copy" onclick="salinKode()">📋 SALIN</button></div>
 <div class="btn-row"><button class="btn-jelaskan" onclick="jelaskanKode()">🧠 JELASKAN DENGAN BAHASA MANUSIA</button></div>
 <div class="btn-row"><button class="btn-share" onclick="bagikan()">🔗 BAGIKAN LINK</button><button class="btn-down" onclick="download()">⬇️ UNDUH</button><button class="btn-clear" onclick="bersihkan()">🗑️</button></div>
@@ -60,9 +87,13 @@ small{color:#888;display:block;text-align:center;margin-top:8px;font-size:11px}
 </div>
 
 <div class="riwayat" id="riwayatBox"><b>🕒 Riwayat Pertanyaan Kamu:</b><div id="riwayatList" style="color:#888">Belum ada riwayat. Tanya Gemini di atas!</div></div>
+
+<!-- 11. ERROR BAHASA INDONESIA -->
+<div id="indoBox"></div>
 <div id="output">Hasil akan muncul di sini... Pilih template di atas, atau tulis kode, tekan JALANKAN!</div>
 <div id="previewWrap"><h4>👀 Aplikasi Kamu:</h4><iframe id="preview"></iframe></div>
 <small>Template • Salin • Bagikan Link • Jelaskan Bahasa Manusia • PWA Install • Riwayat • Gemini 3.5 / 3.6 / 3.8 / 4 • Bahasa Indonesia</small>
+
 <script>
 let FILE='js';
 let TEMPLATE={
@@ -82,11 +113,65 @@ java:`// Java - Untuk Android!\npublic class Main{\n  public static void main(St
 php:`<?php\necho "Halo Kamu! PHP sudah berjalan!";\n?>`,
 sql:`-- SQL - Untuk Database!\nCREATE TABLE kamu (id INT, nama VARCHAR(50));\nINSERT INTO kamu VALUES (1, 'Kamu');\nSELECT * FROM kamu;`
 };
+// === 8. SIMBOL PER BAHASA ===
+const SIMBOL={
+py:["if","else","for","while","def","print(","input(",":","(",")","[","]",'"',"#","=="],
+js:["let","const","function","if","else","console.log(","{","}","(",")",";","\"","=="],
+html:["<h1>","<p>","<div>","<button>","<img>","<a href=\"\">","</div>","<br>","<style>","<script>"],
+css:["{","}","color:","background:","padding:","margin:",";","px","#"],
+cpp:["#include","int","cout <<","cin >>","if","for","{","}","(",")",";","\""],
+java:["public","class","System.out.println(","if","for","{","}","(",")",";","\""],
+php:["<?php","echo","$","if","foreach","(",")",";","\""],
+sql:["SELECT","FROM","WHERE","INSERT INTO","UPDATE","DELETE","*",";","'"]
+};
 let RENDER_URL="https://coding-bos-backend.onrender.com";
+let ukuranHuruf=14;
 function getRenderUrl(){let v=document.getElementById('renderUrl').value.trim();return v?v.replace(/\/$/,''):RENDER_URL;}
+
+// === 10. MODE GELAP / TERANG + UKURAN HURUF + LAYAR PENUH ===
+function gantiMode(){document.body.classList.toggle("light");localStorage.setItem("mode",document.body.classList.contains("light")?"light":"dark");}
+function ubahUkuran(d){ukuranHuruf=Math.max(10,Math.min(24,ukuranHuruf+d));document.getElementById("codeBos").style.fontSize=ukuranHuruf+"px";localStorage.setItem("ukuran",ukuranHuruf);}
+function layarPenuh(){let el=document.getElementById("codeBos");if(document.fullscreenElement)document.exitFullscreen();else el.requestFullscreen();}
+function buatSimbol(){
+  let box=document.getElementById("symbols");box.innerHTML="";
+  (SIMBOL[FILE]||[]).forEach(s=>{
+    let b=document.createElement("button");b.innerText=s;
+    b.onclick=()=>{let t=document.getElementById("codeBos");let a=t.selectionStart,e=t.selectionEnd;t.value=t.value.substring(0,a)+s+t.value.substring(e);t.focus();t.selectionStart=t.selectionEnd=a+s.length;onKetik();};
+    box.appendChild(b);
+  });
+}
+// === 11. TERJEMAHAN ERROR KE BAHASA INDONESIA ===
+function terjemahkanError(teks){
+  let e=(teks||"").toLowerCase();
+  if(e.includes("syntaxerror")||e.includes("invalid syntax")) return "Ada yang salah ketik. Coba cek titik dua (:), kurung, atau koma. Mungkin ada yang kurang atau salah tempat.";
+  if(e.includes("nameerror")||e.includes("is not defined")) return "Ada nama yang kamu pakai tapi belum dibuat. Buat dulu variabelnya baru dipakai.";
+  if(e.includes("indentationerror")) return "Spasi di depan baris tidak rapi. Di Python, spasi di depan itu penting. Samakan spasinya.";
+  if(e.includes("zerodivision")) return "Tidak bisa bagi dengan nol. Coba cek angka pembaginya.";
+  if(e.includes("typeerror")) return "Tipe datanya tidak cocok. Misal angka ditambah teks. Coba cek tipe datanya.";
+  if(e.includes("indexerror")) return "Kamu mengambil data di luar jumlah yang ada. Misal list ada 3, kamu minta yang ke-10.";
+  if(e.includes("keyerror")) return "Kunci yang kamu cari tidak ada di data.";
+  if(e.includes("valueerror")) return "Nilainya tidak sesuai. Coba cek isi variabelnya.";
+  if(e.includes("referenceerror")) return "Ada nama yang belum dibuat. Coba cek ejaan namanya, huruf besar kecilnya harus sama.";
+  if(e.includes("unexpected token")) return "Ada simbol yang salah tempat. Coba cek kurung kurawal { } dan titik koma ;";
+  if(e.includes("cannot read")) return "Kamu mencoba membaca sesuatu yang belum ada. Coba cek dulu apakah datanya sudah ada.";
+  return "";
+}
+function tampilkanError(teksAsli){
+  let indo=terjemahkanError(teksAsli);
+  let box=document.getElementById("indoBox");
+  if(indo){box.style.display="block";box.innerHTML="<b>💡 Penjelasan Bahasa Indonesia:</b><br>"+indo+"<br><br><small style='color:#666;text-align:left'>Error asli: "+teksAsli.replace(/</g,"&lt;")+"</small>";}
+  else{box.style.display="none";}
+}
+function sembunyikanIndo(){document.getElementById("indoBox").style.display="none";}
+
 function onKetik(){let v=document.getElementById('codeBos').value;FILES[FILE]=v;localStorage.setItem('codingBos_files',JSON.stringify(FILES));localStorage.setItem('codingBos_file',FILE);document.getElementById('infoBaris').innerText=`Berkas: ${FILE} | Baris: ${v.split('\n').length} | Huruf: ${v.length}`;}
-function loadSimpan(){try{let s=JSON.parse(localStorage.getItem('codingBos_files'));if(s)FILES={...FILES,...s};FILE=localStorage.getItem('codingBos_file')||'js';}catch(e){}tukarFile(FILE);tampilkanRiwayat();cekLinkMasuk();}
-function tukarFile(f){FILE=f;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('aktif'));document.getElementById('tab-'+f).classList.add('aktif');document.getElementById('codeBos').value=FILES[f]||'';document.getElementById('previewWrap').style.display='none';onKetik();}
+function loadSimpan(){
+  try{let s=JSON.parse(localStorage.getItem('codingBos_files'));if(s)FILES={...FILES,...s};FILE=localStorage.getItem('codingBos_file')||'js';}catch(e){}
+  if(localStorage.getItem("mode")==="light")document.body.classList.add("light");
+  let u=parseInt(localStorage.getItem("ukuran")||"14");ukuranHuruf=u;document.getElementById("codeBos").style.fontSize=u+"px";
+  tukarFile(FILE);tampilkanRiwayat();cekLinkMasuk();
+}
+function tukarFile(f){FILE=f;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('aktif'));document.getElementById('tab-'+f).classList.add('aktif');document.getElementById('codeBos').value=FILES[f]||'';document.getElementById('previewWrap').style.display='none';sembunyikanIndo();buatSimbol();onKetik();}
 loadSimpan();
 function pakaiTemplate(nama){
   let kode=TEMPLATE[nama];
@@ -104,7 +189,7 @@ async function bagikan(){
   let out=document.getElementById('output');
   let kode=FILES[FILE];
   if(!kode.trim()){ out.innerText="Kamu belum menulis kode! Tulis dulu, baru bagikan!"; return; }
-  out.innerText="⏳ Sedang membuatkan link... Tunggu sebentar..."; out.style.color="#facc15";
+  out.innerText="Tunggu sebentar... ..."; out.style.color="#facc15";
   try{
     let res=await fetch(getRenderUrl()+"/simpan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:kode, bahasa:FILE})});
     let data=await res.json();
@@ -125,7 +210,7 @@ async function cekLinkMasuk(){
   let id=params.get('lihat');
   if(!id) return;
   let out=document.getElementById('output');
-  out.innerText=`⏳ Sedang membuka link teman kamu... ID: ${id}...`; out.style.color="#facc15";
+  out.innerText=`Tunggu sebentar... ...`; out.style.color="#facc15";
   try{
     let res=await fetch(getRenderUrl()+"/lihat/"+id);
     let data=await res.json();
@@ -159,28 +244,34 @@ function tampilkanRiwayat(){
 }
 let pyodideSiap=null;
 async function jalankanPython(code){
-  let out=document.getElementById('output'); out.innerText="⏳ Python sedang berjalan di Chrome kamu..."; out.style.color="#facc15";
+  let out=document.getElementById('output'); out.innerText="Tunggu sebentar... ..."; out.style.color="#facc15";
   try{
     if(!pyodideSiap) pyodideSiap=await loadPyodide();
     let hasil=[]; pyodideSiap.setStdout({batched:(s)=>hasil.push(s)});
     await pyodideSiap.runPythonAsync(code);
+    sembunyikanIndo();
     out.innerText="🐍 Hasil Python:\n\n"+(hasil.join('\n')||"Python berjalan!"); out.style.color="#a7f3d0";
-  }catch(e){ out.innerText="❌ Error Python:\n\n"+e.message; out.style.color="#fca5a5"; }
+  }catch(e){ out.innerText="❌ Error Python:\n\n"+e.message; out.style.color="#fca5a5"; tampilkanError(e.message); }
 }
 async function jalankan(){
   let code=FILES[FILE]; let out=document.getElementById('output');
-  if(FILE==='html'){document.getElementById('previewWrap').style.display='block';document.getElementById('preview').srcdoc=code;out.innerText="✅ HTML sudah berjalan! Lihat di bawah!";out.style.color="#a7f3d0";return;}
+  if(FILE==='html'){document.getElementById('previewWrap').style.display='block';document.getElementById('preview').srcdoc=code;out.innerText="✅ HTML sudah berjalan! Lihat di bawah!";out.style.color="#a7f3d0";sembunyikanIndo();return;}
   if(FILE==='css'){out.innerText="🎨 CSS ini untuk mempercantik HTML! Buka berkas HTML, lalu tekan JALANKAN!";return;}
   if(FILE==='js'){
-    try{let logs=[];let old=console.log;console.log=(...a)=>logs.push(a.join(' '));let h=eval(code);console.log=old;let t=logs.join('\n');if(h!==undefined)t+="\nHasil: "+h;if(!t)t="Kode berjalan!";out.innerText="✅ BERHASIL!\n\n"+t;out.style.color="#a7f3d0";}catch(e){out.innerText="❌ ERROR!\n\n"+e.message+"\n\nTekan PERBAIKI atau JELASKAN!";out.style.color="#fca5a5";}
+    try{let logs=[];let old=console.log;console.log=(...a)=>logs.push(a.join(' '));let h=eval(code);console.log=old;let t=logs.join('\n');if(h!==undefined)t+="\nHasil: "+h;if(!t)t="Kode berjalan!";out.innerText="✅ BERHASIL!\n\n"+t;out.style.color="#a7f3d0";sembunyikanIndo();}catch(e){out.innerText="❌ ERROR!\n\n"+e.message+"\n\nTekan PERBAIKI atau JELASKAN!";out.style.color="#fca5a5";tampilkanError(e.message);}
     return;
   }
   if(FILE==='py'){ jalankanPython(code); return; }
-  out.innerText=`⏳ ${FILE.toUpperCase()} sedang berjalan di Render...`; out.style.color="#facc15";
+  out.innerText=`Tunggu sebentar... ...`; out.style.color="#facc15";
   try{
     let res=await fetch(getRenderUrl()+"/jalankan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code, bahasa:FILE})});
     let data=await res.json();
-    out.innerText=`✅ Hasil ${FILE.toUpperCase()}:\n\n`+(data.hasil||data.error||"Tidak ada hasil"); out.style.color="#a7f3d0";
+    if(data.error|| (data.hasil&&data.hasil.toLowerCase().includes("error"))){
+      let err=data.error||data.hasil;
+      out.innerText=`❌ ERROR:\n\n`+err; out.style.color="#fca5a5"; tampilkanError(err);
+    } else {
+      out.innerText=`✅ Hasil ${FILE.toUpperCase()}:\n\n`+(data.hasil||"Tidak ada hasil"); out.style.color="#a7f3d0"; sembunyikanIndo();
+    }
   }catch(e){ out.innerText=`❌ Tidak bisa tersambung ke Render!`; }
 }
 function bersihkan(){if(!confirm('Hapus berkas ini?'))return;FILES[FILE]='';document.getElementById('codeBos').value='';onKetik();}
@@ -189,7 +280,7 @@ async function chatAI(){
   let q=document.getElementById('chatInput').value.trim(); let out=document.getElementById('output');
   if(!q){out.innerText="Kamu ketik dulu!";return;}
   simpanRiwayat(q);
-  out.innerText="⏳ Gemini sedang membuatkan...\nPermintaan: "+q; out.style.color="#facc15";
+  out.innerText="Tunggu sebentar... ..."; out.style.color="#facc15";
   try{
     let res=await fetch(getRenderUrl()+"/buat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({permintaan:q, file:FILE})});
     let data=await res.json();
@@ -200,7 +291,7 @@ async function chatAI(){
 async function betulkan(){
   let code=FILES[FILE]; let out=document.getElementById('output');
   if(!code.trim()){out.innerText="Kamu belum menulis kode!";return;}
-  out.innerText="⏳ Gemini sedang memperbaiki..."; out.style.color="#facc15";
+  out.innerText="Tunggu sebentar... ..."; out.style.color="#facc15";
   try{
     let res=await fetch(getRenderUrl()+"/betulkan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code,mode:FILE})});
     let data=await res.json();
@@ -208,11 +299,10 @@ async function betulkan(){
     else out.innerText="Error: "+(data.error||"Tidak diketahui");
   }catch(e){out.innerText="❌ Tidak bisa tersambung ke Render!";}
 }
-// === JELASKAN DENGAN BAHASA MANUSIA - BARU ===
 async function jelaskanKode(){
   let code=FILES[FILE]; let out=document.getElementById('output');
   if(!code.trim()){out.innerText="Kamu belum menulis kode! Tulis dulu, baru tekan JELASKAN!";return;}
-  out.innerText="⏳ Gemini sedang menjelaskan dengan bahasa manusia... Tunggu sebentar..."; out.style.color="#facc15";
+  out.innerText="Tunggu sebentar... ..."; out.style.color="#facc15";
   try{
     let res=await fetch(getRenderUrl()+"/jelaskan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code, bahasa:FILE})});
     let data=await res.json();
