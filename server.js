@@ -1,4 +1,4 @@
-// Backend Coding Bos - SEMUA BAHASA! Gemini 3.5, 3.6, 3.8, 4
+// Backend Koding Kamu - Bahasa Indonesia - Gemini 3.5, 3.6, 3.8, 4
 const express = require('express');
 const cors = require('cors');
 const { exec } = require('child_process');
@@ -23,35 +23,34 @@ async function tanyaGemini(prompt){
       if(hasil) return {hasil, model};
     }catch(e){ continue; }
   }
-  return {error:'Semua 4 model habis limit! Tunggu sampai 4 petang esok!'};
+  return {error:'Semua 4 model sudah habis limit! Tunggu sampai jam 4 sore besok!'};
 }
 
-app.get('/', (req,res)=>res.send('Hidup Bos! Backend SEMUA BAHASA dah jalan!'));
+app.get('/', (req,res)=>res.send('Hidup! Backend Bahasa Indonesia sudah berjalan!'));
 
 app.post('/betulkan', async (req,res)=>{
-  let r = await tanyaGemini(`Betulkan code ${req.body.mode} ini sampai boleh jalan, bagi code dalam \`\`\` dan penjelasan pendek Bahasa Indonesia:\n\n${req.body.code}`);
+  let r = await tanyaGemini(`Perbaiki kode ${req.body.mode} ini sampai bisa berjalan, berikan kode dalam \`\`\` dan penjelasan singkat dalam Bahasa Indonesia:\n\n${req.body.code}`);
   res.json(r);
 });
 app.post('/buat', async (req,res)=>{
-  let r = await tanyaGemini(`Buatkan code ${req.body.file} untuk: ${req.body.permintaan}. Bagi code lengkap dalam \`\`\` dan penjelasan pendek Bahasa Indonesia.`);
+  let r = await tanyaGemini(`Buatkan kode ${req.body.file} untuk: ${req.body.permintaan}. Berikan kode lengkap dalam \`\`\` dan penjelasan singkat dalam Bahasa Indonesia.`);
   res.json(r);
 });
 
-// NI YANG JALANKAN C++ / JAVA / PHP / SQL KAT RENDER!
 app.post('/jalankan', (req,res)=>{
   let {code, bahasa} = req.body;
   let cmd = '';
-  if(bahasa==='cpp'){ fs.writeFileSync('/tmp/bos.cpp', code); cmd = 'g++ /tmp/bos.cpp -o /tmp/bos && /tmp/bos'; }
+  if(bahasa==='cpp'){ fs.writeFileSync('/tmp/kamu.cpp', code); cmd = 'g++ /tmp/kamu.cpp -o /tmp/kamu && /tmp/kamu'; }
   else if(bahasa==='java'){ fs.writeFileSync('/tmp/Main.java', code); cmd = 'javac /tmp/Main.java && java -cp /tmp Main'; }
-  else if(bahasa==='php'){ fs.writeFileSync('/tmp/bos.php', code); cmd = 'php /tmp/bos.php'; }
-  else if(bahasa==='sql'){ fs.writeFileSync('/tmp/bos.sql', code); cmd = 'cat /tmp/bos.sql && echo "\n--- SQL ni untuk Database Bos! Copy ni, paste kat phpMyAdmin / Supabase! ---"'; }
-  else { return res.json({error:'Bahasa '+bahasa+' tak kenal!'}); }
+  else if(bahasa==='php'){ fs.writeFileSync('/tmp/kamu.php', code); cmd = 'php /tmp/kamu.php'; }
+  else if(bahasa==='sql'){ fs.writeFileSync('/tmp/kamu.sql', code); cmd = 'cat /tmp/kamu.sql && echo "\n--- SQL ini untuk Database kamu! Salin ini, tempel di phpMyAdmin / Supabase! ---"'; }
+  else { return res.json({error:'Bahasa '+bahasa+' tidak dikenal!'}); }
 
   exec(cmd, {timeout:8000}, (err,stdout,stderr)=>{
     if(err) return res.json({hasil: '❌ Error '+bahasa+':\n'+(stderr||err.message)});
-    res.json({hasil: stdout || 'Jalan! Tapi tak ada output! Cek ada print / echo ke tak!'});
+    res.json({hasil: stdout || 'Berjalan! Tetapi tidak ada hasil! Periksa apakah ada print / echo!'});
   });
 });
 
 const PORT = process.env.PORT || 10000;
-app.listen(PORT, ()=>console.log('Jalan '+PORT));
+app.listen(PORT, ()=>console.log('Berjalan '+PORT));
