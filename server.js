@@ -1,5 +1,5 @@
 // Backend Koding Kamu - Sudah Diperbaiki - 12 Titik Temu
-// Bahasa Indonesia + Gemini 3.5, 3.6, 3.8, 4 + Bagikan Link + Jelaskan + Error Indonesia
+// Bahasa Indonesia + HEMAT / CEPAT / PINTAR + Fallback Antar Grup + Bagikan Link + Jelaskan + Error Indonesia
 const express = require('express');
 const cors = require('cors');
 const { exec } = require('child_process');
@@ -9,7 +9,20 @@ app.use(cors());
 app.use(express.json({limit: '10mb'}));
 
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
-const MODELS = ["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-3.6-flash","gemini-4-hydrogen"];
+
+// === PILIHAN MODEL 3 TOMBOL - TANPA ICON ===
+const GRUP_MODEL = {
+  hemat: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"],
+  cepat: ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3-flash"],
+  pintar: ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash"]
+};
+
+// === PERBAIKAN (c) : URUTAN FALLBACK ANTAR GRUP ===
+const URUTAN_FALLBACK = {
+  pintar: ["pintar", "cepat", "hemat"],
+  cepat: ["cepat", "hemat", "pintar"],
+  hemat: ["hemat", "cepat", "pintar"]
+};
 
 // === SIMPANAN UNTUK BAGIKAN LINK ===
 let SIMPANAN = {};
@@ -35,37 +48,44 @@ function terjemahkanError(teks){
   return "";
 }
 
-async function tanyaGemini(prompt){
-  for(let model of MODELS){
-    try{
-      let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,{
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({contents:[{parts:[{text:prompt}]}]})
-      });
-      let data = await res.json();
-      if(data.error) continue;
-      let hasil = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if(hasil) return {hasil, model};
-    }catch(e){ continue; }
+async function tanyaGemini(prompt, kategori){
+  let grupAwal = GRUP_MODEL[kategori] ? kategori : "hemat";
+  let urutanGrup = URUTAN_FALLBACK[grupAwal];
+  let sudahDicoba = new Set();
+  for(let namaGrup of urutanGrup){
+    for(let model of GRUP_MODEL[namaGrup]){
+      if(sudahDicoba.has(model)) continue;
+      sudahDicoba.add(model);
+      try{
+        let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,{
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({contents:[{parts:[{text:prompt}]}]})
+        });
+        let data = await res.json();
+        if(data.error) continue;
+        let hasil = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if(hasil) return {hasil, model, grupDipakai: namaGrup};
+      }catch(e){ continue; }
+    }
   }
-  return {error:'Semua 4 model sudah habis limit! Tunggu sampai jam 4 sore besok!'};
+  return {error:'Semua 7 model sudah habis limit! Tunggu sampai jam 4 sore besok!'};
 }
 
 app.get('/', (req,res)=>res.send('Hidup! Backend Bahasa Indonesia + Bagikan Link + Jelaskan Bahasa Manusia sudah berjalan!'));
 
 app.post('/betulkan', async (req,res)=>{
-  let r = await tanyaGemini(`Perbaiki kode ${req.body.mode} ini sampai bisa berjalan, berikan kode dalam \`\`\` dan penjelasan singkat dalam Bahasa Indonesia. Jelaskan apa yang salah dengan bahasa yang gampang dimengerti:\n\n${req.body.code}`);
+  let r = await tanyaGemini(`Perbaiki kode ${req.body.mode} ini sampai bisa berjalan, berikan kode dalam \`\`\` dan penjelasan singkat dalam Bahasa Indonesia. Jelaskan apa yang salah dengan bahasa yang gampang dimengerti:\n\n${req.body.code}`, req.body.model);
   res.json(r);
 });
 
 app.post('/buat', async (req,res)=>{
-  let r = await tanyaGemini(`Buatkan kode ${req.body.file} untuk: ${req.body.permintaan}. Berikan kode lengkap dalam \`\`\` dan penjelasan singkat dalam Bahasa Indonesia.`);
+  let r = await tanyaGemini(`Buatkan kode ${req.body.file} untuk: ${req.body.permintaan}. Berikan kode lengkap dalam \`\`\` dan penjelasan singkat dalam Bahasa Indonesia.`, req.body.model);
   res.json(r);
 });
 
 // === JELASKAN DENGAN BAHASA MANUSIA ===
 app.post('/jelaskan', async (req,res)=>{
-  let r = await tanyaGemini(`Kamu adalah guru yang baik hati. Jelaskan kode ${req.body.bahasa} ini dengan bahasa manusia, bahasa Indonesia yang sangat sederhana, seperti menjelaskan ke anak umur 10 tahun. Jangan pakai bahasa komputer yang susah. Jelaskan baris per baris, apa fungsinya, pakai contoh kotak, mainan, makanan, uang jajan. Kalau ada error, jelaskan kenapa error itu terjadi dengan bahasa manusia dan bagaimana cara memperbaikinya. Jangan berikan kode baru, hanya jelaskan. Kode-nya:\n\n${req.body.code}`);
+  let r = await tanyaGemini(`Kamu adalah guru yang baik hati. Jelaskan kode ${req.body.bahasa} ini dengan bahasa manusia, bahasa Indonesia yang sangat sederhana, seperti menjelaskan ke anak umur 10 tahun. Jangan pakai bahasa komputer yang susah. Jelaskan baris per baris, apa fungsinya, pakai contoh kotak, mainan, makanan, uang jajan. Kalau ada error, jelaskan kenapa error itu terjadi dengan bahasa manusia dan bagaimana cara memperbaikinya. Jangan berikan kode baru, hanya jelaskan. Kode-nya:\n\n${req.body.code}`, req.body.model);
   res.json(r);
 });
 
