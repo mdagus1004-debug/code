@@ -1,4 +1,4 @@
-// Backend Koding Kamu - Bahasa Indonesia - Gemini 3.5, 3.6, 3.8, 4
+// Backend Koding Kamu - Bahasa Indonesia - Gemini 3.5, 3.6, 3.8, 4 + Bagikan Link
 const express = require('express');
 const cors = require('cors');
 const { exec } = require('child_process');
@@ -9,6 +9,9 @@ app.use(express.json());
 
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
 const MODELS = ["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-3.6-flash","gemini-4-hydrogen"];
+
+// === SIMPANAN UNTUK BAGIKAN LINK ===
+let SIMPANAN = {};
 
 async function tanyaGemini(prompt){
   for(let model of MODELS){
@@ -26,7 +29,7 @@ async function tanyaGemini(prompt){
   return {error:'Semua 4 model sudah habis limit! Tunggu sampai jam 4 sore besok!'};
 }
 
-app.get('/', (req,res)=>res.send('Hidup! Backend Bahasa Indonesia sudah berjalan!'));
+app.get('/', (req,res)=>res.send('Hidup! Backend Bahasa Indonesia + Bagikan Link sudah berjalan!'));
 
 app.post('/betulkan', async (req,res)=>{
   let r = await tanyaGemini(`Perbaiki kode ${req.body.mode} ini sampai bisa berjalan, berikan kode dalam \`\`\` dan penjelasan singkat dalam Bahasa Indonesia:\n\n${req.body.code}`);
@@ -37,6 +40,19 @@ app.post('/buat', async (req,res)=>{
   res.json(r);
 });
 
+// === BAGIKAN LINK - BARU ===
+app.post('/simpan', (req,res)=>{
+  let id = Math.random().toString(36).slice(2,8); // contoh: a1b2c3
+  SIMPANAN[id] = { code: req.body.code, bahasa: req.body.bahasa, waktu: new Date().toISOString() };
+  res.json({id: id});
+});
+app.get('/lihat/:id', (req,res)=>{
+  let data = SIMPANAN[req.params.id];
+  if(!data) return res.json({error:'Link tidak ketemu! Mungkin Render baru restart!'});
+  res.json(data);
+});
+// === AKHIR BAGIKAN LINK ===
+
 app.post('/jalankan', (req,res)=>{
   let {code, bahasa} = req.body;
   let cmd = '';
@@ -45,10 +61,9 @@ app.post('/jalankan', (req,res)=>{
   else if(bahasa==='php'){ fs.writeFileSync('/tmp/kamu.php', code); cmd = 'php /tmp/kamu.php'; }
   else if(bahasa==='sql'){ fs.writeFileSync('/tmp/kamu.sql', code); cmd = 'cat /tmp/kamu.sql && echo "\n--- SQL ini untuk Database kamu! Salin ini, tempel di phpMyAdmin / Supabase! ---"'; }
   else { return res.json({error:'Bahasa '+bahasa+' tidak dikenal!'}); }
-
   exec(cmd, {timeout:8000}, (err,stdout,stderr)=>{
     if(err) return res.json({hasil: '❌ Error '+bahasa+':\n'+(stderr||err.message)});
-    res.json({hasil: stdout || 'Berjalan! Tetapi tidak ada hasil! Periksa apakah ada print / echo!'});
+    res.json({hasil: stdout || 'Berjalan! Tetapi tidak ada hasil!'});
   });
 });
 
