@@ -1,18 +1,18 @@
-// Backend Koding Kamu - 5 File + Robot + Diskusi 5 Chat
+// Backend Koding Kamu - 5 File + Diskusi 5 Chat
 const express = require('express');
 const cors = require('cors');
 const { exec } = require('child_process');
 const fs = require('fs');
 const app = express();
 app.use(cors());
-app.use(express.json({limit: '10mb'}));
+app.use(express.json({ limit: '10mb' }));
 
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
 
 const GRUP_MODEL = {
-  hemat: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"],
-  cepat: ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3-flash"],
-  pintar: ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash"]
+  hemat: ["gemini-2.5-flash-lite", "gemini-2.0-flash-lite"],
+  cepat: ["gemini-2.5-flash", "gemini-2.0-flash"],
+  pintar: ["gemini-2.5-pro", "gemini-2.5-flash"]
 };
 
 const URUTAN_FALLBACK = {
@@ -23,237 +23,194 @@ const URUTAN_FALLBACK = {
 
 let SIMPANAN = {};
 
-function terjemahkanError(teks){
-  let e = (teks||"").toLowerCase();
-  if(e.includes("syntaxerror") || e.includes("invalid syntax")) return "Ada yang salah ketik. Cek titik dua (:), kurung, atau koma.";
-  if(e.includes("nameerror") || e.includes("is not defined")) return "Ada nama yang dipakai tapi belum dibuat.";
-  if(e.includes("indentationerror")) return "Spasi di depan baris tidak rapi. Di Python, spasi itu penting.";
-  if(e.includes("zerodivision") || e.includes("division by zero")) return "Tidak bisa bagi dengan nol.";
-  if(e.includes("typeerror")) return "Tipe datanya tidak cocok. Misal angka ditambah teks.";
-  if(e.includes("indexerror")) return "Kamu mengambil data di luar jumlah yang ada.";
-  if(e.includes("keyerror")) return "Kunci yang kamu cari tidak ada.";
-  if(e.includes("timeout") || e.includes("timed out")) return "Code berjalan terlalu lama, lebih dari 10 detik. Mungkin ada loop yang tidak berhenti.";
-  return "";
+// Potong biar hemat token - 1500 huruf per file
+function potongFiles(files) {
+  if (!files || typeof files !== 'object') return '';
+  return Object.keys(files).map(k => `=== ${k} ===\n${String(files[k] || '').slice(0, 1500)}`).join('\n\n');
 }
 
-// === BARU: Pecah balasan Gemini jadi 5 file ===
-function pecahJadi5File(hasil){
-  // Cari JSON: {"files": {"index.html": "...", ...}} atau {"index.html": "..."}
-  try{
-    let m = hasil.match(/\{[\s\S]*"index\.html"[\s\S]*\}/);
-    if(m){
-      let obj = JSON.parse(m[0]);
-      let files = obj.files || obj;
-      if(files['index.html']){
-        return {
-          'index.html': files['index.html'] || "",
-          'style.css': files['style.css'] || "",
-          'script.js': files['script.js'] || "",
-          'data.json': files['data.json'] || "{}",
-          'README.md': files['README.md'] || ""
-        };
-      }
-    }
-  }catch(e){}
-  // Cari blok ```index.html ... ```
-  try{
-    let files = {};
-    let regex = /```(\S+)\n([\s\S]*?)```/g;
-    let match;
-    while((match = regex.exec(hasil)) !== null){
-      let nama = match[1].replace('html','index.html').replace('css','style.css').replace('js','script.js').replace('json','data.json').replace('md','README.md');
-      if(['index.html','style.css','script.js','data.json','README.md'].includes(nama)){
-        files[nama] = match[2].trim();
-      }
-    }
-    if(files['index.html']) return files;
-  }catch(e){}
-  return null;
+function potongCode(code) {
+  return String(code || '').slice(0, 5000);
 }
 
-async function tanyaGemini(prompt, kategori, history = null){
+async function tanyaGemini(contents, kategori) {
   let grupAwal = GRUP_MODEL[kategori] ? kategori : "hemat";
   let urutanGrup = URUTAN_FALLBACK[grupAwal];
   let sudahDicoba = new Set();
-  let contents;
-  if(history && Array.isArray(history) && history.length > 0){
-    contents = history.slice(-5).map(x => ({
-      role: x.role === 'model' ? 'model' : 'user',
-      parts: [{text: String(x.text || "").slice(0, 2000)}]
-    }));
-  } else {
-    contents = [{parts:[{text:prompt}]}];
-  }
-  for(let namaGrup of urutanGrup){
-    for(let model of GRUP_MODEL[namaGrup]){
-      if(sudahDicoba.has(model)) continue;
+  for (let namaGrup of urutanGrup) {
+    for (let model of GRUP_MODEL[namaGrup]) {
+      if (sudahDicoba.has(model)) continue;
       sudahDicoba.add(model);
-      try{
-        let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,{
-          method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({contents: contents})
+      try {
+        let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: contents })
         });
         let data = await res.json();
-        if(data.error) continue;
+        if (data.error) continue;
         let hasil = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if(hasil) return {hasil, model, grupDipakai: namaGrup};
-      }catch(e){ continue; }
+        if (hasil) return { hasil, model, grupDipakai: namaGrup };
+      } catch (e) { continue; }
     }
   }
-  return {error:'Semua model habis limit. Coba lagi nanti.'};
+  return { error: 'Semua model habis limit. Coba lagi nanti.' };
 }
 
-function buatHistoryDiskusi(history, code, file, pertanyaanBaru, files){
-  let h = [];
-  if(history && Array.isArray(history)){
-    h = history.slice(-5).map(x => ({
-      role: x.role === 'model' ? 'model' : 'user',
-      text: String(x.text || "").slice(0, 1500)
-    }));
+// === BARU: Baca jawaban Gemini jadi 5 file ===
+function parse5File(teks) {
+  let files = {};
+  // Coba 1: Gemini balas JSON murni
+  try {
+    let jsonStr = teks;
+    let m = teks.match(/```json\s*([\s\S]*?)```/);
+    if (m) jsonStr = m[1];
+    else {
+      let a = teks.indexOf('{');
+      let b = teks.lastIndexOf('}');
+      if (a !== -1 && b > a) jsonStr = teks.slice(a, b + 1);
+    }
+    let j = JSON.parse(jsonStr);
+    if (j['index.html'] || j['style.css'] || j['script.js']) {
+      return { files: j, penjelasan: j.penjelasan || j.hasil || '' };
+    }
+  } catch (e) {}
+
+  // Coba 2: Gemini balas per blok ```index.html ... ```
+  let re = /```(?:html|css|javascript|js|json|markdown|md)?\s*\n?([\s\S]*?)```/g;
+  let blocks = [...teks.matchAll(re)];
+  // Kalau ada nama file di depan blok, pakai itu
+  let reFile = /===?\s*(index\.html|style\.css|script\.js|data\.json|README\.md)\s*===?\s*\n?```[\w]*\n?([\s\S]*?)```/g;
+  let m2 = [...teks.matchAll(reFile)];
+  if (m2.length > 0) {
+    m2.forEach(x => files[x[1]] = x[2].trim());
+    return { files, penjelasan: teks.slice(0, 500) };
   }
-  let teksFiles = "";
-  if(files){
-    teksFiles = Object.keys(files).map(k=>`=== ${k} ===\n${String(files[k]||"").slice(0,1500)}`).join("\n\n");
-  } else {
-    teksFiles = String(code || "").slice(0, 3000);
-  }
-  let konteks = `Kamu sedang membantu diskusi code. Bahasa sekarang: ${file}. Semua file di proyek:\n\n${teksFiles}\n\nJawab Bahasa Indonesia sederhana. Jangan buat code baru kecuali diminta.`;
-  let contents = [{role:"user", text: konteks}];
-  for(let item of h) contents.push(item);
-  let terakhir = contents[contents.length-1];
-  if(!terakhir || terakhir.text !== pertanyaanBaru){
-    contents.push({role:"user", text: String(pertanyaanBaru).slice(0,2000)});
-  }
-  return contents;
+
+  // Coba 3: Kalau cuma 1 blok, masukkan ke file yang sedang dibuka
+  return null;
 }
 
-function buatPrompt5File(permintaan, files){
-  let lama = files ? Object.keys(files).map(k=>`=== ${k} ===\n${String(files[k]||"").slice(0,1500)}`).join("\n\n") : "";
-  return `Kamu adalah guru koding untuk anak. Buatkan proyek web 5 file untuk: ${permintaan}.
+function prompt5File(permintaan, filesLama, fileAktif) {
+  return `Kamu buat web 5 file. Balas HANYA dengan JSON, jangan ada teks lain di luar JSON.
 
-WAJIB balas dengan format ini saja, jangan tambah penjelasan di luar JSON:
+Format JSON yang wajib:
 {
-  "files": {
-    "index.html": "kode lengkap html, pakai <link rel=\\"stylesheet\\" href=\\"style.css\\"> dan <script src=\\"script.js\\"></script>",
-    "style.css": "kode css lengkap",
-    "script.js": "kode js lengkap, tanpa <script> tag",
-    "data.json": "data dalam JSON yang valid",
-    "README.md": "penjelasan cara main dalam Bahasa Indonesia sederhana"
-  },
-  "penjelasan": "penjelasan singkat 2 kalimat Bahasa Indonesia"
+  "index.html": "isi lengkap index.html",
+  "style.css": "isi lengkap style.css",
+  "script.js": "isi lengkap script.js",
+  "data.json": "isi lengkap data.json",
+  "README.md": "penjelasan singkat cara main",
+  "penjelasan": "penjelasan singkat Bahasa Indonesia"
 }
 
-File lama (kalau ada, lanjutkan dari sini):
-${lama}
+Permintaan user: ${permintaan}
+
+File lama (lanjutkan kalau berkaitan, jangan buat ulang dari nol kalau tidak perlu):
+${potongFiles(filesLama)}
 
 Aturan:
-- index.html harus lengkap, bisa dibuka langsung
-- script.js jangan pakai <script>
-- data.json harus JSON valid, bukan teks biasa
-- Buat yang seru, warna bagus, bisa dipakai di HP
-- Bahasa Indonesia sederhana`;
+- index.html harus link ke style.css dan script.js
+- Semua file harus lengkap, bukan potongan
+- Bahasa Indonesia sederhana
+- Jangan pakai \`\`\` di dalam JSON, JSON murni saja`;
 }
 
-function buatPrompt1File(permintaan, file, code){
-  // Robot / Python / JS / HTML 1 file
-  if(file === 'py'){
-    return `Buatkan kode Python 1 file untuk: ${permintaan}. Ini untuk robot / hitung-hitungan. Berikan kode lengkap dalam \`\`\`python dan penjelasan singkat Bahasa Indonesia sederhana. Pakai print() untuk hasil. Jangan pakai input() yang menunggu ketikan, pakai angka contoh langsung. Code lama:\n\n${String(code||"").slice(0,2000)}`;
-  }
-  return `Buatkan kode ${file} untuk: ${permintaan}. Berikan kode lengkap dalam \`\`\` dan penjelasan singkat Bahasa Indonesia. Code lama:\n\n${String(code||"").slice(0,2000)}`;
-}
+app.get('/', (req, res) => res.send('Hidup. Backend Koding Kamu 5 File berjalan.'));
 
-app.get('/', (req,res)=>res.send('Hidup. Backend Koding Kamu 5 File berjalan.'));
-
-app.post('/betulkan', async (req,res)=>{
-  // 5 File
-  if(req.body.proyek === '5' || req.body.files){
-    let prompt = buatPrompt5File("Perbaiki 5 file ini sampai bisa berjalan, jangan ubah yang sudah benar. Error / permintaan: Perbaiki", req.body.files);
-    let r = await tanyaGemini(prompt, req.body.model);
-    if(r.hasil){
-      let filesBaru = pecahJadi5File(r.hasil);
-      if(filesBaru) return res.json({...r, files: filesBaru});
-    }
+app.post('/buat', async (req, res) => {
+  // === MODE DISKUSI ===
+  if (req.body.modeDiskusi) {
+    let history = (req.body.history || []).slice(-5).map(x => ({
+      role: x.role === 'model' ? 'model' : 'user',
+      parts: [{ text: String(x.text || '').slice(0, 1500) }]
+    }));
+    let konteks = `Kamu bantu diskusi code 5 file. File sekarang:\n${potongFiles(req.body.files)}\nJawab Bahasa Indonesia sederhana. Jangan buat code baru kecuali diminta.`;
+    let contents = [{ role: 'user', parts: [{ text: konteks }] }, ...history];
+    let r = await tanyaGemini(contents, req.body.model);
     return res.json(r);
   }
-  let r = await tanyaGemini(`Perbaiki kode ${req.body.mode} ini sampai bisa berjalan, berikan kode dalam \`\`\` dan penjelasan singkat Bahasa Indonesia:\n\n${req.body.code}`, req.body.model);
+
+  // === MODE 1 FILE (Robot) ===
+  if (req.body.proyek === '1') {
+    let prompt = `Buatkan kode ${req.body.file} untuk: ${req.body.permintaan}. Berikan kode lengkap dalam \`\`\` dan penjelasan singkat Bahasa Indonesia.\n\nCode lama:\n${potongCode(req.body.code)}`;
+    let r = await tanyaGemini([{ parts: [{ text: prompt }] }], req.body.model);
+    return res.json(r);
+  }
+
+  // === MODE 5 FILE ===
+  let prompt = prompt5File(req.body.permintaan, req.body.files, req.body.file);
+  // Tambah history diskusi kalau ada
+  let contents = [{ parts: [{ text: prompt }] }];
+  if (req.body.history && req.body.history.length > 0) {
+    let h = req.body.history.slice(-3).map(x => ({
+      role: x.role === 'model' ? 'model' : 'user',
+      parts: [{ text: String(x.text || '').slice(0, 1000) }]
+    }));
+    contents = [...h, { parts: [{ text: prompt }] }];
+  }
+  let r = await tanyaGemini(contents, req.body.model);
+  if (r.hasil) {
+    let parsed = parse5File(r.hasil);
+    if (parsed && parsed.files && Object.keys(parsed.files).length >= 2) {
+      // Gabung dengan file lama biar yang tidak diubah Gemini tidak hilang
+      let filesBaru = { ...(req.body.files || {}), ...parsed.files };
+      return res.json({ hasil: parsed.penjelasan || r.hasil.slice(0, 1000), files: filesBaru, model: r.model });
+    }
+    // Fallback: Gemini tidak balas JSON, masukkan ke 1 file saja
+    return res.json({ hasil: r.hasil, model: r.model });
+  }
   res.json(r);
 });
 
-app.post('/buat', async (req,res)=>{
-  // === DISKUSI ===
-  if(req.body.modeDiskusi){
-    let historyDiskusi = buatHistoryDiskusi(req.body.history, req.body.code, req.body.file, req.body.permintaan, req.body.files);
-    let r = await tanyaGemini("", req.body.model, historyDiskusi);
-    return res.json(r);
-  }
-
-  // === 5 FILE ===
-  if(req.body.proyek === '5' || req.body.files){
-    // Kalau ada history, tambahkan ke prompt
-    let prompt = buatPrompt5File(req.body.permintaan, req.body.files);
-    if(req.body.history && req.body.history.length){
-      let h = buatHistoryDiskusi(req.body.history, req.body.code, req.body.file, prompt, req.body.files);
-      let r = await tanyaGemini("", req.body.model, h);
-      if(r.hasil){
-        let filesBaru = pecahJadi5File(r.hasil);
-        if(filesBaru) return res.json({...r, files: filesBaru});
+app.post('/betulkan', async (req, res) => {
+  if (req.body.proyek === '5' || req.body.files) {
+    let prompt = prompt5File('Perbaiki semua file ini sampai bisa berjalan. Jelaskan apa yang salah dengan Bahasa Indonesia.', req.body.files, req.body.mode);
+    let r = await tanyaGemini([{ parts: [{ text: prompt }] }], req.body.model);
+    if (r.hasil) {
+      let parsed = parse5File(r.hasil);
+      if (parsed && parsed.files) {
+        let filesBaru = { ...(req.body.files || {}), ...parsed.files };
+        return res.json({ hasil: parsed.penjelasan || 'Diperbaiki.', files: filesBaru, model: r.model });
       }
-      return res.json(r);
-    }
-    let r = await tanyaGemini(prompt, req.body.model);
-    if(r.hasil){
-      let filesBaru = pecahJadi5File(r.hasil);
-      if(filesBaru) return res.json({...r, files: filesBaru});
     }
     return res.json(r);
   }
-
-  // === 1 FILE - ROBOT / PYTHON ===
-  if(req.body.history && Array.isArray(req.body.history) && req.body.history.length > 0){
-    let h = buatHistoryDiskusi(req.body.history, req.body.code, req.body.file, req.body.permintaan, null);
-    h.push({role:"user", text: buatPrompt1File(req.body.permintaan, req.body.file, req.body.code)});
-    let r = await tanyaGemini("", req.body.model, h);
-    return res.json(r);
-  }
-  let promptDasar = buatPrompt1File(req.body.permintaan, req.body.file, req.body.code);
-  let r = await tanyaGemini(promptDasar, req.body.model);
+  let r = await tanyaGemini([{ parts: [{ text: `Perbaiki kode ${req.body.mode} ini sampai bisa berjalan, berikan kode dalam \`\`\` dan penjelasan singkat Bahasa Indonesia:\n\n${potongCode(req.body.code)}` }] }], req.body.model);
   res.json(r);
 });
 
-app.post('/jelaskan', async (req,res)=>{
-  let teksFiles = req.body.files ? Object.keys(req.body.files).map(k=>`=== ${k} ===\n${String(req.body.files[k]||"").slice(0,1500)}`).join("\n\n") : req.body.code;
-  let r = await tanyaGemini(`Kamu guru baik hati. Jelaskan kode ini dengan Bahasa Indonesia sangat sederhana, seperti ke anak umur 10 tahun. Jelaskan per file kalau ada 5 file: apa fungsi index.html, style.css, script.js, data.json, README.md. Pakai contoh mainan, makanan, uang jajan. Jangan berikan kode baru, hanya jelaskan. Kode-nya:\n\n${teksFiles}`, req.body.model);
+app.post('/jelaskan', async (req, res) => {
+  let isi = req.body.files ? potongFiles(req.body.files) : potongCode(req.body.code);
+  let r = await tanyaGemini([{ parts: [{ text: `Jelaskan code 5 file ini dengan Bahasa Indonesia sangat sederhana seperti ke anak umur 10 tahun. Jelaskan per file apa fungsinya, pakai contoh mainan / makanan. Jangan beri code baru, hanya jelaskan.\n\n${isi}` }] }], req.body.model);
   res.json(r);
 });
 
-app.post('/simpan', (req,res)=>{
-  let id = Math.random().toString(36).slice(2,8);
-  SIMPANAN[id] = { code: req.body.code, bahasa: req.body.bahasa, files: req.body.files || null, proyek: req.body.proyek || '1', waktu: new Date().toISOString() };
-  res.json({id: id});
+app.post('/simpan', (req, res) => {
+  let id = Math.random().toString(36).slice(2, 8);
+  SIMPANAN[id] = { code: req.body.code, bahasa: req.body.bahasa, files: req.body.files || null, proyek: req.body.proyek || '5', waktu: new Date().toISOString() };
+  res.json({ id: id });
 });
 
-app.get('/lihat/:id', (req,res)=>{
+app.get('/lihat/:id', (req, res) => {
   let data = SIMPANAN[req.params.id];
-  if(!data) return res.json({error:'Link tidak ketemu. Mungkin Render baru restart. Tekan Bagikan lagi.'});
+  if (!data) return res.json({ error: 'Link tidak ketemu. Mungkin Render baru restart. Tekan Bagikan lagi.' });
   res.json(data);
 });
 
-app.post('/jalankan', (req,res)=>{
-  let {code, bahasa} = req.body;
-  if(!code || !code.trim()) return res.json({hasil:'Code masih kosong.', indo:''});
+app.post('/jalankan', (req, res) => {
+  let { code, bahasa } = req.body;
+  if (!code || !code.trim()) return res.json({ hasil: 'Code masih kosong.' });
+  let fileTmp = '/tmp/kamu_' + Date.now();
   let cmd = '';
-  let fileTmp = '/tmp/kamu_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
-  if(bahasa==='cpp'){ fs.writeFileSync(fileTmp+'.cpp', code); cmd = `g++ ${fileTmp}.cpp -o ${fileTmp} && ${fileTmp}`; }
-  else if(bahasa==='java'){ fs.writeFileSync('/tmp/Main.java', code); cmd = 'javac /tmp/Main.java && java -cp /tmp Main'; }
-  else if(bahasa==='php'){ fs.writeFileSync(fileTmp+'.php', code); cmd = `php ${fileTmp}.php`; }
-  else if(bahasa==='sql'){ fs.writeFileSync(fileTmp+'.sql', code); cmd = `cat ${fileTmp}.sql && echo "\n--- Salin ke phpMyAdmin / Supabase ---"`; }
-  else { return res.json({error:'Bahasa '+bahasa+' tidak dikenal.', indo:''}); }
-  exec(cmd, {timeout:10000, maxBuffer: 1024*1024}, (err,stdout,stderr)=>{
-    try{ if(fs.existsSync(fileTmp+'.cpp')) fs.unlinkSync(fileTmp+'.cpp'); if(fs.existsSync(fileTmp)) fs.unlinkSync(fileTmp); if(fs.existsSync(fileTmp+'.php')) fs.unlinkSync(fileTmp+'.php'); }catch(e){}
-    if(err){ let pesanError = stderr || err.message || "Terjadi error"; return res.json({hasil: 'Error '+bahasa+':\n'+pesanError, indo: terjemahkanError(pesanError), error: pesanError}); }
-    res.json({hasil: stdout || 'Berjalan. Tetapi tidak ada hasil.', indo: ''});
+  if (bahasa === 'cpp') { fs.writeFileSync(fileTmp + '.cpp', code); cmd = `g++ ${fileTmp}.cpp -o ${fileTmp} && ${fileTmp}`; }
+  else if (bahasa === 'java') { fs.writeFileSync('/tmp/Main.java', code); cmd = 'javac /tmp/Main.java && java -cp /tmp Main'; }
+  else if (bahasa === 'php') { fs.writeFileSync(fileTmp + '.php', code); cmd = `php ${fileTmp}.php`; }
+  else return res.json({ error: 'Bahasa ' + bahasa + ' tidak dikenal.' });
+  exec(cmd, { timeout: 10000 }, (err, stdout, stderr) => {
+    if (err) return res.json({ hasil: 'Error:\n' + (stderr || err.message) });
+    res.json({ hasil: stdout || 'Berjalan.' });
   });
 });
 
 const PORT = process.env.PORT || 10000;
-app.listen(PORT, ()=>console.log('Berjalan '+PORT));
+app.listen(PORT, () => console.log('Berjalan ' + PORT));
