@@ -36,6 +36,12 @@ small{color:#888;display:block;text-align:center;margin-top:8px;font-size:11px}
 .toolbar{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
 .toolbar button{padding:8px 10px;border-radius:20px;border:1px solid #333;background:#222;color:#fff;cursor:pointer;font-size:12px}
 body.light .toolbar button{background:#fff;color:#111;border:1px solid #ccc}
+/* 3 TOMBOL MODEL - TANPA ICON */
+.pilihan-model{display:flex;gap:6px;margin:0 0 8px 0}
+.pilihan-model button{flex:1;padding:12px 4px;border-radius:12px;border:2px solid #333;background:#222;color:#aaa;font-size:13px;font-weight:bold;cursor:pointer}
+.pilihan-model button.aktif{background:#4D6BFE;color:#fff;border-color:#4D6BFE}
+body.light .pilihan-model button{background:#fff;color:#555;border-color:#ccc}
+body.light .pilihan-model button.aktif{background:#4D6BFE;color:#fff;border-color:#4D6BFE}
 </style>
 </head>
 <body>
@@ -50,6 +56,13 @@ body.light .toolbar button{background:#fff;color:#111;border:1px solid #ccc}
 
 <div class="top"><input id="renderUrl" value="https://coding-bos-backend.onrender.com"><button onclick="installPWA()" style="background:#22c55e;border:none;color:#fff;padding:9px 12px;border-radius:8px;font-weight:bold;cursor:pointer">📲 INSTALL</button></div>
 <div class="chatbox"><input id="chatInput" placeholder="💬 Tanya Gemini: Buatkan game ular pakai Python..."><button onclick="chatAI()">✨ BUATKAN</button></div>
+
+<div class="pilihan-model" id="pilihanModel">
+  <button onclick="pilihModel(this,'hemat')" class="aktif">HEMAT</button>
+  <button onclick="pilihModel(this,'cepat')">CEPAT</button>
+  <button onclick="pilihModel(this,'pintar')">PINTAR</button>
+</div>
+
 <div style="font-size:12px;color:#888;margin-bottom:4px">📚 Template Siap Pakai - Tekan 1 Kali, Langsung Jadi:</div>
 <div class="template">
 <button onclick="pakaiTemplate('kalkulator')">🧮 Kalkulator</button>
@@ -71,7 +84,7 @@ body.light .toolbar button{background:#fff;color:#111;border:1px solid #ccc}
 <button id="tab-json" onclick="tukarFile('json')">📦 JSON</button>
 <button id="tab-lua" onclick="tukarFile('lua')">🌙 LUA</button>
 </div>
-<div class="info"><span id="infoBaris">Berkas: js</span><span>✅ Simpan Otomatis • Gemini 3.5 • 3.6 • 3.8 • 4</span></div>
+<div class="info"><span id="infoBaris">Berkas: js</span><span>✅ Simpan Otomatis • HEMAT / CEPAT / PINTAR</span></div>
 
 <div id="symbols"></div>
 
@@ -94,10 +107,17 @@ body.light .toolbar button{background:#fff;color:#111;border:1px solid #ccc}
 <div id="indoBox"></div>
 <div id="output">Hasil akan muncul di sini... Pilih template di atas, atau tulis kode, tekan JALANKAN!</div>
 <div id="previewWrap"><h4>👀 Aplikasi Kamu:</h4><iframe id="preview"></iframe></div>
-<small>Template • Salin • Bagikan Link • Jelaskan Bahasa Manusia • PWA Install • Riwayat • Gemini 3.5 / 3.6 / 3.8 / 4 • Bahasa Indonesia</small>
+<small>Template • Salin • Bagikan Link • Jelaskan Bahasa Manusia • PWA Install • Riwayat • HEMAT / CEPAT / PINTAR • Bahasa Indonesia</small>
 
 <script>
 let FILE='js';
+// === 3 TOMBOL MODEL - TANPA ICON ===
+let modelTerpilih = "hemat";
+function pilihModel(tombol, kategori){
+  document.querySelectorAll('#pilihanModel button').forEach(b => b.classList.remove('aktif'));
+  tombol.classList.add('aktif');
+  modelTerpilih = kategori;
+}
 let TEMPLATE={
 kalkulator:`<!DOCTYPE html><html><head><style>body{font-family:sans-serif;text-align:center;padding:20px;background:#f0f0f0}input{padding:10px;margin:5px;border-radius:8px;border:1px solid #ccc}button{padding:10px 20px;background:#4D6BFE;color:#fff;border:none;border-radius:8px}h1{color:#4D6BFE}</style></head><body><h1>🧮 Kalkulator Kamu</h1><input id="a" type="number" placeholder="Angka 1"><input id="b" type="number" placeholder="Angka 2"><br><button onclick="hitung('+')">+</button><button onclick="hitung('-')">-</button><button onclick="hitung('*')">x</button><button onclick="hitung('/')">:</button><h2 id="hasil">Hasil: -</h2><script>function hitung(op){let a=parseFloat(document.getElementById('a').value);let b=parseFloat(document.getElementById('b').value);let h=op=='+'?a+b:op=='-'?a-b:op=='*'?a*b:a/b;document.getElementById('hasil').innerText='Hasil: '+h;}<\/script></body></html>`,
 ular:`<!DOCTYPE html><html><head><style>body{text-align:center;font-family:sans-serif;background:#111;color:#fff}canvas{background:#000;border:2px solid #22c55e}</style></head><body><h2>🐍 Game Ular Kamu</h2><canvas id="g" width="300" height="300"></canvas><p>Tekan tombol panah di keyboard!</p><script>let c=document.getElementById('g').getContext('2d');let x=150,y=150,dx=10,dy=0;document.onkeydown=e=>{if(e.key=='ArrowUp'){dx=0;dy=-10}if(e.key=='ArrowDown'){dx=0;dy=10}if(e.key=='ArrowLeft'){dx=-10;dy=0}if(e.key=='ArrowRight'){dx=10;dy=0}};setInterval(()=>{x+=dx;y+=dy;c.fillStyle='#000';c.fillRect(0,0,300,300);c.fillStyle='#22c55e';c.fillRect(x,y,10,10);if(x>300)x=0;if(x<0)x=300;if(y>300)y=0;if(y<0)y=300;},100);<\/script></body></html>`,
@@ -114,11 +134,7 @@ cpp:`// C++ - Untuk Arduino / Robot!\n#include <iostream>\nusing namespace std;\
 java:`// Java - Untuk Android!\npublic class Main{\n  public static void main(String[] args){\n    System.out.println("Halo Kamu! Java sudah berjalan!");\n  }\n}`,
 php:`<?php\necho "Halo Kamu! PHP sudah berjalan!";\n?>`,
 sql:`-- SQL - Untuk Database!\nCREATE TABLE kamu (id INT, nama VARCHAR(50));\nINSERT INTO kamu VALUES (1, 'Kamu');\nSELECT * FROM kamu;`,
-md:`# Halo Kamu
-Ini **tebal** dan ini *miring*
-- Apel
-- Mangga
-- Belajar Koding itu Seru`,
+md:`# Halo Kamu\nIni **tebal** dan ini *miring*\n- Apel\n- Mangga\n- Belajar Koding itu Seru`,
 json:`{\n  "nama": "Kamu",\n  "umur": 12,\n  "hobi": "Ngoding",\n  "sukaRobot": true\n}`,
 lua:`-- Lua - Ringan banget buat Game!\nprint("Halo dari Lua!")\nprint(2 + 3)\nprint("Kamu hebat!")`
 };
@@ -320,7 +336,7 @@ async function chatAI(){
   simpanRiwayat(q);
   out.innerText="Tunggu sebentar... ..."; out.style.color="#facc15";
   try{
-    let res=await fetch(getRenderUrl()+"/buat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({permintaan:q, file:FILE})});
+    let res=await fetch(getRenderUrl()+"/buat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({permintaan:q, file:FILE, model:modelTerpilih})});
     let data=await res.json();
     if(data.hasil){let cb=data.hasil;let m=data.hasil.match(/```(?:\w+)?\n([\s\S]*?)```/);if(m)cb=m[1].trim();FILES[FILE]=cb;document.getElementById('codeBos').value=cb;onKetik();out.innerText=`✨ GEMINI SUDAH MEMBUATKAN! Model: ${data.model}\n\n`+data.hasil;out.style.color="#a7f3d0";setTimeout(()=>jalankan(),600);}
     else out.innerText="Error: "+(data.error||"Tidak diketahui");
@@ -331,7 +347,7 @@ async function betulkan(){
   if(!code.trim()){out.innerText="Kamu belum menulis kode!";return;}
   out.innerText="Tunggu sebentar... ..."; out.style.color="#facc15";
   try{
-    let res=await fetch(getRenderUrl()+"/betulkan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code,mode:FILE})});
+    let res=await fetch(getRenderUrl()+"/betulkan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code,mode:FILE, model:modelTerpilih})});
     let data=await res.json();
     if(data.hasil){let cb=data.hasil;let m=data.hasil.match(/```(?:\w+)?\n([\s\S]*?)```/);if(m)cb=m[1].trim();FILES[FILE]=cb;document.getElementById('codeBos').value=cb;onKetik();out.innerText=`✨ GEMINI SUDAH MEMPERBAIKI! Model: ${data.model}\n\n`+data.hasil;out.style.color="#a7f3d0";setTimeout(()=>jalankan(),600);}
     else out.innerText="Error: "+(data.error||"Tidak diketahui");
@@ -342,7 +358,7 @@ async function jelaskanKode(){
   if(!code.trim()){out.innerText="Kamu belum menulis kode! Tulis dulu, baru tekan JELASKAN!";return;}
   out.innerText="Tunggu sebentar... ..."; out.style.color="#facc15";
   try{
-    let res=await fetch(getRenderUrl()+"/jelaskan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code, bahasa:FILE})});
+    let res=await fetch(getRenderUrl()+"/jelaskan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code, bahasa:FILE, model:modelTerpilih})});
     let data=await res.json();
     if(data.hasil){ out.innerText=`🧠 PENJELASAN BAHASA MANUSIA:\n\n`+data.hasil; out.style.color="#a7f3d0"; }
     else out.innerText="Error: "+(data.error||"Tidak diketahui");
