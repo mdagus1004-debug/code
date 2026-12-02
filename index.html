@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Koding Kamu + Gemini - Semua Bahasa</title>
 <meta name="theme-color" content="#0f0f0f">
-<link rel="manifest" href='data:application/manifest+json,[STRIPPED] Kamu","short_name":"Koding Kamu","start_url":".","display":"standalone","background_color":"#0f0f0f","theme_color":"#4D6BFE","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/6132/6132222.png","sizes":"512x512","type":"image/png"}]}'>
+<link rel="manifest" href='data:application/manifest+json,{"name":"Koding Kamu","short_name":"Koding Kamu","start_url":".","display":"standalone","background_color":"#0f0f0f","theme_color":"#4D6BFE","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/6132/6132222.png","sizes":"512x512","type":"image/png"}]}'>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script src="https://unpkg.com/fengari-web/dist/fengari-web.js"></script>
 <style>
 *{box-sizing:border-box}
 :root{--bg:#0f0f0f;--card:#1e1e1e;--text:#fff;--input:#1a1a2e;--border:#333;--codebg:#000;--codecolor:#00ff88}
@@ -66,10 +67,12 @@ body.light .toolbar button{background:#fff;color:#111;border:1px solid #ccc}
 <button id="tab-java" onclick="tukarFile('java')">☕ Java</button>
 <button id="tab-php" onclick="tukarFile('php')">🐘 PHP</button>
 <button id="tab-sql" onclick="tukarFile('sql')">🗄️ SQL</button>
+<button id="tab-md" onclick="tukarFile('md')">📝 MD</button>
+<button id="tab-json" onclick="tukarFile('json')">📦 JSON</button>
+<button id="tab-lua" onclick="tukarFile('lua')">🌙 LUA</button>
 </div>
 <div class="info"><span id="infoBaris">Berkas: js</span><span>✅ Simpan Otomatis • Gemini 3.5 • 3.6 • 3.8 • 4</span></div>
 
-<!-- 8. TOMBOL SIMBOL BEDA PER BAHASA -->
 <div id="symbols"></div>
 
 <div class="editorWrap">
@@ -88,7 +91,6 @@ body.light .toolbar button{background:#fff;color:#111;border:1px solid #ccc}
 
 <div class="riwayat" id="riwayatBox"><b>🕒 Riwayat Pertanyaan Kamu:</b><div id="riwayatList" style="color:#888">Belum ada riwayat. Tanya Gemini di atas!</div></div>
 
-<!-- 11. ERROR BAHASA INDONESIA -->
 <div id="indoBox"></div>
 <div id="output">Hasil akan muncul di sini... Pilih template di atas, atau tulis kode, tekan JALANKAN!</div>
 <div id="previewWrap"><h4>👀 Aplikasi Kamu:</h4><iframe id="preview"></iframe></div>
@@ -111,9 +113,15 @@ py:`# Python - Untuk Robot Kamu!\nprint("Halo Kamu!")\nprint(2 + 3)`,
 cpp:`// C++ - Untuk Arduino / Robot!\n#include <iostream>\nusing namespace std;\nint main(){\n  cout << "Halo Kamu! Robot C++ sudah berjalan!" << endl;\n  return 0;\n}`,
 java:`// Java - Untuk Android!\npublic class Main{\n  public static void main(String[] args){\n    System.out.println("Halo Kamu! Java sudah berjalan!");\n  }\n}`,
 php:`<?php\necho "Halo Kamu! PHP sudah berjalan!";\n?>`,
-sql:`-- SQL - Untuk Database!\nCREATE TABLE kamu (id INT, nama VARCHAR(50));\nINSERT INTO kamu VALUES (1, 'Kamu');\nSELECT * FROM kamu;`
+sql:`-- SQL - Untuk Database!\nCREATE TABLE kamu (id INT, nama VARCHAR(50));\nINSERT INTO kamu VALUES (1, 'Kamu');\nSELECT * FROM kamu;`,
+md:`# Halo Kamu
+Ini **tebal** dan ini *miring*
+- Apel
+- Mangga
+- Belajar Koding itu Seru`,
+json:`{\n  "nama": "Kamu",\n  "umur": 12,\n  "hobi": "Ngoding",\n  "sukaRobot": true\n}`,
+lua:`-- Lua - Ringan banget buat Game!\nprint("Halo dari Lua!")\nprint(2 + 3)\nprint("Kamu hebat!")`
 };
-// === 8. SIMBOL PER BAHASA ===
 const SIMBOL={
 py:["if","else","for","while","def","print(","input(",":","(",")","[","]",'"',"#","=="],
 js:["let","const","function","if","else","console.log(","{","}","(",")",";","\"","=="],
@@ -122,13 +130,14 @@ css:["{","}","color:","background:","padding:","margin:",";","px","#"],
 cpp:["#include","int","cout <<","cin >>","if","for","{","}","(",")",";","\""],
 java:["public","class","System.out.println(","if","for","{","}","(",")",";","\""],
 php:["<?php","echo","$","if","foreach","(",")",";","\""],
-sql:["SELECT","FROM","WHERE","INSERT INTO","UPDATE","DELETE","*",";","'"]
+sql:["SELECT","FROM","WHERE","INSERT INTO","UPDATE","DELETE","*",";","'"],
+md:["# ","## ","**","*","- ","`","---"],
+json:["{","}","[","]","\"",":",",","true","false","null"],
+lua:["print(","local","function","if","then","end","for","while","do","=="]
 };
 let RENDER_URL="https://coding-bos-backend.onrender.com";
 let ukuranHuruf=14;
 function getRenderUrl(){let v=document.getElementById('renderUrl').value.trim();return v?v.replace(/\/$/,''):RENDER_URL;}
-
-// === 10. MODE GELAP / TERANG + UKURAN HURUF + LAYAR PENUH ===
 function gantiMode(){document.body.classList.toggle("light");localStorage.setItem("mode",document.body.classList.contains("light")?"light":"dark");}
 function ubahUkuran(d){ukuranHuruf=Math.max(10,Math.min(24,ukuranHuruf+d));document.getElementById("codeBos").style.fontSize=ukuranHuruf+"px";localStorage.setItem("ukuran",ukuranHuruf);}
 function layarPenuh(){let el=document.getElementById("codeBos");if(document.fullscreenElement)document.exitFullscreen();else el.requestFullscreen();}
@@ -140,7 +149,6 @@ function buatSimbol(){
     box.appendChild(b);
   });
 }
-// === 11. TERJEMAHAN ERROR KE BAHASA INDONESIA ===
 function terjemahkanError(teks){
   let e=(teks||"").toLowerCase();
   if(e.includes("syntaxerror")||e.includes("invalid syntax")) return "Ada yang salah ketik. Coba cek titik dua (:), kurung, atau koma. Mungkin ada yang kurang atau salah tempat.";
@@ -163,7 +171,6 @@ function tampilkanError(teksAsli){
   else{box.style.display="none";}
 }
 function sembunyikanIndo(){document.getElementById("indoBox").style.display="none";}
-
 function onKetik(){let v=document.getElementById('codeBos').value;FILES[FILE]=v;localStorage.setItem('codingBos_files',JSON.stringify(FILES));localStorage.setItem('codingBos_file',FILE);document.getElementById('infoBaris').innerText=`Berkas: ${FILE} | Baris: ${v.split('\n').length} | Huruf: ${v.length}`;}
 function loadSimpan(){
   try{let s=JSON.parse(localStorage.getItem('codingBos_files'));if(s)FILES={...FILES,...s};FILE=localStorage.getItem('codingBos_file')||'js';}catch(e){}
@@ -171,7 +178,7 @@ function loadSimpan(){
   let u=parseInt(localStorage.getItem("ukuran")||"14");ukuranHuruf=u;document.getElementById("codeBos").style.fontSize=u+"px";
   tukarFile(FILE);tampilkanRiwayat();cekLinkMasuk();
 }
-function tukarFile(f){FILE=f;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('aktif'));document.getElementById('tab-'+f).classList.add('aktif');document.getElementById('codeBos').value=FILES[f]||'';document.getElementById('previewWrap').style.display='none';sembunyikanIndo();buatSimbol();onKetik();}
+function tukarFile(f){FILE=f;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('aktif'));let el=document.getElementById('tab-'+f);if(el)el.classList.add('aktif');document.getElementById('codeBos').value=FILES[f]||'';document.getElementById('previewWrap').style.display='none';sembunyikanIndo();buatSimbol();onKetik();}
 loadSimpan();
 function pakaiTemplate(nama){
   let kode=TEMPLATE[nama];
@@ -262,6 +269,37 @@ async function jalankan(){
     return;
   }
   if(FILE==='py'){ jalankanPython(code); return; }
+  if(FILE==='md'){
+    let h = code
+      .replace(/^### (.*$)/gim,'<h3>$1</h3>')
+      .replace(/^## (.*$)/gim,'<h2>$1</h2>')
+      .replace(/^# (.*$)/gim,'<h1>$1</h1>')
+      .replace(/\*\*(.*?)\*\*/g,'<b>$1</b>')
+      .replace(/\*(.*?)\*/g,'<i>$1</i>')
+      .replace(/^- (.*$)/gim,'• $1<br>');
+    out.innerHTML = '<div style="background:white;color:black;padding:12px;border-radius:10px;text-align:left">'+h.replace(/\n/g,'<br>')+'</div>';
+    out.style.color="#111"; sembunyikanIndo(); return;
+  }
+  if(FILE==='json'){
+    try{ let o = JSON.parse(code); out.innerText = "✅ JSON BENAR!\n\n" + JSON.stringify(o,null,2); out.style.color="#a7f3d0"; sembunyikanIndo(); }
+    catch(e){ out.innerText = "❌ JSON SALAH!\n\n" + e.message + "\n\nCek koma atau kurungnya!"; out.style.color="#fca5a5"; tampilkanError(e.message); }
+    return;
+  }
+  if(FILE==='lua'){
+    try{
+      let outLua=[];
+      let L = fengari.luaL_newstate(); fengari.luaL_openlibs(L);
+      fengari.lua.lua_register(L, "print", function(L){
+        let n = fengari.lua.lua_gettop(L); let s=[];
+        for(let i=1;i<=n;i++) s.push(fengari.lua.lua_tojsstring(L,i));
+        outLua.push(s.join(" ")); return 0;
+      });
+      let status = fengari.luaL_dostring(L, fengari.to_luastring(code));
+      if(status!==0){ let err = fengari.lua.lua_tojsstring(L,-1); out.innerText="❌ ERROR LUA:\n\n"+err; out.style.color="#fca5a5"; tampilkanError(err); }
+      else { out.innerText="✅ Hasil LUA:\n\n"+(outLua.join("\n")||"(Tidak ada print, coba print('Halo'))"); out.style.color="#a7f3d0"; sembunyikanIndo(); }
+    }catch(e){ out.innerText="❌ ERROR LUA:\n\n"+e.message; out.style.color="#fca5a5"; }
+    return;
+  }
   out.innerText=`Tunggu sebentar... ...`; out.style.color="#facc15";
   try{
     let res=await fetch(getRenderUrl()+"/jalankan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code, bahasa:FILE})});
