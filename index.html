@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coding Bos + DeepSeek - Dah Betul!</title>
+<style>
+* { box-sizing: border-box; }
+body { background: #0f0f0f; color: white; font-family: sans-serif; margin: 0; padding: 12px; }
+h2 { text-align: center; margin: 5px 0; font-size: 20px; }
+.top { display: flex; gap: 8px; margin-bottom: 8px; }
+.top input { flex: 1; padding: 10px; border-radius: 8px; border: none; background: #222; color: white; font-size: 13px; }
+.pilih { display: flex; gap: 8px; margin-bottom: 8px; }
+.pilih button { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #222; color: #aaa; cursor: pointer; }
+.pilih button.aktif { background: #4D6BFE; color: white; border-color: #4D6BFE; }
+textarea { width: 100%; height: 280px; background: #000; color: #00ff88; font-size: 14px; padding: 12px; border-radius: 10px; border: 1px solid #333; font-family: monospace; }
+.btn-row { display: flex; gap: 8px; margin-top: 10px; }
+button { flex: 1; padding: 14px; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; color: white; cursor: pointer; }
+.btn-run { background: #22c55e; }
+.btn-fix { background: #4D6BFE; }
+.btn-clear { background: #555; flex: 0.4; }
+#output { background: #1e1e1e; border: 1px solid #333; padding: 12px; border-radius: 10px; margin-top: 10px; white-space: pre-wrap; min-height: 100px; font-size: 14px; }
+#previewWrap { display: none; margin-top: 10px; background: white; border-radius: 10px; overflow: hidden; }
+#previewWrap h4 { background: #222; color: white; margin: 0; padding: 8px 12px; font-size: 13px; }
+#preview { width: 100%; height: 300px; border: none; background: white; }
+small { color: #888; display: block; text-align: center; margin-top: 8px; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<h2>🚀 Coding Bos + DeepSeek</h2>
+
+<div class="top">
+<input id="renderUrl" type="text" placeholder="Link Render Bos" value="https://coding-bos-backend.onrender.com">
+</div>
+
+<div class="pilih">
+<button id="btnJS" class="aktif" onclick="tukarMode('js')">📄 JavaScript</button>
+<button id="btnHTML" onclick="tukarMode('html')">🌐 HTML / Web App</button>
+</div>
+
+<textarea id="codeBos" spellcheck="false">// Bos tulis code kat sini...
+// Tekan RUN untuk tengok hasil
+// Tekan BETULKAN kalau error!
+
+const nama = "Bos";
+console.log("Hello " + nama);
+console.log("Aplikasi Bos dah jalan!");
+</textarea>
+
+<div class="btn-row">
+<button class="btn-run" onclick="jalankan()">▶️ RUN - LIHAT APLIKASI</button>
+<button class="btn-fix" onclick="betulkan()">✨ BETULKAN + AUTO RUN</button>
+<button class="btn-clear" onclick="bersihkan()">🗑️</button>
+</div>
+
+<div id="output">Hasil akan keluar kat sini...
+Tekan RUN untuk jalan kan code.
+Tekan BETULKAN, DeepSeek betulkan, terus auto RUN, terus nampak aplikasi yang dah betul tu!</div>
+
+<div id="previewWrap">
+<h4>👀 Aplikasi Bos Yang Dah Betul - Nampak Kat Sini:</h4>
+<iframe id="preview"></iframe>
+</div>
+
+<small>Web Bos kat GitHub • API Key selamat kat Render • DeepSeek yang betulkan</small>
+
+<script>
+let MODE = "js";
+let RENDER_URL = "https://coding-bos-backend.onrender.com";
+
+const contohJS = `// Bos tulis code kat sini...
+const nama = "Bos";
+console.log("Hello " + nama);
+console.log("Aplikasi Bos dah jalan!");`;
+
+const contohHTML = `<!DOCTYPE html>
+<html>
+<head><style>
+body { font-family: sans-serif; text-align: center; padding: 20px; background: #f0f0f0; }
+h1 { color: #4D6BFE; }
+button { padding: 12px 20px; background: #22c55e; color: white; border: none; border-radius: 8px; }
+</style></head>
+<body>
+<h1>Hello Bos!</h1>
+<p>Ini aplikasi Bos yang dah jadi web!</p>
+<button onclick="alert('Berjaya Bos!')">Tekan Saya</button>
+</body>
+</html>`;
+
+function tukarMode(modeBaru) {
+  MODE = modeBaru;
+  document.getElementById('btnJS').classList.toggle('aktif', modeBaru === 'js');
+  document.getElementById('btnHTML').classList.toggle('aktif', modeBaru === 'html');
+  if (modeBaru === 'js') {
+    document.getElementById('codeBos').value = contohJS;
+    document.getElementById('previewWrap').style.display = 'none';
+    document.getElementById('codeBos
