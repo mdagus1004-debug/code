@@ -1,11 +1,9 @@
-// === AI.JS - CUMA URUS AI + GAMBAR + JATAH MATI + DISKUSI ===
 let modelPilih = "cepat";
 let diskusiHistory = [];
 let abortCtrl = null;
 let gambarTerpilih = null;
 let namaGambarTerpilih = "";
 let errorTerakhir = "";
-// JATAH DIMATIKAN - PAKAI SENDIRI, BEBAS TANYA SEPUASNYA
 const MAX_JATAH = 999999;
 function getBackend(){ return (document.getElementById("renderUrl")?.value || "https://code-5kb0.onrender.com").trim().replace(/\/$/,""); }
 function getJatah(){ return {tgl: new Date().toDateString(), hitung: 0}; }
@@ -148,7 +146,7 @@ async function kirimDiskusi(){
   let box=document.querySelector(".bubble.ai:last-child"); if(box) box.remove(); let jawab=data.hasil||data.error||"Tidak ada jawaban"; tambahBubble(jawab,"ai"); diskusiHistory.push({role:"model",text:jawab}); if(diskusiHistory.length>10) diskusiHistory=diskusiHistory.slice(-10); updateDiskusiInfo();
 }
 function tambahBubble(teks,siapa){ let diskusiBox = document.getElementById("diskusiBox"); if(!diskusiBox) return; let d=document.createElement("div"); d.className="bubble "+siapa; d.textContent=teks; diskusiBox.appendChild(d); diskusiBox.scrollTop=diskusiBox.scrollHeight; }
-function tambahRiwayat(teks){ let list=document.getElementById("riwayatList"); if(!list) return; if(list.textContent.includes("Belum ada")) list.innerHTML=""; let d=document.createElement("div"); d.textContent=teks.slice(0,60); let chatInput = document.getElementById("chatInput"); d.onclick=()=>{ if(chatInput) chatInput.value=teks; }; list.prepend(d); }
+function tambahRiwayat(teks){ let list=document.getElementById("riwayatList"); if(!list) return; if(list.textContent.includes("Belum ada")) list.innerHTML=""; let d=document.createElement("div"); d.textContent=teks.slice(0,60); let chatInput = document.getElementById("chatInput"); d.addEventListener("click", ()=>{ if(chatInput) chatInput.value=teks; }); list.prepend(d); }
 async function bagikan(){ saveEditor(); simpanDB(); let editor = document.getElementById("codeBos"); let data=await panggilBackend("/simpan",{code:editor.value, files:window.FILES, proyek:window.proyekMode||"5"}); if(data.id){ let link=location.origin+location.pathname+"?lihat="+data.id; let box=document.getElementById("linkBox"); if(box) box.style.display="block"; let inp=document.getElementById("linkHasil"); if(inp) inp.value=link; tampilLayar('hasil'); } else alert("Gagal bagikan"); }
 function salinLink(){ let i=document.getElementById("linkHasil"); if(i){ i.select(); navigator.clipboard.writeText(i.value); alert("Link disalin"); } }
 function pilihGambar(file, sumber){
@@ -197,7 +195,6 @@ function hapusGambar(){
   if(outputEl) outputEl.textContent = "Gambar dibuang.";
   tampilLayar('hasil');
 }
-// === TES OTOMATIS - PENCET 1X, CEK SEMUA ===
 async function tesSemua(){
   let outputEl = document.getElementById("output");
   if(outputEl) outputEl.textContent = "🧪 Lagi tes semua...\n";
