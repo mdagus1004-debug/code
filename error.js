@@ -27,16 +27,16 @@ function betulkanTypoDulu(){
       sudah.add(kata);
       if(namaKamu.has(kata)) continue;
       let kataKempesAwal = kata.toLowerCase().replace(/(.)\1+/g, "$1");
-      let ituHurufGandaTypo = kataKempesAwal !== kata.toLowerCase() && typeof kataBetul === "function" && kataBetul(kataKempesAwal, window.activeFile);
+      let ituHurufGandaTypo = kataKempesAwal !== kata.toLowerCase() && typeof kataBetul === "function" && kataBetul(kataKempesAwal, App.activeFile);
       if(!ituHurufGandaTypo && hitungKata[kata] >= 2) continue;
-      if(typeof kataBetul === "function" && kataBetul(kata, window.activeFile)) continue;
+      if(typeof kataBetul === "function" && kataBetul(kata, App.activeFile)) continue;
       let cadangan = null;
       let dariKempes = false;
       if(ituHurufGandaTypo){
-        cadangan = cariKataDekat(kata, window.activeFile) || kataKempesAwal;
+        cadangan = cariKataDekat(kata, App.activeFile) || kataKempesAwal;
         dariKempes = true;
       } else {
-        cadangan = cariKataDekat(kata, window.activeFile);
+        cadangan = cariKataDekat(kata, App.activeFile);
       }
       if(!cadangan || cadangan === kata) continue;
       if(!dariKempes && cadangan[0].toLowerCase() !== kata[0].toLowerCase()) continue;
@@ -85,7 +85,7 @@ function betulkanOtomatis(){
   let hasilTypo = betulkanTypoDulu();
   let kode = hasilTypo.kode;
   let diubah = [...hasilTypo.diubah];
-  if(window.activeFile && window.activeFile.endsWith(".py")){
+  if(App.activeFile && App.activeFile.endsWith(".py")){
     let lines = kode.split("\n");
     let baru = lines.map(l=>{
       if(l.trim().startsWith("def ") && !l.trim().endsWith(":")) { diubah.push("tambah : di def"); return l + ":"; }
@@ -99,12 +99,12 @@ function betulkanOtomatis(){
   if(kurangKurung > 0){ kode += "\n" + "}".repeat(kurangKurung); diubah.push("tambah " + kurangKurung + " tanda }"); }
   let kurangBuka = hitungKurung(kode,"(",")");
   if(kurangBuka > 0){ kode += ")".repeat(kurangBuka); diubah.push("tambah " + kurangBuka + " tanda )"); }
-  if(window.activeFile && window.activeFile.endsWith(".html")){
+  if(App.activeFile && App.activeFile.endsWith(".html")){
     let buka = (kode.match(/<div/g)||[]).length, tutup = (kode.match(/<\/div>/g)||[]).length;
     if(buka > tutup){ kode += "\n" + "</div>".repeat(buka-tutup); diubah.push("tambah " + (buka-tutup) + " penutup </div>"); }
   }
   if(!diubah.length){
-    if(outputEl) outputEl.textContent = "Tidak ada yang perlu diperbaiki di " + window.activeFile + ". Kodenya sudah benar, silakan JALANKAN.\n\n--- SKOR B ---\nError yang ditemukan: 0\nYang berhasil diperbaiki: 0\nSkor Keberhasilan: 100%";
+    if(outputEl) outputEl.textContent = "Tidak ada yang perlu diperbaiki di " + App.activeFile + ". Kodenya sudah benar, silakan JALANKAN.\n\n--- SKOR B ---\nError yang ditemukan: 0\nYang berhasil diperbaiki: 0\nSkor Keberhasilan: 100%";
     if(typeof tampilLayar === "function") tampilLayar('hasil');
     return;
   }
@@ -147,7 +147,7 @@ function hitungKurung(kode, buka, tutup){
 function cekSyntax(){
   let editor = document.getElementById("codeBos");
   let kode = editor ? editor.value || "" : "";
-  let namaFile = window.activeFile || "";
+  let namaFile = App.activeFile || "";
   let bukaKurawal = (kode.match(/{/g) || []).length;
   let tutupKurawal = (kode.match(/}/g) || []).length;
   if(bukaKurawal > tutupKurawal){
@@ -217,7 +217,7 @@ function tesSemuaLokal(){
   let outputEl = document.getElementById("output");
   if(!editor) return;
   let kodeAsli = editor.value;
-  let fileAsli = window.activeFile;
+  let fileAsli = App.activeFile;
   let hasil = [];
   let lulus = 0;
   function cek(nama, dapat, harusAda){
@@ -228,22 +228,22 @@ function tesSemuaLokal(){
   let tampilAsli = window.tampilLayar;
   window.tampilLayar = function(){};
   try{
-    window.activeFile = "script.js";
+    App.activeFile = "script.js";
     editor.value = "fucntion halo(){}";
     let t1 = betulkanTypoDulu();
     cek("Typo fucntion -> function", t1.kode, "function");
-    window.activeFile = "main.py";
+    App.activeFile = "main.py";
     editor.value = "def halo()\n  print(1)";
     betulkanOtomatis();
     cek("Python def tambah :", editor.value, "def halo():");
-    window.activeFile = "script.js";
+    App.activeFile = "script.js";
     editor.value = "function a(){ console.log(1);";
     betulkanOtomatis();
     cek("Kurang } ditambah", editor.value, "}");
     editor.value = "print(123";
     betulkanOtomatis();
     cek("Kurang ) ditambah", editor.value, "print(123)");
-    window.activeFile = "script.js";
+    App.activeFile = "script.js";
     editor.value = "let skorKu = 10;\nlet skorKu2 = skorKu + 1;";
     let t5 = betulkanTypoDulu();
     cek("Variabel skorKu tidak diubah", t5.kode, "skorKu");
@@ -252,15 +252,15 @@ function tesSemuaLokal(){
     if(typeof simpanUndo === "function") simpanUndo();
     let sesudah = (typeof undoStack !== "undefined" ? undoStack.length : 0);
     cek("Undo tersimpan", sesudah > sebelum ? "ada" : "", "ada");
-    window.activeFile = "script.js";
+    App.activeFile = "script.js";
     editor.value = "documentttttt.getElementById('x')";
     let t7 = betulkanTypoDulu();
     cek("Huruf ganda documentttttt -> document", t7.kode, "document.getElementById");
-    window.activeFile = "index.html";
+    App.activeFile = "index.html";
     editor.value = "<buttonnnn>1</buttonnnn>";
     let t8 = betulkanTypoDulu();
     cek("Huruf ganda buttonnnn -> button walau 2x", t8.kode, "<button>");
-    window.activeFile = "script.js";
+    App.activeFile = "script.js";
     editor.value = "document.getElementByIddd('x')";
     let t9 = betulkanTypoDulu();
     cek("getElementByIddd -> getElementById (bukan getelementbyid)", t9.kode, "getElementById");
@@ -268,7 +268,7 @@ function tesSemuaLokal(){
     hasil.push("❌ ERROR TES: " + e.message);
   }
   window.tampilLayar = tampilAsli;
-  window.activeFile = fileAsli;
+  App.activeFile = fileAsli;
   editor.value = kodeAsli;
   if(typeof saveEditor === "function") saveEditor();
   if(typeof renderTabs === "function") renderTabs();
