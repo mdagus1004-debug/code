@@ -19,6 +19,61 @@ function gantiMode(){
   localStorage.setItem("modeGelap", gelap ? "1" : "0");
 }
 
+// ---------- BARU: Lompat ke Error ----------
+// Simpan lokasi error terakhir, biar bisa dilompat
+// Contoh: Baris 4, Kolom 12
+let lokasiErrorTerakhir = null;
+
+function loncatKeError(){
+  if(!lokasiErrorTerakhir || !editor) return;
+  let baris = lokasiErrorTerakhir.baris || 1;
+  let kolom = lokasiErrorTerakhir.kolom || 1;
+  let semuaBaris = (editor.value || "").split("\n");
+  if(baris < 1) baris = 1;
+  if(baris > semuaBaris.length) baris = semuaBaris.length;
+  // Hitung posisi huruf dari atas sampai baris itu
+  let pos = 0;
+  for(let i = 0; i < baris - 1; i++){
+    pos += (semuaBaris[i] || "").length + 1; // +1 untuk Enter
+  }
+  pos += (kolom - 1);
+  // Pindah dulu ke layar Kode, kalau lagi di layar Hasil / Preview
+  if(typeof tampilLayar === "function") tampilLayar('kode');
+  // Pindahkan kursor ke sana, dan blok kata yang salah
+  editor.focus();
+  editor.selectionStart = pos;
+  editor.selectionEnd = pos + (lokasiErrorTerakhir.panjangKata || 1);
+  // Scroll biar kelihatan, tidak ketutup keyboard
+  setTimeout(()=>{
+    let tinggiSatuBaris = 24;
+    editor.scrollTop = Math.max(0, (baris * tinggiSatuBaris) - 120);
+  }, 50);
+  updateNomorBaris();
+  updateInfo();
+}
+
+// Biar kotak error bisa ditekan untuk lompat, tanpa ubah index.html
+// Tombol lompat juga dibuat dari sini saja
+setTimeout(()=>{
+  let statusEl = document.getElementById("statusSyntax");
+  if(statusEl){
+    statusEl.style.cursor = "pointer";
+    statusEl.addEventListener("click", function(){ loncatKeError(); });
+  }
+  if(outputEl){
+    outputEl.style.cursor = "pointer";
+    outputEl.addEventListener("click", function(){ loncatKeError(); });
+  }
+  let wadahTombol = document.getElementById("tombolErrorHasil");
+  if(wadahTombol && !document.getElementById("btnLoncatError")){
+    let b = document.createElement("button");
+    b.id = "btnLoncatError";
+    b.textContent = "📍 Lompat ke Baris Error";
+    b.addEventListener("click", function(){ loncatKeError(); });
+    wadahTombol.appendChild(b);
+  }
+}, 500);
+
 // ---------- Undo / Redo ----------
 let undoStack = [];
 let redoStack = [];
@@ -101,8 +156,6 @@ function tampilLoadingPython(tampil, teks, persen){
 function getFileTerisi(){ return Object.keys(App.files).filter(n => App.files[n] && App.files[n].trim() !== ""); }
 
 // PERBAIKAN 1: Tampilkan SEMUA file, bukan cuma yang terisi
-// Dulu: cuma file terisi yang tampil, file baru yang masih kosong tidak kelihatan
-// Sekarang: semua file tampil, walau masih kosong
 function renderTabs(){
   let tabsEl = document.getElementById("fileTabs");
   if(!tabsEl) return; tabsEl.innerHTML="";
@@ -117,7 +170,20 @@ function renderTabs(){
   editor.value=App.files[App.activeFile]||""; updateInfo(); updateTombolUndo(); cekSyntaxOtomatis();
 }
 function updateInfo(){ let infoBaris = document.getElementById("infoBaris"); if(infoBaris) infoBaris.textContent="Berkas: "+App.activeFile+" ("+getFileTerisi().length+" file terisi, total "+Object.keys(App.files).length+" file) • Tersimpan otomatis"; updateNomorBaris(); }
-function updateNomorBaris(){ let el=document.getElementById("nomorBaris"); if(!el || !editor) return; let jml=(editor.value||"").split("\n").length; let pos=editor.selectionStart||0; let baris=(editor.value||"").slice(0,pos).split("\n").length; el.textContent="Baris "+baris+" / "+jml; }
+
+// PERBAIKAN: Hitungan seperti GitHub - Baris : Kolom : Huruf ke-
+function updateNomorBaris(){
+  let el=document.getElementById("nomorBaris"); if(!el || !editor) return;
+  let isi = editor.value || "";
+  let pos = editor.selectionStart || 0;
+  let sebelumKursor = isi.slice(0, pos);
+  let baris = sebelumKursor.split("\n").length;
+  let jml = isi.split("\n").length;
+  let enterTerakhir = sebelumKursor.lastIndexOf("\n");
+  let kolom = pos - enterTerakhir;
+  let hurufKe = pos + 1;
+  el.textContent = "Baris " + baris + " / " + jml + " • Kolom " + kolom + " • Huruf ke-" + hurufKe;
+}
 function saveEditor(){ if(App.activeFile && editor) App.files[App.activeFile]=editor.value; }
 
 let timerSimpan; let timerUndo; let timerCek;
@@ -129,8 +195,6 @@ function onKetik(){
 }
 
 // PERBAIKAN 2: Cek nama file pakai "in", bukan pakai nilai
-// Dulu: if(App.files[nama]) -> file kosong dianggap belum ada, jadi bisa buat nama sama berkali-kali
-// Sekarang: if(nama in App.files) -> file kosong pun ketahuan sudah ada
 function addFile(){
   if(Object.keys(App.files).length>=20){ alert("Sudah 20 file, hapus dulu satu"); return; }
   let name=prompt("Nama file baru (contoh: player.js, musuh.css):");
@@ -151,7 +215,6 @@ function manageFile(name){
   if(pilih==="ganti"){
     let baru=prompt("Nama baru untuk "+name);
     if(!baru||!baru.includes(".")){ alert("Harus ada titiknya"); return; }
-    // PERBAIKAN 2 juga di sini
     if(baru in App.files){ alert("Nama "+baru+" sudah dipakai"); return; }
     App.files[baru]=App.files[name]; delete App.files[name];
     if(App.activeFile===name) App.activeFile=baru; renderTabs(); simpanDB();
@@ -169,19 +232,28 @@ function download(){ saveEditor(); simpanDB(); let blob=new Blob([editor.value],
 function bersihkan(){ simpanUndo(); if(!confirm("Hapus isi file "+App.activeFile+"?")) return; App.files[App.activeFile]=""; editor.value=""; renderTabs(); simpanDB(); }
 
 // ---------- Jalankan ----------
-// Cara kerja jalan sekaligus (8-10 file):
-// index.html jadi kapten, semua .css digabung jadi 1, semua .js digabung jadi 1, lalu dimasukkan ke dalam index.html
-// Jadi tekan Jalankan di index.html saja, semua ikut jalan
 function jalankan(){
   saveEditor(); simpanDB();
   sembunyikanErrorPreview();
   let cek = cekSyntax();
   if(!cek.aman){
+    // BARU: Simpan lokasi error, biar bisa dilompat
+    lokasiErrorTerakhir = { baris: cek.baris, kolom: cek.kolom || 1, panjangKata: (cek.kataSalah || "").length || 1 };
     tampilkanStatusSyntax(cek);
-    let teks = "❌ Jangan jalan dulu, ada error!\n\nFile: " + App.activeFile + "\nBaris: " + cek.baris + ", Kolom: " + cek.kolom + "\nKata yang salah: " + cek.kataSalah + (cek.kataBetul ? "\nYang betul: " + cek.kataBetul : "") + "\n\nArtinya: " + cek.pesan + "\n\nContoh salah: " + cek.contohSalah + "\nContoh betul: " + cek.contohBetul;
-    if(outputEl) outputEl.textContent = teks;
+    // Tambah isi baris + panah ^ + tulisan tekan untuk lompat
+    let semuaBaris = (editor.value || "").split("\n");
+    let isiBarisSalah = semuaBaris[(cek.baris || 1) - 1] || "";
+    let teks = "❌ Jangan jalan dulu, ada error!\n\nFile: " + App.activeFile + "\nBaris: " + cek.baris + ", Kolom: " + (cek.kolom || 1) + "\nLokasi seperti GitHub: " + cek.baris + ":" + (cek.kolom || 1) + "\nKata yang salah: " + cek.kataSalah + (cek.kataBetul ? "\nYang betul: " + cek.kataBetul : "") + "\n\nArtinya: " + cek.pesan + "\n\nContoh salah: " + cek.contohSalah + "\nContoh betul: " + cek.contohBetul;
+    if(isiBarisSalah){
+      teks += "\n\nIsi barisnya:\n" + isiBarisSalah + "\n" + " ".repeat(Math.max(0, (cek.kolom || 1) - 1)) + "^ di sini, huruf ke-" + (cek.kolom || 1);
+    }
+    teks += "\n\n👆 TEKAN DI SINI UNTUK LOMPAT KE BARIS " + cek.baris;
+    if(outputEl){
+      outputEl.textContent = teks;
+      outputEl.onclick = function(){ loncatKeError(); };
+    }
     let indo = document.getElementById("indoBox");
-    if(indo){ indo.style.display = "block"; indo.textContent = teks; }
+    if(indo){ indo.style.display = "block"; indo.textContent = teks; indo.style.cursor = "pointer"; indo.onclick = function(){ loncatKeError(); }; }
     let tombol = document.getElementById("tombolErrorHasil");
     if(tombol) tombol.style.display = "flex";
     tampilLayar('hasil');
@@ -265,7 +337,6 @@ function pakaiTemplate5(jenis){
   if(id){
     try{ let r=await fetch(getBackend()+"/lihat/"+id); let d=await r.json(); if(d.files){ buatProyekBaru("Dari Link " + id); App.files = JSON.parse(JSON.stringify(d.files)); App.activeFile = Object.keys(App.files)[0]; renderTabs(); simpanDB(); } else if(d.code){ editor.value=d.code; App.files[App.activeFile]=d.code; renderTabs(); simpanDB(); } else { let lama=await muatDB(); if(lama){ App.files=lama; let fa=await muatFileAktifDB(); if(fa && App.files[fa]) App.activeFile=fa; } renderTabs(); } }catch(e){ renderTabs(); }
   } else {
-    // PERBAIKAN: pakai fotokopi, bukan kertas yang sama, biar proyek tidak ketimpa
     if(App.proyek.length){ let p = App.proyek.find(x=>x.id===App.idProyekAktif) || App.proyek[0]; App.idProyekAktif = p.id; App.files = JSON.parse(JSON.stringify(p.files)); App.activeFile = p.fileAktif && p.files[p.fileAktif] ? p.fileAktif : Object.keys(App.files)[0]; }
     else { let lama = await muatDB(); if(lama && Object.keys(lama).length){ App.files = lama; let fa = await muatFileAktifDB(); if(fa && App.files[fa]) App.activeFile = fa; } let idBaru = "p_" + Date.now(); App.proyek.push({id:idBaru, nama:"Proyek Pertama", tanggal:new Date().toISOString(), files: JSON.parse(JSON.stringify(App.files)), fileAktif: App.activeFile}); App.idProyekAktif = idBaru; simpanDaftarProyek(); }
     renderTabs();
