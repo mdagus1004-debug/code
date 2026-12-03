@@ -1,13 +1,14 @@
-// === AI.JS - CUMA URUS AI + GAMBAR + JATAH + DISKUSI ===
+// === AI.JS - CUMA URUS AI + GAMBAR + JATAH MATI + DISKUSI ===
 let modelPilih = "cepat";
 let diskusiHistory = [];
 let abortCtrl = null;
 let gambarTerpilih = null;
 let namaGambarTerpilih = "";
-const MAX_JATAH = 50;
+// JATAH DIMATIKAN - PAKAI SENDIRI, BEBAS TANYA SEPUASNYA
+const MAX_JATAH = 999999;
 function getBackend(){ return (document.getElementById("renderUrl")?.value || "https://code-5kb0.onrender.com").trim().replace(/\/$/,""); }
-function getJatah(){ let tgl = new Date().toDateString(); let d = JSON.parse(localStorage.getItem("jatah")||"{}"); if(d.tgl!==tgl) d={tgl,hitung:0}; return d; }
-function tambahJatah(){ let d=getJatah(); let jatahBox = document.getElementById("jatahBox"); if(d.hitung>=MAX_JATAH){ if(jatahBox) jatahBox.textContent="Jatah hari ini habis (50). Coba lagi besok."; return false; } d.hitung++; localStorage.setItem("jatah",JSON.stringify(d)); if(jatahBox) jatahBox.textContent="Hari ini sudah tanya: "+d.hitung+" / "+MAX_JATAH+" kali"; return true; }
+function getJatah(){ return {tgl: new Date().toDateString(), hitung: 0}; }
+function tambahJatah(){ let jatahBox = document.getElementById("jatahBox"); if(jatahBox) jatahBox.textContent="Mode bebas - tanpa jatah, tanya sepuasnya"; return true; }
 async function panggilBackend(path, body){
   abortCtrl=new AbortController(); let stopRow=document.getElementById("stopRow"); if(stopRow) stopRow.style.display="flex";
   try{ let res=await fetch(getBackend()+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:abortCtrl.signal}); return await res.json(); }catch(e){ if(e.name==="AbortError") return {error:"Dibatalkan"}; return {error:"Backend tidak bisa dihubungi. Cek Render sudah hidup?"}; }finally{ if(stopRow) stopRow.style.display="none"; }
@@ -70,8 +71,6 @@ async function jelaskanKode(){
   let teks=data.hasil||data.error||"Tidak bisa menjelaskan"; if(indo){ indo.style.display="block"; indo.textContent=teks; } if(outputEl) outputEl.textContent="Penjelasan sudah muncul di Tab Hasil di kotak kuning.";
   tampilLayar('hasil');
 }
-// === BARU - TERJEMAHAN VERSI HP CAMPURAN ===
-// Dipakai tombol besar: terjemahkanKe('javascript') / terjemahkanKe('python')
 async function terjemahkanKe(ke){
   let editor = document.getElementById("codeBos");
   let outputEl = document.getElementById("output");
@@ -98,13 +97,11 @@ async function terjemahkanKe(ke){
     tampilLayar('hasil');
   }
 }
-// Dipakai dropdown kecil: PHP / C++ / Java / Go / Lua / Ruby
 async function terjemahkanDariDropdown(){
   let pilih = document.getElementById("pilihTerjemah");
   let ke = pilih ? pilih.value : "php";
   terjemahkanKe(ke);
 }
-// === BARU - JALANKAN DI RENDER, UNTUK BAHASA YANG HP TIDAK BISA + PYTHON BERAT ===
 async function jalankanDiRender(){
   let editor = document.getElementById("codeBos");
   let outputEl = document.getElementById("output");
@@ -135,7 +132,6 @@ async function jalankanDiRender(){
   if(outputEl) outputEl.textContent = "=== Hasil dari Render (" + bahasa + ") ===\n" + (data.hasil || "Tidak ada output");
   tampilLayar('hasil');
 }
-// === BARU - JALANKAN DI HP, YANG LAMA (PYODIDE) - BIAR TETAP BISA OFFLINE ===
 async function jalankanDiHP(){
   if(typeof jalankanKodeHP === "function"){ jalankanKodeHP(); return; }
   if(typeof jalankanPythonHP === "function"){ jalankanPythonHP(); return; }
@@ -143,7 +139,7 @@ async function jalankanDiHP(){
 }
 function toggleDiskusi(){ tampilLayar('diskusi'); }
 function baruDiskusi(){ diskusiHistory=[]; let diskusiBox = document.getElementById("diskusiBox"); if(diskusiBox) diskusiBox.innerHTML=""; updateDiskusiInfo(); }
-function updateDiskusiInfo(){ let diskusiInfo = document.getElementById("diskusiInfo"); if(diskusiInfo) diskusiInfo.textContent=`Mode: ${modelPilih} | Diskusi: ${diskusiHistory.length/2|0}/5 | Hari ini: ${getJatah().hitung} tanya`; }
+function updateDiskusiInfo(){ let diskusiInfo = document.getElementById("diskusiInfo"); if(diskusiInfo) diskusiInfo.textContent=`Mode: ${modelPilih} | Diskusi: ${diskusiHistory.length/2|0}/5 | Mode bebas`; }
 async function kirimDiskusi(){
   let inp=document.getElementById("diskusiInput"); let teks=inp?.value.trim(); if(!teks) return; saveEditor(); simpanDB(); tambahBubble(teks,"me"); inp.value=""; diskusiHistory.push({role:"user",text:teks}); tambahBubble("Mengetik...","ai");
   let data=await panggilBackend("/buat",{modeDiskusi:true, history:diskusiHistory, files:window.FILES, model:modelPilih, gambar:gambarTerpilih});
@@ -153,7 +149,6 @@ function tambahBubble(teks,siapa){ let diskusiBox = document.getElementById("dis
 function tambahRiwayat(teks){ let list=document.getElementById("riwayatList"); if(!list) return; if(list.textContent.includes("Belum ada")) list.innerHTML=""; let d=document.createElement("div"); d.textContent=teks.slice(0,60); let chatInput = document.getElementById("chatInput"); d.onclick=()=>{ if(chatInput) chatInput.value=teks; }; list.prepend(d); }
 async function bagikan(){ saveEditor(); simpanDB(); let editor = document.getElementById("codeBos"); let data=await panggilBackend("/simpan",{code:editor.value, files:window.FILES, proyek:window.proyekMode||"5"}); if(data.id){ let link=location.origin+location.pathname+"?lihat="+data.id; let box=document.getElementById("linkBox"); if(box) box.style.display="block"; let inp=document.getElementById("linkHasil"); if(inp) inp.value=link; tampilLayar('hasil'); } else alert("Gagal bagikan"); }
 function salinLink(){ let i=document.getElementById("linkHasil"); if(i){ i.select(); navigator.clipboard.writeText(i.value); alert("Link disalin"); } }
-// --- GAMBAR ---
 function pilihGambar(file, sumber){
   if(!file) return;
   let reader = new FileReader();
@@ -199,4 +194,15 @@ function hapusGambar(){
   let outputEl = document.getElementById("output");
   if(outputEl) outputEl.textContent = "Gambar dibuang.";
   tampilLayar('hasil');
+}
+// === TES OTOMATIS - PENCET 1X, CEK SEMUA ===
+async function tesSemua(){
+  let outputEl = document.getElementById("output");
+  if(outputEl) outputEl.textContent = "🧪 Lagi tes semua...\n";
+  tampilLayar('hasil');
+  let hasil = [];
+  try{ let r = await fetch(getBackend()+"/health"); let t = await r.text(); hasil.push((t.includes("Hidup") ? "✅" : "❌") + " Server: " + t); }catch(e){ hasil.push("❌ Server: tidak bisa dihubungi"); }
+  try{ let d = await panggilBackend("/jalankan", {code:"print(2+3)", bahasa:"python", input:""}); hasil.push((String(d.hasil||"").includes("5") ? "✅" : "❌") + " Jalankan Python: " + (d.hasil||d.error||"")); }catch(e){ hasil.push("❌ Jalankan Python: error"); }
+  try{ let d = await panggilBackend("/terjemahkan", {code:"print('halo')", dari:"python", ke:"javascript", model:"cepat"}); hasil.push((String(d.hasil||"").includes("console.log") ? "✅" : "❌") + " Terjemahkan: " + (d.hasil||"").slice(0,80)); }catch(e){ hasil.push("❌ Terjemahkan: error"); }
+  if(outputEl) outputEl.textContent = "=== HASIL TES OTOMATIS ===\n" + hasil.join("\n");
 }
