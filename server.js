@@ -9,25 +9,21 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
 // === LAYANI FILE TAMPILAN - VERSI HP ===
-// Jangan layani server.js dan simpanan.json biar tidak bisa dibuka orang
 app.use(express.static(__dirname, {
   index: 'index.html',
   maxAge: 0,
   setHeaders: (res, filePath) => {
-    // Biar HP selalu ambil index.html terbaru, tidak pakai cache lama
     if (filePath.endsWith('index.html') || filePath.endsWith('app.js')) {
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
     }
   }
 }));
 
-// Blokir file sensitif kalau ada yang coba buka dari HP
 app.get(['/server.js', '/simpanan.json', '/package.json'], (req, res) => res.status(403).send('Tidak boleh'));
 
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
 
 // === SUDAH DIPERBAIKI - SESUAI JATAH GRATIS KAMU ===
-// Urutan dari paling pintar sampai paling bodoh, sesuai foto Rate Limit kamu
 const GRUP_MODEL = {
   hemat: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"],
   cepat: ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3-flash", "gemini-3.1-flash", "gemini-3.5-flash-lite"],
@@ -79,27 +75,61 @@ function buangFileKosong(files){
   return bersih;
 }
 
+// === INI YANG SAYA GANTI - SEKARANG JUJUR ===
 async function tanyaGemini(contents, kategori) {
+  if (!GEMINI_KEY) {
+    console.log("GAGAL: GEMINI_API_KEY tidak ada di Render");
+    return { error: 'Kunci API belum dipasang di Render. Cek bagian Environment.' };
+  }
+
   let grupAwal = GRUP_MODEL[kategori] ? kategori : "hemat";
   let urutanGrup = URUTAN_FALLBACK[grupAwal];
   let sudahDicoba = new Set();
+  let alasanTerakhir = "";
+
   for (let namaGrup of urutanGrup) {
     for (let model of GRUP_MODEL[namaGrup]) {
       if (sudahDicoba.has(model)) continue;
       sudahDicoba.add(model);
       try {
+        console.log("MENCOBA:", model, "| Grup:", namaGrup);
         let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: contents })
         });
         let data = await res.json();
-        if (data.error) continue;
+        if (data.error) {
+          console.log("GAGAL:", model, "-", data.error.message);
+          alasanTerakhir = data.error.message || "";
+          continue;
+        }
         let hasil = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (hasil) return { hasil, model, grupDipakai: namaGrup };
-      } catch (e) { continue; }
+        if (hasil) {
+          console.log("BERHASIL:", model);
+          return { hasil, model, grupDipakai: namaGrup };
+        }
+        console.log("GAGAL:", model, "- Jawaban kosong");
+        alasanTerakhir = "Jawaban kosong";
+      } catch (e) {
+        console.log("GAGAL FETCH:", model, "-", e.message);
+        alasanTerakhir = e.message;
+        continue;
+      }
     }
   }
-  return { error: 'Semua model habis limit. Coba lagi nanti.' };
+
+  // Tentukan penyebab asli, jangan langsung bilang limit
+  let pesan = (alasanTerakhir || "").toLowerCase();
+  if (pesan.includes("api key") || pesan.includes("api_key") || pesan.includes("api key not valid")) {
+    return { error: 'Kunci API salah. Pesan asli Google: ' + alasanTerakhir };
+  }
+  if (pesan.includes("not found") || pesan.includes("404")) {
+    return { error: 'Nama model tidak ditemukan. Pesan asli Google: ' + alasanTerakhir };
+  }
+  if (pesan.includes("quota") || pesan.includes("429") || pesan.includes("exceed") || pesan.includes("resource exhausted")) {
+    return { error: 'Semua model benar-benar habis limit. Coba lagi 1 menit. Pesan asli Google: ' + alasanTerakhir };
+  }
+  return { error: 'Semua model gagal. Penyebab asli dari Google: ' + alasanTerakhir };
 }
 
 function parseFile(teks) {
@@ -179,8 +209,6 @@ Aturan lain:
 - index.html harus link ke style.css dan script.js kalau ada`;
 }
 
-// === DIPERBAIKI: / sekarang kirim tampilan, bukan tulisan ===
-// Kalau ada yang cek backend, buka /health saja
 app.get('/health', (req, res) => res.send('Hidup. Backend Koding Kamu File Dinamis berjalan.'));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
