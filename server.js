@@ -1,5 +1,5 @@
 // Backend Koding Kamu - 4 MODEL: Groq + OpenRouter + Gambar Galeri/Kamera
-// VERSI FINAL - Pakai Sendiri, Buka di GitHub + Render + HP - TANPA MAX_TOKENS, TANPA JATAH
+// VERSI TUKANG - Pendek, langsung file, tidak ceramah
 const express = require('express');
 const cors = require('cors');
 const { exec } = require('child_process');
@@ -35,6 +35,15 @@ function potongFiles(files) { if (!files || typeof files !== 'object') return ''
 function potongCode(code) { return String(code || '').slice(0, 20000); }
 function bersihkanCode(teks){ if(!teks) return ''; let m = teks.match(/```[a-z]*\n?([\s\S]*?)```/i); if(m) return m[1].trim(); return teks.trim(); }
 function buangFileKosong(files){ if(!files) return {}; let bersih = {}; Object.keys(files).forEach(k => { let isi = String(files[k] || '').trim(); if(isi !== '' && isi !== '{}' && isi !== '# Proyek Saya') bersih[k] = files[k]; }); return bersih; }
+// BARU: penjelasan dipotong jadi 1 kalimat pendek saja
+function potongPenjelasan(teks, fallback){
+  if(!teks) return fallback;
+  let bersih = String(teks).replace(/```[\s\S]*?```/g, '').replace(/\n+/g, ' ').trim();
+  // ambil kalimat pertama saja
+  let titik = bersih.indexOf('.');
+  if(titik > 10 && titik < 200) bersih = bersih.slice(0, titik+1);
+  return bersih.slice(0, 200) || fallback;
+}
 
 async function cobaSatuModel(info, messages, gambar){
   let url, key;
@@ -84,22 +93,25 @@ function parseFile(teks) {
   if (!teks) return null; let files = {};
   try { let jsonStr = teks; let m = teks.match(/```json\s*([\s\S]*?)```/); if (m) jsonStr = m[1]; else { let a = teks.indexOf('{'); let b = teks.lastIndexOf('}'); if (a !== -1 && b > a) jsonStr = teks.slice(a, b + 1); } let j = JSON.parse(jsonStr); let keys = Object.keys(j).filter(k => k.includes('.')); if (keys.length >= 1) { keys.forEach(k => files[k] = String(j[k] || '')); return { files: buangFileKosong(files), penjelasan: j.penjelasan || '' }; } } catch (e) {}
   let reFile = /===?\s*FILE:\s*([a-zA-Z0-9_\-\.\/]+)\s*===?\s*\n?([\s\S]*?)(?=\n===?\s*FILE:|$)/g; let m2 = [...teks.matchAll(reFile)];
-  if (m2.length > 0) { m2.forEach(x => { let nama = x[1].trim(); let isi = x[2].trim().replace(/^```[a-z]*\n?/i, "").replace(/```$/, "").trim(); files[nama] = isi; }); return { files: buangFileKosong(files), penjelasan: teks.slice(0, 500) }; }
+  if (m2.length > 0) { m2.forEach(x => { let nama = x[1].trim(); let isi = x[2].trim().replace(/^```[a-z]*\n?/i, "").replace(/```$/, "").trim(); files[nama] = isi; }); return { files: buangFileKosong(files), penjelasan: potongPenjelasan(teks, '') }; }
   return null;
 }
 function promptNFile(permintaan, filesLama) {
   let daftar = Object.keys(filesLama || {}).join(", ") || "belum ada file";
-  return `Kamu adalah pembuat web. Buat HANYA file yang benar-benar dibutuhkan, jangan dipatok jumlahnya.
-ATURAN FILE DINAMIS - WAJIB IKUTI:
+  return `Kamu adalah tukang pembuat web, bukan guru. Kerja cepat, jangan ceramah.
+ATURAN TUKANG - WAJIB:
+- Penjelasan di field "penjelasan" maksimal 1 kalimat pendek saja, contoh: "Sudah dibetulkan, tombol sekarang jalan."
+- Jangan jelaskan teori, jangan jelaskan sejarah kode, jangan ulangi file yang tidak berubah
+- Balas HANYA dengan JSON, jangan ada teks lain di luar JSON.
+ATURAN FILE DINAMIS:
 - Kalau aplikasi kecil seperti Daftar Tugas / Kalkulator, cukup 2-3 file saja: index.html, style.css, script.js
 - Kalau aplikasi sedang, boleh 4-6 file
 - Kalau aplikasi besar seperti toko online + admin, boleh sampai 20 file
-- JANGAN PERNAH buat file kosong, file cuma isi "{}" / "TODO" / "// nanti diisi" biar kelihatan banyak
+- JANGAN PERNAH buat file kosong, file cuma isi "{}" / "TODO" / "// nanti diisi"
 - Setiap file yang kamu buat HARUS terisi penuh dan benar-benar dipakai
 - Lebih baik 3 file penuh daripada 10 file kosong
-Balas HANYA dengan JSON, jangan ada teks lain di luar JSON.
 Format JSON yang wajib:
-{"nama-file": "isi lengkap", "penjelasan": "penjelasan singkat"}
+{"nama-file": "isi lengkap", "penjelasan": "penjelasan 1 kalimat saja"}
 Permintaan user: ${permintaan}
 File lama (lanjutkan kalau berkaitan, jangan buat ulang dari nol kalau tidak perlu. File lama yang kosong abaikan saja):
 ${potongFiles(filesLama)}
@@ -120,15 +132,15 @@ app.post('/buat', async (req, res) => {
   let gambar = req.body.gambar || null;
   if (req.body.modeDiskusi) {
     let history = toMessages(req.body.history);
-    let konteks = `Kamu bantu diskusi code File Dinamis. File sekarang (hanya yang terisi):\n${potongFiles(req.body.files)}\nJawab Bahasa Indonesia sederhana. Jangan buat code baru kecuali diminta. Jangan sarankan buat file kosong.`;
+    let konteks = `Kamu bantu diskusi code File Dinamis. File sekarang (hanya yang terisi):\n${potongFiles(req.body.files)}\nJawab Bahasa Indonesia sederhana, maksimal 3 kalimat. Jangan buat code baru kecuali diminta. Jangan sarankan buat file kosong.`;
     let messages = [{ role: 'user', content: konteks }, ...history];
     let r = await tanyaAI(messages, req.body.model, gambar);
     return res.json(r);
   }
   if (req.body.proyek === '1') {
-    let prompt = `Buatkan kode ${req.body.file} untuk: ${req.body.permintaan}. Berikan kode lengkap dalam \`\`\` dan penjelasan singkat Bahasa Indonesia.\n\nCode lama:\n${potongCode(req.body.code)}`;
+    let prompt = `Buatkan kode ${req.body.file} untuk: ${req.body.permintaan}. Berikan kode lengkap dalam \`\`\` dan penjelasan maksimal 1 kalimat Bahasa Indonesia.\n\nCode lama:\n${potongCode(req.body.code)}`;
     let r = await tanyaAI([{ role: 'user', content: prompt }], req.body.model, gambar);
-    if (r.hasil) { let codeBersih = bersihkanCode(r.hasil); let penjelasan = r.hasil.replace(/```[\s\S]*?```/g, '').trim().slice(0, 1000) || 'Selesai dibuat.'; return res.json({ hasil: codeBersih, penjelasan: penjelasan, model: r.model, grupDipakai: r.grupDipakai }); }
+    if (r.hasil) { let codeBersih = bersihkanCode(r.hasil); let penjelasan = potongPenjelasan(r.hasil, 'Selesai dibuat.'); return res.json({ hasil: codeBersih, penjelasan: penjelasan, model: r.model, grupDipakai: r.grupDipakai }); }
     return res.json(r);
   }
   let prompt = promptNFile(req.body.permintaan, req.body.files);
@@ -136,32 +148,33 @@ app.post('/buat', async (req, res) => {
   let r = await tanyaAI(messages, req.body.model, gambar);
   if (r.hasil) {
     let parsed = parseFile(r.hasil);
-    if (parsed && parsed.files && Object.keys(parsed.files).length >= 1) { let gabung = buangFileKosong({ ...(req.body.files || {}), ...parsed.files }); let keys = Object.keys(gabung); if (keys.length > 20) keys.slice(20).forEach(k => delete gabung[k]); return res.json({ hasil: parsed.penjelasan || r.hasil.slice(0, 1000), files: gabung, model: r.model }); }
-    return res.json({ hasil: r.hasil, model: r.model });
+    if (parsed && parsed.files && Object.keys(parsed.files).length >= 1) { let gabung = buangFileKosong({ ...(req.body.files || {}), ...parsed.files }); let keys = Object.keys(gabung); if (keys.length > 20) keys.slice(20).forEach(k => delete gabung[k]); return res.json({ hasil: potongPenjelasan(parsed.penjelasan, 'Selesai dibuat.'), files: gabung, model: r.model }); }
+    return res.json({ hasil: potongPenjelasan(r.hasil, 'Selesai dibuat.'), model: r.model });
   }
   res.json(r);
 });
 app.post('/betulkan', async (req, res) => {
   let gambar = req.body.gambar || null;
+  let instruksiTambahan = req.body.instruksi ? "\nInstruksi tambahan dari HP: " + req.body.instruksi : "";
   if (req.body.fileAktif && req.body.files) {
     let nama = req.body.fileAktif; let isi = req.body.files[nama] || ""; let namaLain = Object.keys(req.body.files).filter(n => n !== nama).join(", ");
-    let prompt = `Betulkan file ${nama} ini saja sampai bisa berjalan. File lain yang ada (hanya konteks nama, jangan diubah): ${namaLain}. Balas HANYA dengan JSON: {"${nama}": "kode yang sudah dibetulkan", "penjelasan": "apa yang salah"}. Jangan pakai \`\`\` di dalam JSON.\n\nKode:\n${isi.slice(0, 20000)}`;
+    let prompt = `Kamu adalah tukang betulkan kode. Jangan ceramah. Betulkan file ${nama} ini saja sampai bisa berjalan. File lain yang ada (hanya konteks nama, jangan diubah): ${namaLain}. Balas HANYA dengan JSON: {"${nama}": "kode yang sudah dibetulkan", "penjelasan": "maksimal 1 kalimat, contoh: Sudah dibetulkan, id tombol sudah sama."}. Jangan pakai \`\`\` di dalam JSON.${instruksiTambahan}\n\nKode:\n${isi.slice(0, 20000)}`;
     let r = await tanyaAI([{ role: 'user', content: prompt }], req.body.model, gambar);
-    if (r.hasil) { let parsed = parseFile(r.hasil); if (parsed && parsed.files && parsed.files[nama]) { let filesBaru = buangFileKosong({ ...req.body.files, [nama]: parsed.files[nama] }); return res.json({ hasil: parsed.penjelasan || 'Diperbaiki.', files: filesBaru, model: r.model }); } return res.json({ hasil: r.hasil, model: r.model }); }
+    if (r.hasil) { let parsed = parseFile(r.hasil); if (parsed && parsed.files && parsed.files[nama]) { let filesBaru = buangFileKosong({ ...req.body.files, [nama]: parsed.files[nama] }); return res.json({ hasil: potongPenjelasan(parsed.penjelasan, 'Diperbaiki.'), files: filesBaru, model: r.model }); } return res.json({ hasil: potongPenjelasan(r.hasil, 'Diperbaiki.'), model: r.model }); }
     return res.json(r);
   }
   if (req.body.proyek === '5' || req.body.files) {
-    let prompt = promptNFile('Perbaiki semua file ini sampai bisa berjalan. Buang file yang tidak terpakai / kosong. Jelaskan apa yang salah dengan Bahasa Indonesia.', req.body.files);
+    let prompt = promptNFile('Perbaiki semua file ini sampai bisa berjalan. Buang file yang tidak terpakai / kosong. Jelaskan apa yang salah dalam 1 kalimat saja dengan Bahasa Indonesia.' + instruksiTambahan, req.body.files);
     let r = await tanyaAI([{ role: 'user', content: prompt }], req.body.model, gambar);
-    if (r.hasil) { let parsed = parseFile(r.hasil); if (parsed && parsed.files) { let filesBaru = buangFileKosong({ ...(req.body.files || {}), ...parsed.files }); return res.json({ hasil: parsed.penjelasan || 'Diperbaiki.', files: filesBaru, model: r.model }); } }
+    if (r.hasil) { let parsed = parseFile(r.hasil); if (parsed && parsed.files) { let filesBaru = buangFileKosong({ ...(req.body.files || {}), ...parsed.files }); return res.json({ hasil: potongPenjelasan(parsed.penjelasan, 'Diperbaiki.'), files: filesBaru, model: r.model }); } }
     return res.json(r);
   }
-  let r = await tanyaAI([{ role: 'user', content: `Perbaiki kode ${req.body.mode} ini sampai bisa berjalan, berikan kode dalam \`\`\` dan penjelasan singkat Bahasa Indonesia:\n\n${potongCode(req.body.code)}` }], req.body.model, gambar);
+  let r = await tanyaAI([{ role: 'user', content: `Perbaiki kode ${req.body.mode} ini sampai bisa berjalan, berikan kode dalam \`\`\` dan penjelasan maksimal 1 kalimat Bahasa Indonesia:\n\n${potongCode(req.body.code)}` }], req.body.model, gambar);
   res.json(r);
 });
 app.post('/jelaskan', async (req, res) => {
   let isi = req.body.files ? potongFiles(req.body.files) : potongCode(req.body.code);
-  let r = await tanyaAI([{ role: 'user', content: `Jelaskan code File Dinamis ini dengan Bahasa Indonesia sangat sederhana seperti ke anak umur 10 tahun. Jelaskan per file apa fungsinya, pakai contoh mainan / makanan. Hanya jelaskan file yang terisi, jangan bahas file kosong. Jangan beri code baru, hanya jelaskan.\n\n${isi}` }], req.body.model, req.body.gambar || null);
+  let r = await tanyaAI([{ role: 'user', content: `Jelaskan code File Dinamis ini dengan Bahasa Indonesia sangat sederhana seperti ke anak umur 10 tahun. Jelaskan per file apa fungsinya, pakai contoh mainan / makanan. Hanya jelaskan file yang terisi, jangan bahas file kosong. Jangan beri code baru, hanya jelaskan. Maksimal 5 kalimat saja.\n\n${isi}` }], req.body.model, req.body.gambar || null);
   res.json(r);
 });
 app.post('/terjemahkan', async (req, res) => {
@@ -169,11 +182,11 @@ app.post('/terjemahkan', async (req, res) => {
   if(!code) return res.json({ error: 'Code kosong' });
   dari = dari || 'python';
   ke = ke || 'javascript';
-  let prompt = `Terjemahkan code ${dari} ini ke ${ke}, sampai bisa berjalan. Jangan ubah logikanya. Berikan code lengkap dalam \`\`\` dan penjelasan singkat Bahasa Indonesia apa yang berubah.\n\nCode ${dari}:\n${String(code).slice(0,20000)}`;
+  let prompt = `Terjemahkan code ${dari} ini ke ${ke}, sampai bisa berjalan. Jangan ubah logikanya. Berikan code lengkap dalam \`\`\` dan penjelasan maksimal 1 kalimat Bahasa Indonesia apa yang berubah.\n\nCode ${dari}:\n${String(code).slice(0,20000)}`;
   let r = await tanyaAI([{ role: 'user', content: prompt }], req.body.model || 'cepat', null);
   if(r.hasil){
     let codeBersih = bersihkanCode(r.hasil);
-    let penjelasan = r.hasil.replace(/```[\s\S]*?```/g, '').trim().slice(0,1000) || 'Selesai diterjemahkan.';
+    let penjelasan = potongPenjelasan(r.hasil, 'Selesai diterjemahkan.');
     return res.json({ hasil: codeBersih, penjelasan, model: r.model });
   }
   res.json(r);
