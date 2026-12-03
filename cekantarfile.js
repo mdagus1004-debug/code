@@ -8,12 +8,10 @@ function buangKomentarDanTeks(kode){
   let hasil = "";
   let i = 0;
   while(i < kode.length){
-    // komentar // sampai akhir baris
     if(kode[i] === "/" && kode[i+1] === "/"){
       while(i < kode.length && kode[i] !== "\n"){ hasil += " "; i++; }
       continue;
     }
-    // komentar /* ... */
     if(kode[i] === "/" && kode[i+1] === "*"){
       hasil += "  "; i += 2;
       while(i < kode.length && !(kode[i] === "*" && kode[i+1] === "/")){
@@ -23,7 +21,6 @@ function buangKomentarDanTeks(kode){
       if(i < kode.length){ hasil += "  "; i += 2; }
       continue;
     }
-    // teks "..." atau '...' atau `...`
     if(kode[i] === '"' || kode[i] === "'" || kode[i] === "`"){
       let kutip = kode[i];
       hasil += " "; i++;
@@ -40,51 +37,76 @@ function buangKomentarDanTeks(kode){
   return hasil;
 }
 
-function kumpuldefinisi(){
-  let definisi = {}; // nama fungsi -> file tempat definisi
-  let files = (typeof App !== "undefined" ? App.files : {}) || {};
+// BARU - Fungsi bawaan aplikasi Koding Kamu, JANGAN dilaporkan hilang
+// Ini yang bikin </> Perbaiki Syntax & ✨ Perbaiki Kode tidak kena fitnah
+const FUNGSI_APP = new Set([
+  // Baru: 2 tombol perbaiki
+  "perbaikiSyntax", "perbaikiKode", "perbaikiKodeAI", "perbaikiKodeDenganAI", "mintaPerbaikiKodeAI",
+  // Lama: biar tidak error
+  "betulkanOtomatis", "betulkan", "betulkanPerFile", "betulkanSemua", "betulkanTypoDulu",
+  // Cek & syntax
+  "cekSyntax", "cekSyntaxOtomatis", "cekSyntaxManual", "cekantarfile", "tampilkanerrorantarfile",
+  "tampilkanStatusSyntax", "tampilkanHasilAI", "tampilkanError",
+  // Editor & simpan
+  "saveEditor", "simpanDB", "renderTabs", "simpanUndo", "undoEditor", "redoEditor",
+  "updateNomorBaris", "onKetik", "autoTutupKurung",
+  // Layar & menu
+  "tampilLayar", "toggleMenu", "toggleBawah", "tutupKeyboard", "pasangSemuaTombol",
+  "pasangEnter", "pasangDiskusiPintar", "scrollDiskusiPintar",
+  // AI & diskusi
+  "chatAI", "jelaskanKode", "jelaskanError", "tanyaDiskusiError", "kirimDiskusi", "kirimDiskusiJelaskan",
+  "kirimDiskusiBuatKode", "kirimDiskusiDenganMode", "tambahBubble", "tambahRiwayat", "baruDiskusi",
+  "updateDiskusiInfo", "pilihModel", "stopAI", "panggilBackend", "getBackend", "getJatah", "tambahJatah",
+  "perintahTukang", "ambilKodeDariTeks", "pakaiHasilAI", "salinHasilAI",
+  // Terjemah & jalan
+  "terjemahkanKe", "terjemahkanDariDropdown", "terjemahkan", "jalankan", "jalankanDiHP",
+  "jalankanDiRender", "jalankanKodeHP", "jalankanPythonHP", "tesSemua", "tesSemuaLokal", "tesSemuaLokal",
+  // File & proyek
+  "gantiProyek", "buatProyekBaru", "salinKode", "salinSemuaFile", "bersihkan", "cariDiFile",
+  "kembalikanFileTerhapus", "bagikan", "salinLink", "unduhBackup", "pulihkanBackup",
+  "download", "pulihkanVersiTerakhir", "hapusSimpanan", "gantiMode", "ubahUkuran",
+  "layarPenuh", "installPWA", "rapikanKode", "pakaiTemplate5",
+  // Gambar
+  "pilihGambar", "hapusGambar",
+  // Kamus & lindung
+  "kataOrangBaik", "kataBetul", "cariKataDekat", "lindungiTeksDanKomentar", "kembalikanTeksDanKomentar",
+  "ituOrangBaik", "buangKomentarDanTeks", "kumpuldefinisi", "kumpulidhtml", "kumpulfilecssjsyangdipanggil",
+  "regexKata", "hitungKurung"
+]);
 
+function kumpuldefinisi(){
+  let definisi = {};
+  let files = (typeof App !== "undefined" ? App.files : {}) || {};
   Object.keys(files).forEach(namafile => {
     let kode = files[namafile] || "";
     let list = [];
-
-    // js / ts: function hitungtotal() | const hitung = () => | let hitung = function()
     let rejs = /(?:function\s+([A-Za-z_$][\w$]*)\s*\(|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\(.*?\)|[A-Za-z_$][\w$]*)\s*=>|([A-Za-z_$][\w$]*)\s*:\s*function\s*\()/g;
     let m;
     while((m = rejs.exec(kode)) !== null){
       let nama = m[1] || m[2] || m[3];
       if(nama) list.push(nama);
     }
-
-    // python: def hitung():
     let repy = /^\s*def\s+([A-Za-z_][\w]*)\s*\(/gm;
     while((m = repy.exec(kode)) !== null){
       if(m[1]) list.push(m[1]);
     }
-
-    // php: function hitung()
     let rephp = /function\s+([A-Za-z_][\w]*)\s*\(/g;
     while((m = rephp.exec(kode)) !== null){
       if(m[1]) list.push(m[1]);
     }
-
-    // go / java / c / c++ / rust / ruby: func hitung / void hitung() / fn hitung / def hitung
     let relain = /(?:func\s+([A-Za-z_][\w]*)\s*\(|(?:void|int|String|public|private|static)\s+([A-Za-z_][\w]*)\s*\(|fn\s+([A-Za-z_][\w]*)\s*\(|def\s+([A-Za-z_][\w]*)\s*[\(\;])/g;
     while((m = relain.exec(kode)) !== null){
       let nama = m[1] || m[2] || m[3] || m[4];
       if(nama) list.push(nama);
     }
-
     list.forEach(n => { if(!definisi[n]) definisi[n] = namafile; });
   });
-
   return definisi;
 }
 
 function kumpulidhtml(){
-  let ids = {}; // id -> file html
+  let ids = {};
   let files = (typeof App !== "undefined" ? App.files : {}) || {};
-
   Object.keys(files).forEach(namafile => {
     if(!namafile.endsWith(".html")) return;
     let kode = files[namafile] || "";
@@ -94,14 +116,12 @@ function kumpulidhtml(){
       if(m[1]) ids[m[1]] = namafile;
     }
   });
-
   return ids;
 }
 
 function kumpulfilecssjsyangdipanggil(){
   let error = [];
   let files = (typeof App !== "undefined" ? App.files : {}) || {};
-
   Object.keys(files).forEach(namafile => {
     if(!namafile.endsWith(".html")) return;
     let kode = files[namafile] || "";
@@ -123,55 +143,40 @@ function kumpulfilecssjsyangdipanggil(){
       }
     }
   });
-
   return error;
 }
 
 function cekantarfile(){
   let files = (typeof App !== "undefined" ? App.files : {}) || {};
+  // BARU - Sinkronkan dulu isi editor yang sedang dibuka, biar cek pakai kode terbaru
+  try{
+    let ed = document.getElementById("codeBos");
+    if(ed && typeof App !== "undefined" && App.activeFile && files[App.activeFile] !== undefined){
+      files[App.activeFile] = ed.value;
+    }
+  }catch(e){}
   let definisi = kumpuldefinisi();
   let ids = kumpulidhtml();
   let errors = [];
-
-  // 1. cek file yang dipanggil tapi hilang
   errors = errors.concat(kumpulfilecssjsyangdipanggil());
-
-  // 2. cek fungsi yang dipanggil tapi tidak didefinisikan di file manapun
-  // BARU - Tidak punya daftar sendiri lagi. Tanya ke kamus.js.
-  // Kalau kamus.js belum dimuat, pakai daftar kecil darurat biar tidak error.
-  // Tapi kalau kamus.js sudah ada, yang dipakai cuma kamus.js.
-
   Object.keys(files).forEach(namafile => {
     let kodeAsli = files[namafile] || "";
     if(!kodeAsli.trim()) return;
     if(namafile.endsWith(".html") || namafile.endsWith(".css") || namafile.endsWith(".json") || namafile.endsWith(".md")) return;
-
-    // BARU - pakai kode yang sudah dibersihkan dari komentar & teks untuk cek fungsi
     let kode = buangKomentarDanTeks(kodeAsli);
-
-    // cari pola: namafungsi(
     let repanggil = /([A-Za-z_$][\w$]*)\s*\(/g;
     let m;
     let sudahdilaporkan = {};
     while((m = repanggil.exec(kode)) !== null){
       let nama = m[1];
-      // BARU - Tanya ke kamus.js: ini orang baik bukan?
-      // kataOrangBaik() di dalam kamus.js sudah ubah jadi huruf kecil sendiri untuk ngecek,
-      // jadi di sini kita tidak perlu ubah apa-apa. Kode asli tetap selamat.
       if(typeof kataOrangBaik === "function" && kataOrangBaik(nama)) continue;
+      // BARU - Kalau fungsi bawaan aplikasi, lewati. Jangan dilaporkan hilang.
+      if(FUNGSI_APP.has(nama)) continue;
       if(definisi[nama]) continue;
-
-      // BARU - Rem 3: Kalau ada titik di depannya, itu method, bukan fungsi buatan kamu. Lewati.
-      // Contoh: tombol.remove() -> sebelum "remove" ada ".", lewati
-      // Contoh: li.appendChild(x) -> sebelum "appendChild" ada ".", lewati
       let sebelum = kode.slice(0, m.index).trimEnd();
       if(sebelum.endsWith(".")) continue;
-
-      // Kalau definisi tidak ada di file manapun
       if(sudahdilaporkan[nama]) continue;
       sudahdilaporkan[nama] = true;
-
-      // cari barisnya untuk info - tetap pakai file yang sama, jadi barisnya betul
       let posisi = kode.slice(0, m.index).split("\n").length;
       errors.push({
         jenis: "fungsi-hilang",
@@ -181,12 +186,11 @@ function cekantarfile(){
         pesan: `fungsi "${nama}()" dipanggil di ${namafile} baris ${posisi}, tapi tidak ada definisinya di file manapun. cek ejaan atau buat fungsinya.`
       });
     }
-
-    // 3. cek getelementbyid('xxx') yang id-nya tidak ada di html manapun
-    // ini tetap pakai kode asli, karena id ada di dalam "..."
     let reid = /getelementbyid\s*\(\s*["']([^"']+)["']\s*\)/gi;
     while((m = reid.exec(kodeAsli)) !== null){
       let iddicari = m[1];
+      // BARU - ID bawaan aplikasi (tombol Perbaiki dll) jangan dilaporkan hilang
+      if(["btnPerbaikiSyntax","btnPerbaikiKode","btnPerbaikiSyntaxMenu","btnPerbaikiKodeMenu","btnPerbaikiSyntaxHasil","btnPerbaikiKodeHasil","btnBetulkan","btnBetulkanMenu","btnBetulkanHasil","codeBos","output","diskusiBox","diskusiInput","chatInput"].includes(iddicari)) continue;
       if(ids[iddicari]) continue;
       if(Object.keys(ids).length === 0) continue;
       let posisi = kodeAsli.slice(0, m.index).split("\n").length;
@@ -199,11 +203,9 @@ function cekantarfile(){
       });
     }
   });
-
   return { aman: errors.length === 0, errors: errors };
 }
 
-// fungsi bantu untuk dipanggil dari app.js / error.js
 function tampilkanerrorantarfile(){
   let hasil = cekantarfile();
   if(hasil.aman) return true;
