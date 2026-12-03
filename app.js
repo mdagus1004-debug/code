@@ -34,7 +34,6 @@ if(editor){
     setTimeout(()=>{ editor.scrollIntoView({block:"center", behavior:"smooth"}); }, 300);
   });
 }
-// --- PINDAH LAYAR: KODE - PREVIEW - DISKUSI - HASIL ---
 function tampilLayar(mana){
   let kode = document.getElementById("layarKode");
   let prev = document.getElementById("layarPreview");
@@ -70,10 +69,7 @@ function tampilLayar(mana){
   }
   let sa = document.querySelector('.scrollArea'); if(sa) sa.scrollTop = 0;
 }
-function jalankanLagi(){
-  jalankan();
-  tampilLayar('preview');
-}
+function jalankanLagi(){ jalankan(); tampilLayar('preview'); }
 function tampilkanError(teks){
   if(outputEl){ outputEl.style.display = "block"; outputEl.textContent = teks; }
   let baru = document.getElementById("kotakErrorPreview");
@@ -84,7 +80,6 @@ function sembunyikanErrorPreview(){
   let baru = document.getElementById("kotakErrorPreview");
   if(baru) baru.style.display = "none";
 }
-// --- GAMBAR: GALERI + KAMERA ---
 function pilihGambar(file, sumber){
   if(!file) return;
   let reader = new FileReader();
@@ -129,7 +124,6 @@ function hapusGambar(){
   if(outputEl) outputEl.textContent = "Gambar dibuang.";
   tampilLayar('hasil');
 }
-// ================= MULTI PROYEK =================
 let DAFTAR_PROYEK = [];
 try { DAFTAR_PROYEK = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ DAFTAR_PROYEK = []; }
 let ID_PROYEK_AKTIF = localStorage.getItem("id_proyek_aktif") || "";
@@ -186,7 +180,6 @@ function renderDaftarProyek(){
   });
   let tambah = document.createElement("button"); tambah.textContent = "+ Proyek Baru"; tambah.className = "tab add"; tambah.onclick = () => buatProyekBaru(); box.appendChild(tambah);
 }
-// ================= INDEXEDDB =================
 let DB = null; let DB_JANJI = null;
 function bukaDB(){ if(DB) return Promise.resolve(DB); if(DB_JANJI) return DB_JANJI; DB_JANJI = new Promise((res, rej)=>{ let req = indexedDB.open("KodingKamuDB", 1); req.onupgradeneeded = ()=>{ if(!req.result.objectStoreNames.contains("files")) req.result.createObjectStore("files"); }; req.onsuccess = ()=>{ DB = req.result; res(DB); }; req.onerror = ()=>rej(req.error); }); return DB_JANJI; }
 async function simpanDB(){ try{ if(editor && activeFile) FILES[activeFile] = editor.value; simpanProyekAktif(); let db = await bukaDB(); let tx = db.transaction("files","readwrite"); let store = tx.objectStore("files"); store.put(FILES, "proyek_terakhir"); store.put(activeFile, "file_aktif"); store.put(new Date().toISOString(), "terakhir_disimpan"); }catch(e){} }
