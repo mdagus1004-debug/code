@@ -7,6 +7,11 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111111">
 <link rel="apple-touch-icon" href="icon-192.png">
+<!-- BARU 1 - Untuk iPhone biar bisa Install layar penuh -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Koding Kamu">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 html,body{overflow-x:hidden!important;max-width:100vw!important;width:100%}
@@ -150,7 +155,8 @@ body.dark .diskusi-input button:last-child{background:#222;color:#eee;border-col
   <button onclick="ubahUkuran(1)">A+</button>
   <button onclick="ubahUkuran(-1)">A-</button>
   <button onclick="layarPenuh()">Layar Penuh</button>
-  <button onclick="installPWA()">Install</button>
+  <!-- BARU 2 - Kasih ID biar app.js bisa ubah jadi hitam tebal -->
+  <button id="btnInstall" onclick="installPWA()">Install</button>
   <input id="renderUrl" value="https://code-5kb0.onrender.com" placeholder="URL Backend Render">
 </div>
 <div class="scrollArea">
@@ -310,7 +316,8 @@ function tampilLoadingPython(tampil, teks, persen){
 // Daftarkan service worker untuk PWA (kalau file sw.js ada, kalau tidak ada tidak error)
 if('serviceWorker' in navigator){
   window.addEventListener('load', function(){
-    navigator.serviceWorker.register('sw.js').catch(function(){});
+    // BARU 3 - Pakai ?v=2 biar kalau update sw.js, HP langsung update, tidak nyangkut cache lama
+    navigator.serviceWorker.register('sw.js?v=2').catch(function(){});
   });
 }
 </script>
