@@ -267,10 +267,12 @@ function tampilkanStatusSyntax(hasil){
   if(!el) return;
   if(hasil.aman){
     el.textContent = "✅ Aman";
-    el.style.color = "green";
+    el.className = "";
+    el.id = "statusSyntax";
+    el.classList.add("ok");
   } else {
     el.textContent = "❌ Baris " + hasil.baris + ": " + hasil.pesan;
-    el.style.color = "red";
+    el.classList.add("err");
   }
 }
 
@@ -361,4 +363,17 @@ function tesSemuaLokal(){
 
   if(outputEl) outputEl.textContent = teks;
   if(typeof tampilLayar === "function") tampilLayar('hasil');
+}
+
+// === PENGHUBUNG TOMBOL CEK DI INDEX.HTML ===
+function cekSyntaxManual(){
+  let hasil = cekSyntaxOtomatis();
+  let out = document.getElementById("output");
+  if(hasil.aman){
+    if(out) out.textContent = "✅ Aman — belum ada error.\nSilakan JALANKAN.";
+  } else {
+    if(out) out.textContent = "❌ Baris " + hasil.baris + ": " + hasil.pesan + "\nKata salah: " + hasil.kataSalah + "\nSeharusnya: " + hasil.kataBetul;
+    if(typeof tampilLayar === "function") tampilLayar('hasil');
+  }
+  return hasil;
 }
