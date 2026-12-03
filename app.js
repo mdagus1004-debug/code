@@ -8,7 +8,7 @@ let FILES = {
 };
 let activeFile = "index.html";
 let proyekMode = "5";
-let modelPilih = "hemat";
+let modelPilih = "cepat";
 let diskusiHistory = [];
 let abortCtrl = null;
 const MAX_FILE = 20;
@@ -29,6 +29,13 @@ const diskusiBox = document.getElementById("diskusiBox");
 const diskusiInfo = document.getElementById("diskusiInfo");
 
 if(localStorage.getItem("modeTerang")==="1") document.body.classList.add("light");
+
+// === PERBAIKAN HP: Editor tidak ketutup keyboard HP ===
+if(editor){
+  editor.addEventListener("focus", ()=>{
+    setTimeout(()=>{ editor.scrollIntoView({block:"center", behavior:"smooth"}); }, 300);
+  });
+}
 
 // ================= MULTI PROYEK =================
 let DAFTAR_PROYEK = [];
@@ -141,8 +148,9 @@ function renderDaftarProyek(){
     b.className = p.id === ID_PROYEK_AKTIF ? "tab active" : "tab";
     b.onclick = () => bukaProyek(p.id);
     let timer;
-    b.addEventListener("touchstart", ()=>{ timer = setTimeout(()=>manageProyek(p.id), 500); });
-    b.addEventListener("touchend", ()=>clearTimeout(timer));
+    b.addEventListener("touchstart", ()=>{ timer = setTimeout(()=>manageProyek(p.id), 500); }, {passive:true});
+    b.addEventListener("touchend", ()=>clearTimeout(timer), {passive:true});
+    b.addEventListener("touchmove", ()=>clearTimeout(timer), {passive:true});
     b.oncontextmenu = (e) => { e.preventDefault(); manageProyek(p.id); };
     box.appendChild(b);
   });
@@ -226,7 +234,7 @@ window.addEventListener("beforeunload", ()=>{ simpanDB(); });
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden) simpanDB(); });
 
 function getBackend(){
-  return (document.getElementById("renderUrl")?.value || "https://coding-bos-backend.onrender.com").trim().replace(/\/$/,"");
+  return (document.getElementById("renderUrl")?.value || "https://code-5kb0.onrender.com").trim().replace(/\/$/,"");
 }
 function getJatah(){
   let tgl = new Date().toDateString();
@@ -258,8 +266,9 @@ function renderTabs(){
     b.className = name===activeFile ? "tab active" : "tab";
     b.onclick=()=>{ saveEditor(); activeFile=name; editor.value=FILES[name]; updateInfo(); renderTabs(); simpanDB(); };
     let timer;
-    b.addEventListener("touchstart",()=>{ timer=setTimeout(()=>manageFile(name),500); });
-    b.addEventListener("touchend",()=>clearTimeout(timer));
+    b.addEventListener("touchstart",()=>{ timer=setTimeout(()=>manageFile(name),500); }, {passive:true});
+    b.addEventListener("touchend",()=>clearTimeout(timer), {passive:true});
+    b.addEventListener("touchmove",()=>clearTimeout(timer), {passive:true});
     b.oncontextmenu=(e)=>{ e.preventDefault(); manageFile(name); };
     tabsEl.appendChild(b);
   });
@@ -361,12 +370,9 @@ function jalankan(){
   let html=FILES["index.html"]||"<h1>Belum ada index.html</h1>";
   let css=Object.keys(FILES).filter(n=>n.endsWith(".css")).map(n=>FILES[n]).join("\n");
   let js=Object.keys(FILES).filter(n=>n.endsWith(".js")).map(n=>FILES[n]).join("\n");
-  // 1. Buang script src lama biar tidak dobel
   let gabung = html.replace(/<script[^>]*src=["'][^"']+["'][^>]*><\/script>/gi, "");
-  // 2. CSS masuk ke <head>
   if(gabung.includes("</head>")) gabung=gabung.replace("</head>","<style>"+css+"</style></head>");
   else gabung="<style>"+css+"</style>"+gabung;
-  // 3. JS masuk SEBELUM </body>, bukan sesudah </html> - INI KUNCINYA
   let jsAman = "<script>\nwindow.onerror=function(m){parent.postMessage({type:'err',msg:String(m)},'*')};\n" + js + "\n</script>";
   if(gabung.includes("</body>")) gabung=gabung.replace("</body>", jsAman + "</body>");
   else gabung += jsAman;
