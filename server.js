@@ -1,5 +1,6 @@
 // Backend Koding Kamu - 4 MODEL: Groq + OpenRouter + Gambar Galeri/Kamera
 // VERSI 2 PROMPT, 2 FUNGSI DISKUSI - Jelaskan panjang, Buat Kode kode saja
+// BARU: </> Perbaiki Syntax (di HP saja) vs ✨ Perbaiki Kode (AI, kode saja)
 const express = require('express');
 const cors = require('cors');
 const { exec } = require('child_process');
@@ -130,22 +131,19 @@ function toMessages(history){
 const PROMPT_DISKUSI_JELASKAN = `Kamu adalah guru koding. Jelaskan dengan panjang lebar, bahasa Indonesia sederhana. Jelaskan: apa yang salah, kenapa salah, di baris berapa, cara betulkannya. Boleh cerita panjang. JANGAN kasih kode lengkap, contoh kecil saja.`;
 // PROMPT 2: BUAT KODE - kode saja, tanpa cerita
 const PROMPT_DISKUSI_BUAT = `Kamu adalah mesin pembuat kode. ATURAN WAJIB: 1) Jawab HANYA dengan kode lengkap, 1 blok kode saja. 2) DILARANG menjelaskan, DILARANG cerita, DILARANG bilang 'berikut', 'sudah diperbaiki'. 3) DILARANG potong kode. Kirim sampai habis walau ratusan baris. 4) Jangan ada kata-kata di luar kode.`;
+// BARU: ✨ PERBAIKI KODE - kode saja
+const PROMPT_PERBAIKI_KODE = `Kamu adalah mesin pembuat kode. ATURAN WAJIB: 1) Jawab HANYA dengan kode lengkap, 1 blok kode saja. 2) DILARANG menjelaskan, DILARANG cerita, DILARANG bilang 'berikut', 'sudah diperbaiki'. 3) DILARANG potong kode. Kirim sampai habis walau ratusan baris. 4) Jangan ada kata-kata di luar kode. 5) Jangan pakai JSON.`;
 
 app.get('/health', (req, res) => res.send('Hidup. Backend Koding Kamu 4 Model berjalan.'));
 app.post('/buat', async (req, res) => {
   let gambar = req.body.gambar || null;
   if (req.body.modeDiskusi) {
-    // BARU: pakai mode dari ai.js, bukan lagi 1 prompt yang sama
     let mode = req.body.mode || "buat";
-    // Kalau ai.js kirim instruksi, pakai itu. Kalau tidak, pakai prompt bawaan di sini.
     let systemPrompt = req.body.instruksi || (mode === "jelaskan" ? PROMPT_DISKUSI_JELASKAN : PROMPT_DISKUSI_BUAT);
     let history = toMessages(req.body.history);
     let konteks = `File sekarang (hanya yang terisi):\n${potongFiles(req.body.files)}\nPermintaan user: ${req.body.permintaan || ""}`;
-    // System prompt harus dikirim sebagai role system, baru AI patuh
     let messages = [{ role: 'system', content: systemPrompt }, { role: 'user', content: konteks }, ...history];
     let r = await tanyaAI(messages, req.body.model, gambar);
-    // BARU: kalau mode Buat Kode, jangan dipotong jadi 1 kalimat. Kirim apa adanya.
-    // Kalau mode Jelaskan, kirim apa adanya juga, biar panjang.
     return res.json(r);
   }
   if (req.body.proyek === '1') {
@@ -164,11 +162,32 @@ app.post('/buat', async (req, res) => {
   }
   res.json(r);
 });
+
+// ============ BARU: /betulkan bedakan Syntax vs Kode ============
 app.post('/betulkan', async (req, res) => {
   let gambar = req.body.gambar || null;
   let instruksiTambahan = req.body.instruksi ? "\nInstruksi tambahan dari HP: " + req.body.instruksi : "";
+  let isPerbaikiKode = (req.body.mode === 'perbaikiKode' || req.body.tipe === 'perbaikiKode' || String(req.body.instruksi || '').includes('mesin pembuat kode'));
+
   if (req.body.fileAktif && req.body.files) {
     let nama = req.body.fileAktif; let isi = req.body.files[nama] || ""; let namaLain = Object.keys(req.body.files).filter(n => n !== nama).join(", ");
+
+    // ✨ PERBAIKI KODE: kode saja, jangan JSON
+    if (isPerbaikiKode) {
+      let messages = [
+        { role: 'system', content: PROMPT_PERBAIKI_KODE },
+        { role: 'user', content: `Perbaiki file ${nama} ini sampai bisa berjalan. File lain hanya konteks nama, jangan diubah: ${namaLain}.${instruksiTambahan}\n\nKode:\n${isi.slice(0, 20000)}` }
+      ];
+      let r = await tanyaAI(messages, req.body.model, gambar);
+      if (r.hasil) {
+        let kodeBersih = bersihkanCode(r.hasil);
+        let filesBaru = buangFileKosong({ ...req.body.files, [nama]: kodeBersih });
+        return res.json({ hasil: kodeBersih, files: filesBaru, model: r.model });
+      }
+      return res.json(r);
+    }
+
+    // Lama: JSON untuk betulkan biasa
     let prompt = `Kamu adalah tukang betulkan kode. Jangan ceramah. Betulkan file ${nama} ini saja sampai bisa berjalan. File lain yang ada (hanya konteks nama, jangan diubah): ${namaLain}. Balas HANYA dengan JSON: {"${nama}": "kode yang sudah dibetulkan", "penjelasan": "maksimal 1 kalimat, contoh: Sudah dibetulkan, id tombol sudah sama."}. Jangan pakai \`\`\` di dalam JSON.${instruksiTambahan}\n\nKode:\n${isi.slice(0, 20000)}`;
     let r = await tanyaAI([{ role: 'user', content: prompt }], req.body.model, gambar);
     if (r.hasil) { let parsed = parseFile(r.hasil); if (parsed && parsed.files && parsed.files[nama]) { let filesBaru = buangFileKosong({ ...req.body.files, [nama]: parsed.files[nama] }); return res.json({ hasil: potongPenjelasan(parsed.penjelasan, 'Diperbaiki.'), files: filesBaru, model: r.model }); } return res.json({ hasil: potongPenjelasan(r.hasil, 'Diperbaiki.'), model: r.model }); }
