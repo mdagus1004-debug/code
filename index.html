@@ -7,7 +7,6 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111111">
 <link rel="apple-touch-icon" href="icon-192.png">
-<!-- BARU 1 - Untuk iPhone biar bisa Install layar penuh -->
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -245,7 +244,6 @@ body.dark .diskusi-input button:last-child{background:#222;color:#eee;border-col
     <button onclick="chatAI()">Buatkan</button>
   </div>
   <button class="run-btn" onclick="jalankan()">▶ JALANKAN</button>
-  <!-- BARU - JALANKAN 2 TEMPAT + TERJEMAHAN VERSI HP CAMPURAN -->
   <div style="display:flex;gap:6px;margin-top:8px;">
     <button onclick="jalankanDiHP()" style="flex:1;border:1px solid #ddd;background:#fff;padding:11px;border-radius:999px;font-size:12px;font-weight:700;">▶ Jalankan di HP</button>
     <button onclick="jalankanDiRender()" style="flex:1;border:1px solid #ddd;background:#fff;padding:11px;border-radius:999px;font-size:12px;font-weight:700;">☁️ Jalankan di Render</button>
@@ -265,6 +263,7 @@ body.dark .diskusi-input button:last-child{background:#222;color:#eee;border-col
       <button onclick="terjemahkanDariDropdown()" style="padding:11px 14px;border-radius:12px;background:#7c3aed;color:white;border:none;font-size:15px;">Terjemahkan</button>
     </div>
   </div>
+  <button onclick="tesSemua()" style="width:100%;margin-top:8px;padding:12px;border-radius:999px;background:#fff;border:1px solid #111;font-size:13px;font-weight:800;">🧪 TES SEMUA - Cek Server + Jalankan + Terjemahkan</button>
   <div id="stopRow"><button onclick="stopAI()">■ Berhenti</button></div>
   <div id="pilihanModel">
     <button onclick="pilihModel(this,'cepat')" class="aktif">GPT-OSS</button>
