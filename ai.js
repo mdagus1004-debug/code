@@ -70,6 +70,77 @@ async function jelaskanKode(){
   let teks=data.hasil||data.error||"Tidak bisa menjelaskan"; if(indo){ indo.style.display="block"; indo.textContent=teks; } if(outputEl) outputEl.textContent="Penjelasan sudah muncul di Tab Hasil di kotak kuning.";
   tampilLayar('hasil');
 }
+// === BARU - TERJEMAHAN VERSI HP CAMPURAN ===
+// Dipakai tombol besar: terjemahkanKe('javascript') / terjemahkanKe('python')
+async function terjemahkanKe(ke){
+  let editor = document.getElementById("codeBos");
+  let outputEl = document.getElementById("output");
+  let code = editor?.value.trim();
+  if(!code){ alert("Code masih kosong"); return; }
+  let nama = window.activeFile || "main.py";
+  let dari = "python";
+  if(nama.endsWith(".js")) dari = "javascript";
+  else if(nama.endsWith(".cpp")) dari = "cpp";
+  else if(nama.endsWith(".java")) dari = "java";
+  else if(nama.endsWith(".php")) dari = "php";
+  else if(nama.endsWith(".go")) dari = "go";
+  else if(nama.endsWith(".lua")) dari = "lua";
+  else if(nama.endsWith(".rb")) dari = "ruby";
+  if(dari === ke){ alert("Sudah sama, dari " + dari + " ke " + ke + ". Pilih yang lain."); return; }
+  if(outputEl) outputEl.textContent = "Render sedang terjemahkan " + dari + " -> " + ke + "... tunggu...";
+  tampilLayar('hasil');
+  let data = await panggilBackend("/terjemahkan", { code: code, dari: dari, ke: ke, model: modelPilih });
+  if(data.error){ tampilkanError(data.error); return; }
+  if(data.hasil){
+    if(editor) editor.value = data.hasil;
+    saveEditor(); simpanDB(); renderTabs();
+    if(outputEl) outputEl.textContent = "Selesai! " + dari + " -> " + ke + ".\n" + (data.penjelasan || "");
+    tampilLayar('hasil');
+  }
+}
+// Dipakai dropdown kecil: PHP / C++ / Java / Go / Lua / Ruby
+async function terjemahkanDariDropdown(){
+  let pilih = document.getElementById("pilihTerjemah");
+  let ke = pilih ? pilih.value : "php";
+  terjemahkanKe(ke);
+}
+// === BARU - JALANKAN DI RENDER, UNTUK BAHASA YANG HP TIDAK BISA + PYTHON BERAT ===
+async function jalankanDiRender(){
+  let editor = document.getElementById("codeBos");
+  let outputEl = document.getElementById("output");
+  let code = editor?.value.trim();
+  if(!code){ alert("Code masih kosong"); return; }
+  let nama = window.activeFile || "main.py";
+  let bahasa = "python";
+  if(nama.endsWith(".js")) bahasa = "js";
+  else if(nama.endsWith(".cpp") || nama.endsWith(".c++")) bahasa = "cpp";
+  else if(nama.endsWith(".c")) bahasa = "c";
+  else if(nama.endsWith(".java")) bahasa = "java";
+  else if(nama.endsWith(".php")) bahasa = "php";
+  else if(nama.endsWith(".go")) bahasa = "go";
+  else if(nama.endsWith(".rb")) bahasa = "ruby";
+  else if(nama.endsWith(".lua")) bahasa = "lua";
+  else if(nama.endsWith(".rs")) bahasa = "rust";
+  let tanya = prompt("Jalankan di Render sebagai bahasa apa? (python / js / cpp / c / java / php / go / ruby / lua / rust)", bahasa);
+  if(!tanya) return;
+  bahasa = tanya.toLowerCase().trim();
+  let input = "";
+  if(code.includes("input(") || code.includes("scanf") || code.includes("cin >>") || code.includes("readline")){
+    input = prompt("Code ini butuh input. Tulis inputnya, pisahkan dengan Enter kalau banyak:", "") || "";
+  }
+  if(outputEl) outputEl.textContent = "Render sedang jalankan " + bahasa + "... tunggu 5 detik...";
+  tampilLayar('hasil');
+  let data = await panggilBackend("/jalankan", { code: code, bahasa: bahasa, input: input });
+  if(data.error){ tampilkanError(data.error); return; }
+  if(outputEl) outputEl.textContent = "=== Hasil dari Render (" + bahasa + ") ===\n" + (data.hasil || "Tidak ada output");
+  tampilLayar('hasil');
+}
+// === BARU - JALANKAN DI HP, YANG LAMA (PYODIDE) - BIAR TETAP BISA OFFLINE ===
+async function jalankanDiHP(){
+  if(typeof jalankanKodeHP === "function"){ jalankanKodeHP(); return; }
+  if(typeof jalankanPythonHP === "function"){ jalankanPythonHP(); return; }
+  jalankanDiRender();
+}
 function toggleDiskusi(){ tampilLayar('diskusi'); }
 function baruDiskusi(){ diskusiHistory=[]; let diskusiBox = document.getElementById("diskusiBox"); if(diskusiBox) diskusiBox.innerHTML=""; updateDiskusiInfo(); }
 function updateDiskusiInfo(){ let diskusiInfo = document.getElementById("diskusiInfo"); if(diskusiInfo) diskusiInfo.textContent=`Mode: ${modelPilih} | Diskusi: ${diskusiHistory.length/2|0}/5 | Hari ini: ${getJatah().hitung} tanya`; }
