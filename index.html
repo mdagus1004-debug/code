@@ -7,57 +7,84 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 html,body{overflow-x:hidden!important;max-width:100vw!important;width:100%}
-body{background:#f8f8f8;color:#111;min-height:100svh;display:flex;flex-direction:column;overflow-x:hidden}
+body{background:#f8f8f8;color:#111;height:100svh;display:flex;flex-direction:column;overflow:hidden}
 body.light{background:#fff}
 body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
-.top{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#fff;border-bottom:1px solid #eee;position:sticky;top:0;z-index:10;max-width:100vw}
+.top{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#fff;border-bottom:1px solid #eee;flex-shrink:0;max-width:100vw}
 .logo{font-weight:800;font-size:18px;white-space:nowrap}
 .top-menus{display:flex;gap:6px;flex-shrink:0}
 .top-btn{border:1px solid #ddd;background:#fff;padding:7px 10px;border-radius:999px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px;white-space:nowrap}
 .top-btn.active{background:#111;color:#fff;border-color:#111}
-.menu-box{display:none;background:#fff;border-bottom:1px solid #eee;padding:10px 12px;gap:6px;flex-wrap:wrap;max-width:100vw}
+.menu-box{display:none;background:#fff;border-bottom:1px solid #eee;padding:10px 12px;gap:6px;flex-wrap:wrap;max-width:100vw;flex-shrink:0}
 .menu-box.show{display:flex}
 .menu-box button,.menu-box input,.menu-box label{border:1px solid #ddd;background:#fff;padding:8px 10px;border-radius:999px;font-size:12px;cursor:pointer;max-width:100%}
 .menu-box input{cursor:text;flex:1;min-width:0}
-.modes{display:flex;gap:6px;padding:8px 12px;max-width:100vw}
+.scrollArea{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+.modes{display:flex;gap:6px;padding:8px 12px;max-width:100vw;flex-shrink:0}
 .modes button{flex:1;min-width:0;border:1px solid #ddd;background:#fff;padding:8px;border-radius:999px;font-size:12px;white-space:nowrap}
 .modes button.active,.modes button.aktif{background:#111;color:#fff}
-.proyek-wrap{padding:0 12px 8px;max-width:100vw;overflow:hidden}
-.proyek-head{font-size:13px;font-weight:600;margin-bottom:6px}
+/* PROYEK - dilipat */
+.proyek-bar{padding:0 12px 8px;flex-shrink:0}
+.proyek-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #eee;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer;text-align:left}
+.proyek-toggle span:last-child{font-weight:400;color:#888;font-size:12px}
+.proyek-wrap{display:none;padding:8px 0 0}
+.proyek-wrap.show{display:block}
 #daftarProyek{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;max-width:100%}
-.files{padding:0 12px 8px;max-width:100vw;overflow:hidden}
+/* FILE - tetap */
+.files{padding:0 12px 8px;max-width:100vw;flex-shrink:0}
 .files-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:6px}
 #fileTabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;max-width:100%}
 .tab{white-space:nowrap;border:1px solid #ddd;background:#fff;padding:7px 10px;border-radius:999px;font-size:12px;cursor:pointer;flex-shrink:0}
 .tab.active{background:#111;color:#fff;border-color:#111}
 .tab.add{border-style:dashed}
-.template-row{display:flex;gap:6px;justify-content:center;padding:0 12px 10px;flex-wrap:wrap;max-width:100vw}
+/* TEMPLATE - dilipat */
+.template-bar{padding:0 12px 8px;flex-shrink:0}
+.template-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #eee;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.template-toggle span:last-child{font-weight:400;color:#888;font-size:12px}
+.template-row{display:none;gap:6px;justify-content:center;padding:8px 0 0;flex-wrap:wrap;max-width:100vw}
+.template-row.show{display:flex}
 .template-row button{border:1px solid #ddd;background:#fff;padding:7px 10px;border-radius:999px;font-size:12px;white-space:nowrap}
-.diskusi-head{display:flex;justify-content:space-between;align-items:center;padding:0 12px 8px;font-size:13px;font-weight:600;max-width:100vw}
-.diskusi-head button{border:1px solid #ddd;background:#fff;padding:5px 10px;border-radius:999px;font-size:12px;white-space:nowrap;flex-shrink:0}
-#diskusiWrap{display:none;margin:0 12px 8px;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px;max-width:calc(100vw - 24px)}
-#diskusiBox{max-height:140px;overflow:auto;margin-bottom:6px}
-.bubble{font-size:13px;padding:6px 8px;background:#f1f1f1;border-radius:10px;margin-bottom:6px;white-space:pre-wrap;word-break:break-word}
-.bubble.me{background:#111;color:#fff;margin-left:20%}
-.diskusi-input{display:flex;gap:6px;max-width:100%}
-.diskusi-input input{flex:1;min-width:0;border:1px solid #ddd;border-radius:999px;padding:8px 12px;outline:none;font-size:16px}
-.diskusi-input button{border:none;background:#111;color:#fff;padding:8px 12px;border-radius:999px;font-size:12px;white-space:nowrap;flex-shrink:0}
-.layar-tabs{display:flex;gap:6px;padding:0 12px 8px;max-width:100vw}
-.layar-tabs button{flex:1;min-width:0;border:1px solid #ddd;background:#fff;padding:10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+/* NAVIGASI 3 TAB - Kode | Preview | Diskusi */
+.layar-tabs{display:flex;gap:6px;padding:0 12px 8px;max-width:100vw;flex-shrink:0}
+.layar-tabs button{flex:1;min-width:0;border:1px solid #ddd;background:#fff;padding:10px 4px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
 .layar-tabs button.aktif{background:#111;color:#fff}
-.main{display:flex;flex-direction:column;overflow:visible;padding:0 12px 8px;gap:8px;max-width:100vw}
-#symbols{display:flex;gap:4px;overflow-x:auto;max-width:100%}
+/* LAYAR 1: KODE */
+#layarKode{flex:1;min-height:0;display:flex;flex-direction:column}
+.main{display:flex;flex-direction:column;flex:1;min-height:0;padding:0 12px 8px;gap:8px;max-width:100vw}
+#symbols{display:flex;gap:4px;overflow-x:auto;max-width:100%;flex-shrink:0}
 #symbols button{border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:8px;font-family:monospace;flex-shrink:0}
-#codeBos{width:100%;max-width:100%;height:52svh;min-height:280px;border:1px solid #eee;border-radius:12px;padding:12px;font-family:monospace;font-size:14px;resize:vertical;outline:none;background:#fff}
+#codeBos{width:100%;max-width:100%;flex:1;min-height:280px;height:auto;border:1px solid #eee;border-radius:12px;padding:12px;font-family:monospace;font-size:14px;resize:none;outline:none;background:#fff}
 #infoBaris,#nomorBaris,#jatahBox,#infoProyek,#diskusiInfo{font-size:11px;color:#888}
-#output{font-size:12px;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px;max-height:70px;overflow:auto;white-space:pre-wrap;word-break:break-word;max-width:100%}
+#output{font-size:12px;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px;max-height:70px;overflow:auto;white-space:pre-wrap;word-break:break-word;max-width:100%;flex-shrink:0}
 #indoBox{display:none;font-size:13px;background:#fffbe6;border:1px solid #ffe58f;border-radius:12px;padding:8px;white-space:pre-wrap;word-break:break-word;max-width:100%}
-#previewWrap{display:flex;flex-direction:column;max-width:100%}
-#preview{width:100%;max-width:100%;height:52svh;min-height:280px;border:1px solid #eee;border-radius:12px;background:#fff}
-#kotakErrorPreview{display:none;background:#ffe0e0;color:#c00;padding:10px;border-radius:10px;margin-bottom:8px;font-size:13px;white-space:pre-wrap;word-break:break-word}
 #linkBox{display:none;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px;max-width:100%}
 #linkBox input{width:100%;max-width:100%;border:1px solid #ddd;border-radius:999px;padding:8px;margin:6px 0;font-size:16px}
-.bottom{background:#fff;border-top:1px solid #eee;padding:10px 12px calc(10px + env(safe-area-inset-bottom));position:relative;z-index:10;max-width:100vw;overflow-x:hidden;width:100%}
+#riwayatList{font-size:12px;color:#555;max-height:60px;overflow:auto;word-break:break-word;flex-shrink:0}
+#riwayatList div{padding:4px 0;border-bottom:1px solid #f0f0f0}
+/* LAYAR 2: PREVIEW FULL */
+#layarPreview{flex:1;min-height:0;display:none;flex-direction:column;padding:0 12px 8px}
+#previewWrap{flex:1;min-height:0;display:flex;flex-direction:column}
+#preview{width:100%;max-width:100%;flex:1;min-height:280px;height:auto;border:1px solid #eee;border-radius:12px;background:#fff}
+#kotakErrorPreview{display:none;background:#ffe0e0;color:#c00;padding:10px;border-radius:10px;margin-bottom:8px;font-size:13px;white-space:pre-wrap;word-break:break-word;flex-shrink:0}
+/* LAYAR 3: DISKUSI FULL - ini yang baru, versi A */
+#layarDiskusi{flex:1;min-height:0;display:none;flex-direction:column;padding:0 12px 8px}
+.diskusi-judul{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #eee;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;flex-shrink:0;margin-bottom:8px}
+.diskusi-judul span:last-child{font-weight:400;color:#888;font-size:12px}
+#diskusiWrap{flex:1;min-height:0;display:flex!important;flex-direction:column;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px}
+#diskusiBox{flex:1;min-height:0;overflow-y:auto;margin-bottom:8px}
+.bubble{font-size:13px;padding:8px 10px;background:#f1f1f1;border-radius:10px;margin-bottom:8px;white-space:pre-wrap;word-break:break-word;line-height:1.5}
+.bubble.me{background:#111;color:#fff;margin-left:15%}
+.diskusi-input{display:flex;gap:6px;max-width:100%;flex-shrink:0;padding-top:8px;border-top:1px solid #f0f0f0}
+.diskusi-input input{flex:1;min-width:0;border:1px solid #ddd;border-radius:999px;padding:10px 12px;outline:none;font-size:16px}
+.diskusi-input button{border:none;background:#111;color:#fff;padding:10px 14px;border-radius:999px;font-size:12px;white-space:nowrap;flex-shrink:0}
+.diskusi-input button:last-child{background:#fff;color:#111;border:1px solid #ddd}
+/* MODE PREVIEW & DISKUSI: sembunyikan yang bukan layarnya, bukan hapus */
+body.mode-preview .modes,body.mode-preview #proyekBar,body.mode-preview .files,body.mode-preview #templateBar{display:none!important}
+body.mode-diskusi .modes,body.mode-diskusi #proyekBar,body.mode-diskusi .files,body.mode-diskusi #templateBar{display:none!important}
+#gambarWrap{display:none;margin:0 12px 8px;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px;align-items:center;gap:8px;max-width:calc(100vw - 24px);flex-shrink:0}
+#gambarPreview{width:60px;height:60px;object-fit:cover;border-radius:8px;flex-shrink:0}
+#gambarNama{font-size:12px;flex:1;min-width:0;word-break:break-word}
+.bottom{background:#fff;border-top:1px solid #eee;padding:10px 12px calc(10px + env(safe-area-inset-bottom));flex-shrink:0;max-width:100vw;overflow-x:hidden;width:100%}
 .ask-row{display:flex;gap:8px;margin-bottom:8px;max-width:100%}
 #chatInput{flex:1;min-width:0;border:1px solid #ddd;border-radius:999px;padding:11px 14px;outline:none;font-size:16px;background:#f8f8f8;max-width:100%}
 .ask-row button{border:none;background:#111;color:#fff;padding:0 16px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;flex-shrink:0}
@@ -66,24 +93,18 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
 #stopRow{display:none;justify-content:center;margin-top:6px}
 #stopRow button{border:1px solid #ddd;background:#fff;padding:6px 12px;border-radius:999px}
 .hint{font-size:11px;color:#888;text-align:center;margin-top:6px}
-#riwayatList{font-size:12px;color:#555;max-height:60px;overflow:auto;word-break:break-word}
-#riwayatList div{padding:4px 0;border-bottom:1px solid #f0f0f0}
-#gambarWrap{display:none;margin:0 12px 8px;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px;align-items:center;gap:8px;max-width:calc(100vw - 24px)}
-#gambarPreview{width:60px;height:60px;object-fit:cover;border-radius:8px;flex-shrink:0}
-#gambarNama{font-size:12px;flex:1;min-width:0;word-break:break-word}
 #pilihanModel{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;max-width:100%}
 #pilihanModel button{flex:1 1 40%;min-width:0;border:1px solid #ddd;background:#fff;padding:9px 2px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
 #pilihanModel button.aktif{background:#111;color:#fff}
-/* PROPORSIONAL HP + LAPTOP */
 @media (min-width:768px){
   body{max-width:900px;margin:0 auto;border-left:1px solid #eee;border-right:1px solid #eee}
-  #codeBos,#preview{height:62svh;min-height:420px;font-size:15px}
+  #codeBos,#preview{min-height:420px;font-size:15px}
   .bottom{max-width:900px;margin:0 auto;width:100%}
   #pilihanModel button{flex:1;font-size:12px}
 }
 @media (min-width:1100px){
   body{max-width:1100px}
-  #codeBos,#preview{height:65svh;min-height:480px}
+  #codeBos,#preview{min-height:480px}
   .bottom{max-width:1100px}
 }
 </style>
@@ -123,61 +144,78 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
   <button onclick="installPWA()">Install</button>
   <input id="renderUrl" value="https://code-5kb0.onrender.com" placeholder="URL Backend Render">
 </div>
-<div class="modes">
-  <button id="btn1File" onclick="gantiProyek('1')">1 File</button>
-  <button id="btn5File" class="aktif" onclick="gantiProyek('5')">File Dinamis</button>
-</div>
-<div style="padding:0 12px 8px;max-width:100vw;overflow:hidden"><span id="infoProyek">Proyek: File Dinamis</span> • <span id="jatahBox"></span></div>
-<div class="proyek-wrap">
-  <div class="proyek-head">Proyek Kamu <span style="font-weight:400;color:#888">- tekan untuk pindah, tahan untuk hapus / ganti nama</span></div>
-  <div id="daftarProyek"></div>
-</div>
-<div class="files">
-  <div class="files-head"><span>File Kamu</span><span id="infoBaris"></span></div>
-  <div id="fileTabs"></div>
-  <div id="tabs1" style="display:none;font-size:12px;color:#888;margin-top:4px">Mode 1 File aktif - edit 1 file di bawah</div>
-</div>
-<div class="template-row">
-  <button onclick="pakaiTemplate5('tugas')">Template Tugas</button>
-  <button onclick="pakaiTemplate5('kalkulator')">Template Kalkulator</button>
-  <button onclick="pakaiTemplate5('ular')">Template Ular</button>
-  <button onclick="buatProyekBaru()">+ Proyek Baru</button>
-</div>
-<div class="diskusi-head">
-  <span>Diskusi <span id="diskusiInfo"></span></span>
-  <button id="diskusiPanah" onclick="toggleDiskusi()">▼ Buka</button>
-</div>
-<div id="diskusiWrap" style="display:none">
-  <div id="diskusiBox"></div>
-  <div class="diskusi-input">
-    <input id="diskusiInput" placeholder="Tanya tentang kode ini...">
-    <button onclick="kirimDiskusi()">Kirim</button>
-    <button onclick="baruDiskusi()">Baru</button>
+
+<div class="scrollArea">
+  <div class="modes">
+    <button id="btn1File" onclick="gantiProyek('1')">1 File</button>
+    <button id="btn5File" class="aktif" onclick="gantiProyek('5')">File Dinamis</button>
+  </div>
+  <div style="padding:0 12px 8px;max-width:100vw;overflow:hidden;flex-shrink:0"><span id="infoProyek">Proyek: File Dinamis</span> • <span id="jatahBox"></span></div>
+
+  <div class="proyek-bar" id="proyekBar">
+    <button class="proyek-toggle" onclick="toggleProyekBar()"><span>📁 Proyek Kamu</span><span id="proyekPanah">▾ Buka</span></button>
+    <div class="proyek-wrap" id="proyekWrap">
+      <div style="font-size:12px;color:#888;margin-bottom:6px">Tekan untuk pindah, tahan untuk hapus / ganti nama</div>
+      <div id="daftarProyek"></div>
+    </div>
+  </div>
+
+  <div class="files">
+    <div class="files-head"><span>File Kamu</span><span id="infoBaris"></span></div>
+    <div id="fileTabs"></div>
+    <div id="tabs1" style="display:none;font-size:12px;color:#888;margin-top:4px">Mode 1 File aktif - edit 1 file di bawah</div>
+  </div>
+
+  <div class="template-bar" id="templateBar">
+    <button class="template-toggle" onclick="toggleTemplateBar()"><span>✨ Template / Proyek Baru</span><span id="templatePanah">▾ Buka</span></button>
+    <div class="template-row" id="templateRow">
+      <button onclick="pakaiTemplate5('tugas')">Template Tugas</button>
+      <button onclick="pakaiTemplate5('kalkulator')">Template Kalkulator</button>
+      <button onclick="pakaiTemplate5('ular')">Template Ular</button>
+      <button onclick="buatProyekBaru()">+ Proyek Baru</button>
+    </div>
+  </div>
+
+  <!-- 3 TAB: Kode | Preview | Diskusi -->
+  <div class="layar-tabs">
+    <button id="tabKode" class="aktif" onclick="tampilLayar('kode')">✏️ Kode</button>
+    <button id="tabPreview" onclick="tampilLayar('preview')">👀 Preview</button>
+    <button id="tabDiskusi" onclick="tampilLayar('diskusi')">💬 Diskusi</button>
+  </div>
+
+  <!-- LAYAR 1: KODE -->
+  <div id="layarKode">
+    <div class="main">
+      <div id="symbols"></div>
+      <div style="display:flex;justify-content:space-between;flex-shrink:0"><span id="nomorBaris"></span><span style="font-size:11px;color:#888">Ketik di bawah, lalu JALANKAN</span></div>
+      <textarea id="codeBos" placeholder="Kode kamu di sini..." oninput="onKetik()" onkeyup="updateNomorBaris()" onclick="updateNomorBaris()"></textarea>
+      <div id="output">Siap. Pilih proyek, pilih file, tekan JALANKAN.</div>
+      <div id="indoBox"></div>
+      <div id="linkBox"><b>Link Bagikan:</b><input id="linkHasil" readonly><button onclick="salinLink()">Salin Link</button></div>
+      <div id="riwayatList">Belum ada riwayat. Tanya dulu di bawah.</div>
+    </div>
+  </div>
+
+  <!-- LAYAR 2: PREVIEW FULL -->
+  <div id="layarPreview">
+    <div id="kotakErrorPreview"></div>
+    <div id="previewWrap"><iframe id="preview"></iframe></div>
+  </div>
+
+  <!-- LAYAR 3: DISKUSI FULL - VERSI A -->
+  <div id="layarDiskusi">
+    <div class="diskusi-judul"><span>💬 Diskusi tentang kode ini <span id="diskusiInfo"></span></span><span id="infoFileDiskusi">File yang dibuka</span></div>
+    <div id="diskusiWrap">
+      <div id="diskusiBox"></div>
+      <div class="diskusi-input">
+        <input id="diskusiInput" placeholder="Tanya tentang kode ini...">
+        <button onclick="kirimDiskusi()">Kirim</button>
+        <button onclick="baruDiskusi()">Baru</button>
+      </div>
+    </div>
   </div>
 </div>
-<div class="layar-tabs">
-  <button id="tabKode" class="aktif" onclick="tampilLayar('kode')">✏️ Kode</button>
-  <button id="tabPreview" onclick="tampilLayar('preview')">👀 Preview</button>
-</div>
-<div id="layarKode">
-  <div class="main">
-    <div id="symbols"></div>
-    <div style="display:flex;justify-content:space-between"><span id="nomorBaris"></span><span style="font-size:11px;color:#888">Ketik di bawah, lalu JALANKAN</span></div>
-    <textarea id="codeBos" placeholder="Kode kamu di sini..." oninput="onKetik()" onkeyup="updateNomorBaris()" onclick="updateNomorBaris()"></textarea>
-    <div id="output">Siap. Pilih proyek, pilih file, tekan JALANKAN.</div>
-    <div id="indoBox"></div>
-    <div id="linkBox"><b>Link Bagikan:</b><input id="linkHasil" readonly><button onclick="salinLink()">Salin Link</button></div>
-    <div id="riwayatList">Belum ada riwayat. Tanya dulu di bawah.</div>
-  </div>
-</div>
-<div id="layarPreview" style="display:none;padding:0 12px 8px">
-  <div id="kotakErrorPreview"></div>
-  <div style="display:flex;gap:6px;margin-bottom:8px">
-    <button onclick="tampilLayar('kode')" style="flex:1;min-width:0;padding:10px;border-radius:999px;border:0;background:#111;color:#fff;font-weight:700;white-space:nowrap">⬅️ Balik ke Kode</button>
-    <button onclick="jalankanLagi()" style="flex:1;min-width:0;padding:10px;border-radius:999px;border:0;background:#28a745;color:#fff;font-weight:700;white-space:nowrap">▶️ Jalankan Lagi</button>
-  </div>
-  <div id="previewWrap"><iframe id="preview"></iframe></div>
-</div>
+
 <div id="gambarWrap">
   <img id="gambarPreview" src="">
   <span id="gambarNama">Gambar terpilih</span>
@@ -214,24 +252,47 @@ function toggleMenu(nama){
     if(m===nama && !sudahBuka) el.classList.add('show');
   });
 }
+function toggleProyekBar(){
+  let el = document.getElementById('proyekWrap');
+  let panah = document.getElementById('proyekPanah');
+  let buka = el.classList.toggle('show');
+  if(panah) panah.textContent = buka ? '▴ Tutup' : '▾ Buka';
+}
+function toggleTemplateBar(){
+  let el = document.getElementById('templateRow');
+  let panah = document.getElementById('templatePanah');
+  let buka = el.classList.toggle('show');
+  if(panah) panah.textContent = buka ? '▴ Tutup' : '▾ Buka';
+}
 function tampilLayar(mana){
   let kode = document.getElementById("layarKode");
   let prev = document.getElementById("layarPreview");
+  let disk = document.getElementById("layarDiskusi");
   let tabK = document.getElementById("tabKode");
   let tabP = document.getElementById("tabPreview");
+  let tabD = document.getElementById("tabDiskusi");
+  if(kode) kode.style.display = "none";
+  if(prev) prev.style.display = "none";
+  if(disk) disk.style.display = "none";
+  document.body.classList.remove('mode-preview','mode-diskusi');
+  if(tabK) tabK.classList.remove("aktif");
+  if(tabP) tabP.classList.remove("aktif");
+  if(tabD) tabD.classList.remove("aktif");
   if(mana === "preview"){
-    if(kode) kode.style.display = "none";
-    if(prev) prev.style.display = "block";
-    if(tabK) tabK.classList.remove("aktif");
+    if(prev) prev.style.display = "flex";
+    document.body.classList.add('mode-preview');
     if(tabP) tabP.classList.add("aktif");
-    window.scrollTo(0,0);
+  } else if(mana === "diskusi"){
+    if(disk) disk.style.display = "flex";
+    document.body.classList.add('mode-diskusi');
+    if(tabD) tabD.classList.add("aktif");
+    let w = document.getElementById("diskusiWrap"); if(w){ w.style.display = "flex"; }
+    let b = document.getElementById("diskusiBox"); if(b) b.scrollTop = b.scrollHeight;
   } else {
-    if(kode) kode.style.display = "block";
-    if(prev) prev.style.display = "none";
+    if(kode) kode.style.display = "flex";
     if(tabK) tabK.classList.add("aktif");
-    if(tabP) tabP.classList.remove("aktif");
-    window.scrollTo(0,0);
   }
+  let sa = document.querySelector('.scrollArea'); if(sa) sa.scrollTop = 0;
 }
 function jalankanLagi(){
   if(typeof jalankan === "function") jalankan();
@@ -241,10 +302,15 @@ function tampilkanError(teks){
   let lama = document.getElementById("output");
   if(lama){ lama.style.display = "block"; lama.textContent = teks; }
   let baru = document.getElementById("kotakErrorPreview");
-  if(baru){ baru.style.display = "block"; baru.textContent = "⚠️ ERROR: " + teks + "\n\nTekan Balik ke Kode untuk betulkan."; }
+  if(baru){ baru.style.display = "block"; baru.textContent = "⚠️ ERROR: " + teks + "\n\nTekan Kode untuk betulkan."; }
   tampilLayar('preview');
 }
 </script>
 <script src="app.js"></script>
+<script>
+// Supaya fungsi lama di app.js tidak nutup Diskusi yang baru.
+// Kalau ada kode lama yang manggil toggleDiskusi(), arahkan ke Tab Diskusi.
+function toggleDiskusi(){ tampilLayar('diskusi'); }
+</script>
 </body>
 </html>
