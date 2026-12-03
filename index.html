@@ -9,55 +9,56 @@
 <script src="https://unpkg.com/fengari-web/dist/fengari-web.js"></script>
 <link rel="stylesheet" href="style.css">
 <style>
-/* BIAR GAK SEMAK + JEMPOL ENAK */
-body{padding-bottom:130px}
+body{padding-bottom:145px}
 .toolbar-rapi{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .toolbar-rapi button{flex:1;padding:10px 6px;border-radius:10px;border:0;font-weight:700;cursor:pointer}
-.btn-utama{background:#2563EB;color:#fff}
 details.menu{flex:1}
-details.menu summary{list-style:none;padding:10px 6px;border-radius:10px;background:#E5E7EB;text-align:center;font-weight:700;cursor:pointer}
+details.menu summary{list-style:none;padding:10px 6px;border-radius:10px;background:#F3F4F6;text-align:center;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
 details.menu .isi{margin-top:6px;display:flex;flex-direction:column;gap:6px}
-details.menu .isi button{width:100%;padding:9px;background:#F3F4F6;border:1px solid #E5E7EB;border-radius:8px;text-align:left}
+details.menu .isi button{width:100%;padding:10px;background:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px;text-align:left;display:flex;align-items:center;gap:8px;font-weight:600}
 .bar-kecil{display:flex;gap:6px;margin:8px 0}
-/* BAR BAWAH NEMPEL - KAYAK WHATSAPP */
-.bar-bawah{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E5E7EB;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom));z-index:999;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
-.bar-bawah .ketik{display:flex;gap:6px}
-.bar-bawah input{flex:1;padding:12px;border-radius:20px;border:1px solid #D1D5DB;outline:none;font-size:15px}
-.bar-bawah .btn-buatkan{background:#2563EB;color:#fff;border:0;border-radius:20px;padding:0 16px;font-weight:700}
-.bar-bawah .aksi{display:flex;gap:6px;margin-top:6px}
-.bar-bawah .aksi button{flex:1;padding:10px;border-radius:10px;border:0;font-weight:700}
-.btn-jalan{background:#16A34A;color:#fff}
-.btn-bagi{background:#111827;color:#fff}
-.btn-alat-bawah{background:#E5E7EB;color:#111}
+.ic{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic-big{width:20px;height:20px}
+
+/* BAR BAWAH NO.2 - BERSIH */
+.bar-bawah{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E5E7EB;padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));z-index:999;box-shadow:0 -4px 20px rgba(0,0,0,.08)}
+.bar-bawah .ketik{display:flex;gap:8px}
+.bar-bawah input{flex:1;padding:13px 14px;border-radius:22px;border:1px solid #E5E7EB;outline:none;font-size:15px;background:#F9FAFB}
+.bar-bawah input:focus{background:#fff;border-color:#111827}
+.bar-bawah .btn-buatkan{background:#111827;color:#fff;border:0;border-radius:22px;padding:0 16px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.bar-bawah .btn-jalan-besar{width:100%;margin-top:8px;padding:14px;border-radius:14px;border:0;background:#111827;color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
+.bar-bawah .btn-jalan-besar:active{transform:scale(.98)}
+.template button{display:flex;align-items:center;gap:6px}
 </style>
 </head>
 <body>
-<h2>Koding Kamu + Gemini <span class="badge">10 File</span></h2>
+<h2>Koding Kamu <span class="badge">10 File</span></h2>
 
-<!-- ATAS CUMA MENU, BUKAN TOMBOL UTAMA LAGI -->
+<!-- ATAS - ICON GARIS -->
 <div class="toolbar-rapi">
-  <details class="menu"><summary>🔧 Alat</summary><div class="isi">
-    <button onclick="betulkanPerFile()">🔧 Perbaiki File Ini</button>
-    <button onclick="betulkanSemua()">🔧 Perbaiki Semua</button>
-    <button onclick="jelaskanKode()">💬 Jelaskan dengan Bahasa Manusia</button>
-    <button onclick="cariDiFile()">🔍 Cari</button>
-    <button onclick="salinKode()">📋 Salin</button>
-    <button onclick="salinSemuaFile()">📋 Salin Semua</button>
-    <button onclick="kembalikanFileTerhapus()">↩️ Kembalikan File</button>
+  <details class="menu"><summary><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14.7 12l-2.7-2.7 2.7-3z"/></svg>Alat</summary><div class="isi">
+    <button onclick="betulkanPerFile()"><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14.7 12l-2.7-2.7 2.7-3z"/></svg>Perbaiki File Ini</button>
+    <button onclick="betulkanSemua()"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Perbaiki Semua</button>
+    <button onclick="jelaskanKode()"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Jelaskan dengan Bahasa Manusia</button>
+    <button onclick="cariDiFile()"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>Cari</button>
+    <button onclick="salinKode()"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Salin</button>
+    <button onclick="salinSemuaFile()"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Salin Semua</button>
+    <button onclick="kembalikanFileTerhapus()"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Kembalikan File</button>
   </div></details>
-  <details class="menu"><summary>📁 Simpan</summary><div class="isi">
-    <button onclick="unduhBackup()">📁 Backup</button>
-    <button onclick="pulihkanVersiTerakhir()">↩️ Pulihkan 5 Menit Lalu</button>
-    <button onclick="download()">⬇️ Unduh</button>
-    <button onclick="bersihkan()" style="color:#DC2626">🗑️ Hapus</button>
-    <button onclick="hapusSimpanan()" style="color:#DC2626">🗑️ Hapus Simpanan HP</button>
+  <details class="menu"><summary><svg class="ic" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Simpan</summary><div class="isi">
+    <button onclick="bagikan()"><svg class="ic" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Bagikan Link</button>
+    <button onclick="unduhBackup()"><svg class="ic" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Backup</button>
+    <button onclick="pulihkanVersiTerakhir()"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Pulihkan 5 Menit Lalu</button>
+    <button onclick="download()"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>Unduh</button>
+    <button onclick="bersihkan()" style="color:#DC2626"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Hapus</button>
+    <button onclick="hapusSimpanan()" style="color:#DC2626"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Hapus Simpanan HP</button>
   </div></details>
-  <details class="menu"><summary>⚙️ Pengaturan</summary><div class="isi">
-    <button onclick="gantiMode()">🌙 Mode</button>
-    <button onclick="ubahUkuran(1)">A+ Besar</button>
-    <button onclick="ubahUkuran(-1)">A- Kecil</button>
-    <button onclick="layarPenuh()">⛶ Layar Penuh</button>
-    <button onclick="installPWA()">📥 Install</button>
+  <details class="menu"><summary><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Pengaturan</summary><div class="isi">
+    <button onclick="gantiMode()"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Mode</button>
+    <button onclick="ubahUkuran(1)"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>A+ Besar</button>
+    <button onclick="ubahUkuran(-1)"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>A- Kecil</button>
+    <button onclick="layarPenuh()"><svg class="ic" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>Layar Penuh</button>
+    <button onclick="installPWA()"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>Install</button>
   </div></details>
 </div>
 
@@ -78,7 +79,7 @@ details.menu .isi button{width:100%;padding:9px;background:#F3F4F6;border:1px so
 <button id="btn5File" class="aktif" onclick="gantiProyek('5')">10 File - Web Lengkap</button>
 </div>
 
-<div class="diskusi-head" onclick="toggleDiskusi()"><b>💬 Diskusi</b><span id="diskusiPanah">▼ Buka</span></div>
+<div class="diskusi-head" onclick="toggleDiskusi()"><b>Diskusi</b><span id="diskusiPanah">Buka</span></div>
 <div id="diskusiWrap" style="display:none">
 <div class="diskusi-info"><span id="diskusiInfo">Mode: Hemat | Diskusi: 0/5 | Hari ini: 0 tanya</span><button onclick="baruDiskusi()">Baru</button></div>
 <div class="diskusi-box" id="diskusiBox"></div>
@@ -87,8 +88,8 @@ details.menu .isi button{width:100%;padding:9px;background:#F3F4F6;border:1px so
 
 <div class="label-kecil">Template 10 File:</div>
 <div class="template">
-<button onclick="pakaiTemplate5('tugas')">📝 Daftar Tugas - 10 File</button>
-<button onclick="pakaiTemplate5('kalkulator')">🧮 Kalkulator - 10 File</button>
+<button onclick="pakaiTemplate5('tugas')">Daftar Tugas - 10 File</button>
+<button onclick="pakaiTemplate5('kalkulator')">Kalkulator - 10 File</button>
 </div>
 
 <div class="label-kecil">File Kamu (maks 10, tekan lama tab untuk Ganti / Hapus):</div>
@@ -107,8 +108,9 @@ details.menu .isi button{width:100%;padding:9px;background:#F3F4F6;border:1px so
 <div class="btn-row" id="stopRow" style="display:none"><button onclick="stopGemini()" class="btn-stop">Stop - Batalkan</button></div>
 
 <div class="bar-kecil">
-  <label style="flex:1;text-align:center;padding:8px;border:1px solid #E5E7EB;border-radius:8px;background:#fff;cursor:pointer">
-  ⬆️ Pulihkan File
+  <label style="flex:1;text-align:center;padding:8px;border:1px solid #E5E7EB;border-radius:8px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">
+  <svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 8l5-5 5 5"/><path d="M12 3v12"/></svg>
+  Pulihkan File
   <input type="file" accept=".json" onchange="pulihkanBackup(this.files[0])" style="display:none">
   </label>
 </div>
@@ -121,16 +123,13 @@ details.menu .isi button{width:100%;padding:9px;background:#F3F4F6;border:1px so
 <div id="previewWrap"><h4>Aplikasi Kamu - 10 File Gabung Jadi 1:</h4><iframe id="preview"></iframe></div>
 <small>10 File • Diskusi 5 Chat • Hemat / Cepat / Pintar</small>
 
-<!-- BAR BAWAH NEMPEL - INI YANG DIPENCET JEMPOL -->
+<!-- BAR BAWAH NO.2 - ICON GARIS -->
 <div class="bar-bawah">
   <div class="ketik">
     <input id="chatInput" placeholder="Tanya Gemini: Buatkan daftar tugas...">
-    <button class="btn-buatkan" onclick="chatAI()">✨ Buatkan</button>
+    <button class="btn-buatkan" onclick="chatAI()"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>Buatkan</button>
   </div>
-  <div class="aksi">
-    <button class="btn-jalan" onclick="jalankan()">▶️ Jalankan</button>
-    <button class="btn-bagi" onclick="bagikan()">🔗 Bagikan</button>
-  </div>
+  <button class="btn-jalan-besar" onclick="jalankan()"><svg class="ic ic-big" viewBox="0 0 24 24"><path d="M5 3l14 9-14 9z" fill="currentColor" stroke="none"/></svg>JALANKAN</button>
 </div>
 
 <script src="app.js"></script>
