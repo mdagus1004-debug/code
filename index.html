@@ -193,6 +193,7 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <button id="btnRedo">↪ Redo</button>
 <button id="btnCek">🔍 Cek</button>
 <button id="btnBetulkan">🩹 Betulkan</button>
+<button id="btnRapikan">✨ Rapikan</button>
 </div>
 <div id="statusSyntax">✅ Aman — belum ada error</div>
 <div id="symbols"></div>
@@ -437,6 +438,7 @@ pasang("btnUndo", function(){ if(typeof undoEditor === "function") undoEditor();
 pasang("btnRedo", function(){ if(typeof redoEditor === "function") redoEditor(); });
 pasang("btnCek", function(){ if(typeof cekSyntaxManual === "function") cekSyntaxManual(); });
 pasang("btnBetulkan", function(){ if(typeof betulkanOtomatis === "function") betulkanOtomatis(); });
+pasang("btnRapikan", function(){ if(typeof rapikanKode === "function") rapikanKode(); });
 pasang("btnTemplateTugas", function(){ if(typeof pakaiTemplate5 === "function") pakaiTemplate5('tugas'); });
 pasang("btnTemplateKalkulator", function(){ if(typeof pakaiTemplate5 === "function") pakaiTemplate5('kalkulator'); });
 pasang("btnTemplateUlar", function(){ if(typeof pakaiTemplate5 === "function") pakaiTemplate5('ular'); });
