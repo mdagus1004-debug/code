@@ -9,7 +9,6 @@
 <script src="https://unpkg.com/fengari-web/dist/fengari-web.js"></script>
 <link rel="stylesheet" href="style.css">
 <style>
-/* TAMBAHAN BIAR GAK SEMAK - taruh di sini biar gak usah ubah style.css */
 .toolbar-rapi{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .toolbar-rapi button{flex:1;padding:10px 6px;border-radius:10px;border:0;font-weight:700;cursor:pointer}
 .btn-utama{background:#2563EB;color:#fff}
@@ -25,7 +24,6 @@ details.menu .isi button{width:100%;padding:9px;background:#F3F4F6;border:1px so
 <body>
 <h2>Koding Kamu + Gemini <span class="badge">10 File</span></h2>
 
-<!-- 1. BAR UTAMA - CUMA 5 YANG KELIHATAN -->
 <div class="toolbar-rapi">
   <button class="btn-utama" onclick="chatAI()">✨ Buatkan</button>
   <button class="btn-utama" onclick="jalankan()">▶️ Jalankan</button>
@@ -62,7 +60,7 @@ details.menu .isi button{width:100%;padding:9px;background:#F3F4F6;border:1px so
 </div>
 
 <div class="chatbox">
-<input id="chatInput" placeholder="Tanya Gemini: Buatkan game ular 10 file...">
+<input id="chatInput" placeholder="Tanya Gemini: Buatkan daftar tugas 10 file...">
 <button onclick="chatAI()">✨ Buatkan</button>
 </div>
 
@@ -88,7 +86,6 @@ details.menu .isi button{width:100%;padding:9px;background:#F3F4F6;border:1px so
 
 <div class="label-kecil">Template 10 File:</div>
 <div class="template">
-<button onclick="pakaiTemplate5('ular')">🐍 Game Ular - 10 File</button>
 <button onclick="pakaiTemplate5('tugas')">📝 Daftar Tugas - 10 File</button>
 <button onclick="pakaiTemplate5('kalkulator')">🧮 Kalkulator - 10 File</button>
 </div>
