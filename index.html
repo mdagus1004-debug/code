@@ -56,7 +56,7 @@ body{background:#F2EEE7;color:#3A3733;min-height:100dvh;display:flex;flex-direct
 #kotakErrorPreview{display:none;background:#F3DDD9;color:#8A4A3A;padding:10px;border-radius:10px;margin-bottom:8px;font-size:13px;white-space:pre-wrap;word-break:break-word}
 #layarDiskusi{flex:1;display:none;flex-direction:column;padding:0 12px 8px}
 .diskusi-judul{display:flex;justify-content:space-between;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:8px}
-#diskusiWrap{flex:1;display:flex!important;flex-direction:column;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:8px}
+#diskusiWrap{flex:1;display:flex!important;flex-direction:column;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:8px;position:relative}
 #diskusiBox{flex:1;overflow-y:auto;margin-bottom:8px}
 .bubble{font-size:13px;padding:8px 10px;background:#EDE9E1;border-radius:10px;margin-bottom:8px;white-space:pre-wrap;word-break:break-word;line-height:1.5;color:#3A3733}
 .bubble.me{background:#8A9A7B;color:#fff;margin-left:15%}
@@ -64,6 +64,7 @@ body{background:#F2EEE7;color:#3A3733;min-height:100dvh;display:flex;flex-direct
 .diskusi-input input{flex:1;min-width:0;border:1px solid #E0D9CE;border-radius:999px;padding:10px 12px;outline:none;font-size:16px;background:#FDFBF7;color:#3A3733}
 .diskusi-input button{border:none;background:#8A9A7B;color:#fff;padding:10px 14px;border-radius:999px;font-size:12px;white-space:nowrap}
 .diskusi-input button:last-child{background:#FDFBF7;color:#4A463F;border:1px solid #E0D9CE}
+#btnKeBawah{display:none;position:absolute;right:16px;bottom:70px;z-index:5;border:none;background:#8A9A7B;color:#fff;padding:10px 12px;border-radius:999px;font-size:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.2);cursor:pointer}
 #layarHasil{flex:1;display:none;flex-direction:column;padding:0 12px 8px;gap:8px}
 .hasil-judul{background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}
 #output{font-size:13px;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:12px;white-space:pre-wrap;word-break:break-word;line-height:1.6}
@@ -213,6 +214,7 @@ body.dark #loadingPython{background:#33302B;border-color:#4A463F}
     <div class="diskusi-judul"><span>💬 Diskusi <span id="diskusiInfo"></span></span><span>File yang dibuka</span></div>
     <div id="diskusiWrap">
       <div id="diskusiBox"></div>
+      <button id="btnKeBawah" onclick="scrollDiskusiPintar(true)">↓ Chat Baru</button>
       <div class="diskusi-input">
         <input id="diskusiInput" placeholder="Tanya tentang kode ini...">
         <button onclick="kirimDiskusi()">Kirim</button>
@@ -291,6 +293,29 @@ body.dark #loadingPython{background:#33302B;border-color:#4A463F}
   <div class="hint">Ketik, cek error, betulkan, jalankan.</div>
 </div>
 <script>
+let diskusiDiBawah = true;
+let diskusiBoxEl = null;
+function pasangDiskusiPintar(){
+  let b = document.getElementById("diskusiBox");
+  if(!b || diskusiBoxEl) return;
+  diskusiBoxEl = b;
+  b.addEventListener("scroll", function(){
+    let sisa = b.scrollHeight - b.scrollTop - b.clientHeight;
+    diskusiDiBawah = sisa < 100;
+    let btn = document.getElementById("btnKeBawah");
+    if(btn) btn.style.display = diskusiDiBawah ? "none" : "block";
+  });
+}
+function scrollDiskusiPintar(paksa){
+  let b = document.getElementById("diskusiBox");
+  if(!b) return;
+  if(paksa || diskusiDiBawah){
+    b.scrollTop = b.scrollHeight;
+    diskusiDiBawah = true;
+    let btn = document.getElementById("btnKeBawah");
+    if(btn) btn.style.display = "none";
+  }
+}
 function toggleBawah(){
   let el = document.getElementById('bawahLainnya');
   let btn = document.getElementById('btnBawah');
@@ -334,7 +359,8 @@ function tampilLayar(mana){
     document.body.classList.add('mode-diskusi');
     if(tabD) tabD.classList.add("aktif");
     let w = document.getElementById("diskusiWrap"); if(w) w.style.display = "flex";
-    let b = document.getElementById("diskusiBox"); if(b) b.scrollTop = b.scrollHeight;
+    pasangDiskusiPintar();
+    scrollDiskusiPintar(true);
   } else if(mana === "hasil"){
     if(hasil) hasil.style.display = "flex";
     document.body.classList.add('mode-hasil');
