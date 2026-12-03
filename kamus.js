@@ -63,7 +63,7 @@ function bahasaDariFile(namaFile){
 }
 function kataBetul(kata, namaFile){
   if(!kata) return true;
-  let bahasa = bahasaDariFile(namaFile || (typeof window !== "undefined" ? window.activeFile : ""));
+  let bahasa = bahasaDariFile(namaFile || (typeof App !== "undefined" ? App.activeFile : ""));
   let daftar = KAMUS_BETUL[bahasa] || KAMUS_BETUL.js;
   if(daftar.includes(kata)) return true;
   if(kata === kata.toLowerCase()){
@@ -73,7 +73,7 @@ function kataBetul(kata, namaFile){
 }
 function cariKataDekat(kataSalah, namaFile){
   if(!kataSalah) return "";
-  let bahasa = bahasaDariFile(namaFile || (typeof window !== "undefined" ? window.activeFile : ""));
+  let bahasa = bahasaDariFile(namaFile || (typeof App !== "undefined" ? App.activeFile : ""));
   let daftar = KAMUS_BETUL[bahasa] || KAMUS_BETUL.js;
   let salah = kataSalah.toLowerCase();
   for(let benar of daftar){
