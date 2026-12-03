@@ -1,4 +1,4 @@
-// === APP.JS FINAL - 10 FILE + SIMPAN OTOMATIS INDEXEDDB + BACKUP + PERBAIKAN TOTAL ===
+// === APP.JS FINAL - FILE DINAMIS + MULTI PROYEK + INDEXEDDB + BACKUP ===
 let FILES = {
   "index.html": "<h1>Halo</h1>\n<p>Pilih template di atas, lalu Jalankan</p>",
   "style.css": "body{font-family:sans-serif;padding:20px;}",
@@ -11,8 +11,9 @@ let proyekMode = "5";
 let modelPilih = "hemat";
 let diskusiHistory = [];
 let abortCtrl = null;
-const MAX_FILE = 10;
+const MAX_FILE = 20;
 const MAX_JATAH = 50;
+const MAX_PROYEK = 30;
 let fileTerhapusTerakhir = null;
 let pyodideSiap = null;
 
@@ -27,8 +28,130 @@ const jatahBox = document.getElementById("jatahBox");
 const diskusiBox = document.getElementById("diskusiBox");
 const diskusiInfo = document.getElementById("diskusiInfo");
 
-// ================= MODE TERANG TERSIMPAN - BARU =================
 if(localStorage.getItem("modeTerang")==="1") document.body.classList.add("light");
+
+// ================= MULTI PROYEK - BARU =================
+let DAFTAR_PROYEK = [];
+try { DAFTAR_PROYEK = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ DAFTAR_PROYEK = []; }
+let ID_PROYEK_AKTIF = localStorage.getItem("id_proyek_aktif") || "";
+
+function simpanDaftarProyek(){
+  try{
+    localStorage.setItem("daftar_proyek", JSON.stringify(DAFTAR_PROYEK));
+    localStorage.setItem("id_proyek_aktif", ID_PROYEK_AKTIF);
+  }catch(e){ alert("Memori HP penuh, hapus 1 proyek lama dulu"); }
+}
+function simpanProyekAktif(){
+  if(!ID_PROYEK_AKTIF) return;
+  if(editor && activeFile) FILES[activeFile] = editor.value;
+  let p = DAFTAR_PROYEK.find(x => x.id === ID_PROYEK_AKTIF);
+  if(p){
+    p.files = JSON.parse(JSON.stringify(FILES));
+    p.fileAktif = activeFile;
+    p.tanggal = new Date().toISOString();
+    simpanDaftarProyek();
+  }
+}
+function buatProyekBaru(nama){
+  if(!nama){
+    nama = prompt("Nama proyek baru, contoh: Toko Online, Game Ular");
+    if(!nama) return;
+    nama = nama.trim();
+  }
+  if(DAFTAR_PROYEK.length >= MAX_PROYEK){ alert("Sudah "+MAX_PROYEK+" proyek, hapus 1 dulu"); return; }
+  simpanProyekAktif();
+  let id = "p_" + Date.now();
+  let baru = {
+    id: id, nama: nama, tanggal: new Date().toISOString(),
+    files: {
+      "index.html": "<h1>"+nama+"</h1>\n<p>Mulai buat dengan tombol Buatkan di bawah</p>",
+      "style.css": "body{font-family:sans-serif;padding:20px;}",
+      "script.js": "console.log('jalan');"
+    },
+    fileAktif: "index.html"
+  };
+  DAFTAR_PROYEK.push(baru);
+  ID_PROYEK_AKTIF = id;
+  FILES = baru.files;
+  activeFile = "index.html";
+  simpanDaftarProyek();
+  renderTabs(); renderDaftarProyek(); simpanDB();
+  if(outputEl) outputEl.textContent = "Proyek baru dibuat: " + nama + ". Sekarang kamu di proyek ini.";
+}
+function bukaProyek(id){
+  if(id === ID_PROYEK_AKTIF) return;
+  simpanProyekAktif();
+  let p = DAFTAR_PROYEK.find(x => x.id === id);
+  if(!p) return;
+  ID_PROYEK_AKTIF = id;
+  FILES = p.files;
+  activeFile = p.fileAktif && p.files[p.fileAktif] ? p.fileAktif : Object.keys(FILES)[0];
+  diskusiHistory = [];
+  if(diskusiBox) diskusiBox.innerHTML = "";
+  updateDiskusiInfo();
+  simpanDaftarProyek();
+  renderTabs(); renderDaftarProyek(); simpanDB(); jalankan();
+  if(outputEl) outputEl.textContent = "Dibuka: " + p.nama;
+}
+function gantiNamaProyek(id){
+  let p = DAFTAR_PROYEK.find(x => x.id === id);
+  if(!p) return;
+  let baru = prompt("Nama baru untuk " + p.nama, p.nama);
+  if(!baru) return;
+  p.nama = baru.trim();
+  simpanDaftarProyek(); renderDaftarProyek();
+}
+function hapusProyek(id){
+  let p = DAFTAR_PROYEK.find(x => x.id === id);
+  if(!p) return;
+  if(!confirm("Hapus proyek " + p.nama + "? Tidak bisa dibatalkan.")) return;
+  DAFTAR_PROYEK = DAFTAR_PROYEK.filter(x => x.id !== id);
+  if(ID_PROYEK_AKTIF === id){
+    if(DAFTAR_PROYEK.length){
+      ID_PROYEK_AKTIF = DAFTAR_PROYEK[0].id;
+      FILES = DAFTAR_PROYEK[0].files;
+      activeFile = DAFTAR_PROYEK[0].fileAktif || Object.keys(FILES)[0];
+    } else {
+      ID_PROYEK_AKTIF = "";
+      FILES = {"index.html":"<h1>Halo</h1>"};
+      activeFile = "index.html";
+    }
+  }
+  simpanDaftarProyek();
+  renderTabs(); renderDaftarProyek(); simpanDB();
+  if(outputEl) outputEl.textContent = "Proyek dihapus.";
+}
+function manageProyek(id){
+  let p = DAFTAR_PROYEK.find(x => x.id === id);
+  if(!p) return;
+  let pilih = prompt("Proyek: "+p.nama+"\nKetik: BUKA / GANTI / HAPUS / batal");
+  if(!pilih) return; pilih = pilih.toLowerCase().trim();
+  if(pilih === "buka") bukaProyek(id);
+  if(pilih === "ganti") gantiNamaProyek(id);
+  if(pilih === "hapus") hapusProyek(id);
+}
+function renderDaftarProyek(){
+  let box = document.getElementById("daftarProyek");
+  if(!box) return;
+  box.innerHTML = "";
+  DAFTAR_PROYEK.forEach(p => {
+    let jml = Object.keys(p.files || {}).filter(k => p.files[k] && p.files[k].trim() !== "").length;
+    let b = document.createElement("button");
+    b.textContent = (p.id === ID_PROYEK_AKTIF ? "● " : "") + p.nama + " (" + jml + " file)";
+    b.className = p.id === ID_PROYEK_AKTIF ? "tab active" : "tab";
+    b.onclick = () => bukaProyek(p.id);
+    let timer;
+    b.addEventListener("touchstart", ()=>{ timer = setTimeout(()=>manageProyek(p.id), 500); });
+    b.addEventListener("touchend", ()=>clearTimeout(timer));
+    b.oncontextmenu = (e) => { e.preventDefault(); manageProyek(p.id); };
+    box.appendChild(b);
+  });
+  let tambah = document.createElement("button");
+  tambah.textContent = "+ Proyek Baru";
+  tambah.className = "tab add";
+  tambah.onclick = () => buatProyekBaru();
+  box.appendChild(tambah);
+}
 
 // ================= INDEXEDDB =================
 let DB = null;
@@ -47,6 +170,7 @@ function bukaDB(){
 async function simpanDB(){
   try{
     if(editor && activeFile) FILES[activeFile] = editor.value;
+    simpanProyekAktif();
     let db = await bukaDB();
     let tx = db.transaction("files","readwrite");
     let store = tx.objectStore("files");
@@ -78,12 +202,15 @@ async function muatFileAktifDB(){
   }catch(e){ return null; }
 }
 async function hapusSimpanan(){
-  if(!confirm("Hapus semua simpanan di HP ini? Proyek akan balik ke awal.")) return;
+  if(!confirm("Hapus semua simpanan di HP ini? Semua proyek akan hilang.")) return;
   try{
     let db = await bukaDB();
     let tx = db.transaction("files","readwrite");
     tx.objectStore("files").clear();
   }catch(e){}
+  DAFTAR_PROYEK = [];
+  ID_PROYEK_AKTIF = "";
+  simpanDaftarProyek();
   FILES = {
     "index.html": "<h1>Halo</h1>\n<p>Pilih template di atas, lalu Jalankan</p>",
     "style.css": "body{font-family:sans-serif;padding:20px;}",
@@ -92,7 +219,7 @@ async function hapusSimpanan(){
     "README.md": "# Proyek Saya"
   };
   activeFile = "index.html";
-  renderTabs();
+  renderTabs(); renderDaftarProyek();
   if(outputEl) outputEl.textContent = "Simpanan dihapus. Proyek baru.";
 }
 window.addEventListener("beforeunload", ()=>{ simpanDB(); });
@@ -116,11 +243,16 @@ function tambahJatah(){
 }
 if(jatahBox) jatahBox.textContent="Hari ini sudah tanya: "+getJatah().hitung+" / "+MAX_JATAH+" kali";
 
-// === TAB 10 FILE ===
+// === TAB FILE DINAMIS ===
+function getFileTerisi(){
+  return Object.keys(FILES).filter(n => FILES[n] && FILES[n].trim() !== "");
+}
 function renderTabs(){
   if(!tabsEl) return;
   tabsEl.innerHTML="";
-  Object.keys(FILES).forEach(name=>{
+  const daftar = getFileTerisi();
+  const tampil = daftar.length ? daftar : Object.keys(FILES);
+  tampil.forEach(name=>{
     let b=document.createElement("button");
     b.textContent=name;
     b.className = name===activeFile ? "tab active" : "tab";
@@ -138,10 +270,9 @@ function renderTabs(){
   updateInfo();
 }
 function updateInfo(){
-  if(infoBaris) infoBaris.textContent="Berkas: "+activeFile+" ("+Object.keys(FILES).length+"/10) • Tersimpan otomatis";
+  if(infoBaris) infoBaris.textContent="Berkas: "+activeFile+" ("+getFileTerisi().length+" file) • Tersimpan otomatis";
   updateNomorBaris();
 }
-// === NOMOR BARIS - BARU ===
 function updateNomorBaris(){
   let el=document.getElementById("nomorBaris");
   if(!el || !editor) return;
@@ -158,7 +289,7 @@ function onKetik(){
   timerSimpan = setTimeout(()=>{ simpanDB(); }, 500);
 }
 function addFile(){
-  if(Object.keys(FILES).length>=MAX_FILE){ alert("Sudah 10 file, hapus dulu satu"); return; }
+  if(Object.keys(FILES).length>=MAX_FILE){ alert("Sudah "+MAX_FILE+" file, hapus dulu satu"); return; }
   let name=prompt("Nama file baru (contoh: player.js, musuh.css):");
   if(!name) return; name=name.trim();
   if(!name.includes(".")){ alert("Harus ada titiknya, contoh: player.js"); return; }
@@ -171,7 +302,7 @@ function manageFile(name){
   if(pilih==="hapus"){
     if(Object.keys(FILES).length<=1){ alert("Minimal 1 file"); return; }
     if(!confirm("Hapus "+name+"?")) return;
-    fileTerhapusTerakhir={nama:name, isi:FILES[name]}; // SIMPAN BUAT UNDO
+    fileTerhapusTerakhir={nama:name, isi:FILES[name]};
     delete FILES[name]; activeFile=Object.keys(FILES)[0]; renderTabs(); simpanDB();
     if(outputEl) outputEl.textContent="Dihapus: "+name+". Tekan 'Kembalikan File' kalau salah hapus.";
   }
@@ -186,18 +317,16 @@ function manageFile(name){
 function tukarFile(nama){
   if(FILES[nama]!==undefined){ saveEditor(); activeFile=nama; editor.value=FILES[nama]; renderTabs(); simpanDB(); }
 }
-// === UNDO HAPUS - BARU ===
 function kembalikanFileTerhapus(){
   if(!fileTerhapusTerakhir){ alert("Tidak ada file yang baru dihapus"); return; }
   if(FILES[fileTerhapusTerakhir.nama]){ alert("File itu sudah ada lagi"); return; }
-  if(Object.keys(FILES).length>=MAX_FILE){ alert("Sudah 10 file"); return; }
+  if(Object.keys(FILES).length>=MAX_FILE){ alert("Sudah "+MAX_FILE+" file"); return; }
   FILES[fileTerhapusTerakhir.nama]=fileTerhapusTerakhir.isi;
   activeFile=fileTerhapusTerakhir.nama;
   fileTerhapusTerakhir=null;
   renderTabs(); simpanDB();
   if(outputEl) outputEl.textContent="File dikembalikan.";
 }
-// === CARI - BARU ===
 function cariDiFile(){
   let kata=prompt("Cari kata apa di file "+activeFile+"?");
   if(!kata) return;
@@ -210,28 +339,25 @@ function cariDiFile(){
   let baris=teks.slice(0,idx).split("\n").length;
   if(outputEl) outputEl.textContent="Ketemu '"+kata+"' di baris "+baris;
 }
-// === SALIN SEMUA - BARU ===
 function salinSemuaFile(){
   saveEditor(); simpanDB();
-  let semua=Object.keys(FILES).map(n=>"=== "+n+" ===\n"+FILES[n]).join("\n\n");
-  navigator.clipboard.writeText(semua).then(()=>alert("Semua "+Object.keys(FILES).length+" file disalin"));
+  let terisi = getFileTerisi();
+  let semua=terisi.map(n=>"=== "+n+" ===\n"+FILES[n]).join("\n\n");
+  navigator.clipboard.writeText(semua).then(()=>alert("Semua "+terisi.length+" file terisi disalin"));
 }
 
-// === JALANKAN PINTAR - DIPERBAIKI TOTAL ===
+// === JALANKAN PINTAR ===
 function jalankan(){
   saveEditor(); simpanDB();
-  // Mode 1 File: jalankan sesuai jenis file, bukan lagi cuma pesan copy
   if(proyekMode==="1"){
     if(activeFile.endsWith(".py")) return jalankanPython();
     if(activeFile.endsWith(".lua")) return jalankanLua();
     if(activeFile.endsWith(".js")) return jalankanJS1File();
-    if(outputEl) outputEl.textContent="Mode 1 File ("+activeFile+"): tidak bisa ditampilkan sebagai web. Ganti ke file .py / .js / .lua atau pindah ke Mode 10 File.";
+    if(outputEl) outputEl.textContent="Mode 1 File ("+activeFile+"): tidak bisa ditampilkan sebagai web. Ganti ke file .py / .js / .lua atau pindah ke Mode File Dinamis.";
     return;
   }
-  // Mode 10 File: pintar - cek file aktif
   if(activeFile.endsWith(".py")) return jalankanPython();
   if(activeFile.endsWith(".lua")) return jalankanLua();
-  // Selain itu = Web
   let html=FILES["index.html"]||"<h1>Belum ada index.html</h1>";
   let css=Object.keys(FILES).filter(n=>n.endsWith(".css")).map(n=>FILES[n]).join("\n");
   let js=Object.keys(FILES).filter(n=>n.endsWith(".js")).map(n=>FILES[n]).join("\n");
@@ -241,7 +367,7 @@ function jalankan(){
   gabung+="<script>\n"+js+"\n</script>";
   if(previewEl) previewEl.srcdoc=gabung;
   if(previewWrap) previewWrap.style.display="block";
-  if(outputEl) outputEl.textContent="Jalankan Web berhasil. File: "+Object.keys(FILES).join(", ");
+  if(outputEl) outputEl.textContent="Jalankan Web berhasil. File terisi: "+getFileTerisi().join(", ");
 }
 function jalankanJS1File(){
   try{
@@ -253,7 +379,6 @@ function jalankanJS1File(){
     if(outputEl) outputEl.textContent=(logs.join("\n")+"\n"+(hasil!==undefined?"Hasil: "+hasil:"")).trim()||"Jalan, tapi tidak ada print.";
   }catch(e){ if(outputEl) outputEl.textContent="Error JS: "+e.message; }
 }
-// === PYTHON VIA PYODIDE - BARU ===
 async function jalankanPython(){
   saveEditor(); simpanDB();
   let code=editor.value||"";
@@ -271,7 +396,6 @@ async function jalankanPython(){
     if(outputEl) outputEl.textContent=out.join("")||"(Berjalan, tapi tidak ada print)";
   }catch(e){ if(outputEl) outputEl.textContent="Error Python: "+e.message; }
 }
-// === LUA VIA FENGARI - BARU ===
 function jalankanLua(){
   saveEditor(); simpanDB();
   if(!window.fengari){ if(outputEl) outputEl.textContent="Error: Fengari belum dimuat di index.html."; return; }
@@ -279,8 +403,6 @@ function jalankanLua(){
     let out=[];
     let L=fengari.luaL_newstate();
     fengari.luaL_openlibs(L);
-    // print Lua -> tampung ke out
-    let printAsli=fengari.lua_getglobal(L,"print");
     fengari.lua_pushcfunction(L,(L2)=>{
       let n=fengari.lua_gettop(L2); let arr=[];
       for(let i=1;i<=n;i++) arr.push(fengari.lua_tojsstring(L2,i));
@@ -319,7 +441,8 @@ async function chatAI(){
   if(data.error){ if(outputEl) outputEl.textContent=data.error; return; }
   if(data.files){
     FILES={...FILES,...data.files};
-    let keys=Object.keys(FILES); if(keys.length>10){ keys.slice(10).forEach(k=>delete FILES[k]); }
+    Object.keys(FILES).forEach(k=>{ if(!FILES[k] || !FILES[k].trim()) delete FILES[k]; });
+    if(!Object.keys(FILES).length) FILES={"index.html":"<h1>Halo</h1>"};
     activeFile=Object.keys(FILES)[0]; renderTabs(); simpanDB();
   }
   if(outputEl) outputEl.textContent=data.hasil||"Selesai dibuat.";
@@ -354,7 +477,7 @@ async function jelaskanKode(){
   if(outputEl) outputEl.textContent="Penjelasan sudah muncul di kotak kuning.";
 }
 
-// === DISKUSI - TIDAK DIUBAH SESUAI PERMINTAAN ===
+// === DISKUSI ===
 function toggleDiskusi(){
   let w=document.getElementById("diskusiWrap");
   let panah=document.getElementById("diskusiPanah");
@@ -390,7 +513,7 @@ function tambahBubble(teks,siapa){
 
 // === TEMPLATE ===
 function pakaiTemplate5(jenis){
-  if(!confirm("Ganti semua file dengan template "+jenis+"?")) return;
+  if(!confirm("Ganti semua file di proyek ini dengan template "+jenis+"?")) return;
   if(jenis==="ular"){
     FILES={
       "index.html":"<!DOCTYPE html><html><head><meta charset='utf-8'><link rel='stylesheet' href='style.css'></head><body><h2>Game Ular</h2><canvas id='c' width='300' height='300'></canvas><p id='skor'>Skor: 0</p><button onclick='mulai()'>Mulai</button><script src='script.js'></script></body></html>",
@@ -435,7 +558,7 @@ function gantiProyek(mode){
   let t1=document.getElementById("tabs1"); let ft=document.getElementById("fileTabs");
   if(t1) t1.style.display=mode==="1"?"flex":"none";
   if(ft) ft.style.display=mode==="1"?"none":"flex";
-  let ip=document.getElementById("infoProyek"); if(ip) ip.textContent="Proyek: "+(mode==="1"?"1 File":"10 File");
+  let ip=document.getElementById("infoProyek"); if(ip) ip.textContent="Proyek: "+(mode==="1"?"1 File":"File Dinamis");
 }
 function gantiMode(){
   document.body.classList.toggle("light");
@@ -480,17 +603,17 @@ function tambahRiwayat(teks){
   });
 })();
 
-// === BACKUP ===
+// === BACKUP - SEKARANG BACKUP SEMUA PROYEK ===
 function unduhBackup(){
-  saveEditor();
-  let data = { tanggal: new Date().toISOString(), fileAktif: activeFile, files: FILES };
+  saveEditor(); simpanProyekAktif();
+  let data = { tanggal: new Date().toISOString(), proyekAktif: ID_PROYEK_AKTIF, daftarProyek: DAFTAR_PROYEK };
   let blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
   let a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   let t = new Date();
-  a.download = "backup-koding-" + t.getFullYear() + "-" + (t.getMonth()+1) + "-" + t.getDate() + "-" + t.getHours() + "-" + t.getMinutes() + ".json";
+  a.download = "backup-semua-proyek-" + t.getFullYear() + "-" + (t.getMonth()+1) + "-" + t.getDate() + ".json";
   a.click();
-  if(outputEl) outputEl.textContent = "Backup diunduh. Simpan file JSON itu.";
+  if(outputEl) outputEl.textContent = "Backup " + DAFTAR_PROYEK.length + " proyek diunduh.";
 }
 function pulihkanBackup(file){
   if(!file) return;
@@ -498,11 +621,20 @@ function pulihkanBackup(file){
   reader.onload = function(){
     try{
       let data = JSON.parse(reader.result);
-      if(!data.files) throw new Error("bukan backup");
-      if(!confirm("Ganti semua file dengan backup ini?")) return;
-      FILES = data.files;
-      activeFile = data.fileAktif && FILES[data.fileAktif] ? data.fileAktif : Object.keys(FILES)[0];
-      renderTabs(); simpanDB();
+      // Dukung backup lama (1 proyek) dan backup baru (banyak proyek)
+      if(data.daftarProyek){
+        if(!confirm("Ganti semua proyek dengan backup ini? "+data.daftarProyek.length+" proyek")) return;
+        DAFTAR_PROYEK = data.daftarProyek;
+        ID_PROYEK_AKTIF = data.proyekAktif || DAFTAR_PROYEK[0]?.id || "";
+        let p = DAFTAR_PROYEK.find(x=>x.id===ID_PROYEK_AKTIF) || DAFTAR_PROYEK[0];
+        if(p){ FILES = p.files; activeFile = p.fileAktif; }
+      } else if(data.files){
+        if(!confirm("Ganti proyek ini dengan backup lama?")) return;
+        FILES = data.files;
+        activeFile = data.fileAktif && FILES[data.fileAktif] ? data.fileAktif : Object.keys(FILES)[0];
+      } else throw new Error("bukan backup");
+      simpanDaftarProyek();
+      renderTabs(); renderDaftarProyek(); simpanDB();
       if(outputEl) outputEl.textContent = "Dipulihkan dari backup " + (data.tanggal||"");
     }catch(e){ alert("File backup rusak"); }
   };
@@ -510,7 +642,7 @@ function pulihkanBackup(file){
 }
 async function simpanBackupVersi(){
   try{
-    saveEditor();
+    saveEditor(); simpanProyekAktif();
     let db = await bukaDB();
     let lama = await new Promise((res)=>{
       let tx = db.transaction("files","readonly");
@@ -542,7 +674,7 @@ async function pulihkanVersiTerakhir(){
     renderTabs(); simpanDB();
   }catch(e){ alert("Gagal pulihkan versi"); }
 }
-let isiTerakhirBackup = JSON.stringify(FILES); // DIPERBAIKI: jangan langsung backup pas baru buka
+let isiTerakhirBackup = JSON.stringify(FILES);
 setInterval(()=>{
   let isiSekarang = JSON.stringify(FILES);
   if(isiSekarang !== isiTerakhirBackup){
@@ -550,26 +682,50 @@ setInterval(()=>{
     simpanBackupVersi();
   }
 }, 5 * 60 * 1000);
+setInterval(()=>{ simpanProyekAktif(); }, 5000);
 
-// === LOAD AWAL ===
+// === LOAD AWAL - MULTI PROYEK ===
 (async()=>{
   let id=new URLSearchParams(location.search).get("lihat");
   if(id){
     try{
       let r=await fetch(getBackend()+"/lihat/"+id); let d=await r.json();
-      if(d.files){ FILES=d.files; activeFile=Object.keys(FILES)[0]; renderTabs(); simpanDB(); }
+      if(d.files){
+        // Link bagikan jadi proyek baru, tidak nimpa proyek lama
+        buatProyekBaru("Dari Link " + id);
+        FILES = d.files; activeFile = Object.keys(FILES)[0];
+        renderTabs(); simpanDB();
+      }
       else if(d.code){ editor.value=d.code; FILES[activeFile]=d.code; renderTabs(); simpanDB(); }
-      else { let lama=await muatDB(); if(lama){ FILES=lama; let fa=await muatFileAktifDB(); if(fa && FILES[fa]) activeFile=fa; } renderTabs(); }
+      else {
+        let lama=await muatDB();
+        if(lama){ FILES=lama; let fa=await muatFileAktifDB(); if(fa && FILES[fa]) activeFile=fa; }
+        renderTabs();
+      }
     }catch(e){ renderTabs(); }
   } else {
-    let lama=await muatDB();
-    if(lama && Object.keys(lama).length>0){
-      FILES=lama;
-      let fa=await muatFileAktifDB();
-      if(fa && FILES[fa]) activeFile=fa;
+    // Kalau sudah ada daftar proyek, buka proyek aktif
+    if(DAFTAR_PROYEK.length){
+      let p = DAFTAR_PROYEK.find(x=>x.id===ID_PROYEK_AKTIF) || DAFTAR_PROYEK[0];
+      ID_PROYEK_AKTIF = p.id;
+      FILES = p.files;
+      activeFile = p.fileAktif && p.files[p.fileAktif] ? p.fileAktif : Object.keys(FILES)[0];
+    } else {
+      // Pertama kali: pindahkan proyek lama (IndexedDB) jadi Proyek Pertama
+      let lama = await muatDB();
+      if(lama && Object.keys(lama).length){
+        FILES = lama;
+        let fa = await muatFileAktifDB();
+        if(fa && FILES[fa]) activeFile = fa;
+      }
+      let idBaru = "p_" + Date.now();
+      DAFTAR_PROYEK.push({id:idBaru, nama:"Proyek Pertama", tanggal:new Date().toISOString(), files: JSON.parse(JSON.stringify(FILES)), fileAktif: activeFile});
+      ID_PROYEK_AKTIF = idBaru;
+      simpanDaftarProyek();
     }
     renderTabs();
   }
+  renderDaftarProyek();
   isiTerakhirBackup = JSON.stringify(FILES);
 })();
 updateDiskusiInfo();
