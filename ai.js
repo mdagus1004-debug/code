@@ -90,6 +90,60 @@ async function chatAI(){
   tampilLayar('hasil');
   tambahRiwayat(p);
 }
+
+// ============ BARU: </> PERBAIKI SYNTAX vs ✨ PERBAIKI KODE ============
+
+// 1. </> Perbaiki Syntax - DI HP SAJA, TANPA AI, TANPA INTERNET
+function perbaikiSyntax(){
+  let editor = document.getElementById("codeBos");
+  let outputEl = document.getElementById("output");
+  if(!editor) return;
+  let cek = (typeof cekSyntax === "function") ? cekSyntax() : {aman:true, pesan:""};
+  if(cek.aman){
+    if(outputEl) outputEl.textContent = "✅ Syntax sudah aman. Tidak ada yang perlu diperbaiki.";
+    tampilLayar('hasil');
+    return;
+  }
+  // Pakai fungsi lokal lama
+  if(typeof betulkanOtomatis === "function"){
+    betulkanOtomatis();
+  } else {
+    if(outputEl) outputEl.textContent = "Tidak bisa perbaiki syntax di HP. Coba ✨ Perbaiki Kode.";
+    tampilLayar('hasil');
+  }
+}
+
+// 2. ✨ Perbaiki Kode - SELALU PAKAI AI
+async function perbaikiKodeDenganAI(){
+  let outputEl = document.getElementById("output");
+  let editor = document.getElementById("codeBos");
+  if(!editor || !editor.value.trim()){ alert("Kode masih kosong"); return; }
+  if(!tambahJatah()) return;
+  saveEditor(); simpanDB();
+  let cek = (typeof cekSyntax === "function") ? cekSyntax() : {aman:true, pesan:""};
+  if(outputEl) outputEl.textContent = "✨ AI sedang perbaiki " + App.activeFile + "... tunggu...";
+  tampilLayar('hasil');
+  let data = await panggilBackend("/betulkan",{
+    files: App.files,
+    fileAktif: App.activeFile,
+    model: modelPilih,
+    proyek: App.proyekMode || "5",
+    gambar: gambarTerpilih,
+    instruksi: perintahTukang("Perbaiki file " + App.activeFile + " sampai jalan. Error: " + (cek.pesan || errorTerakhir || "logika / tidak nyambung antar file") + ". " + PROMPT_BUAT_KODE)
+  });
+  if(data.error){ tampilkanError(data.error); return; }
+  if(data.files && data.files[App.activeFile]){
+    App.files = data.files;
+    editor.value = App.files[App.activeFile];
+    renderTabs(); simpanDB();
+  }
+  tampilkanHasilAI("Selesai! " + App.activeFile + " diperbaiki AI.", data.hasil || "");
+  tampilLayar('hasil');
+}
+// Nama lain biar index.html lama tidak error
+async function mintaPerbaikiKodeAI(){ return perbaikiKodeDenganAI(); }
+async function perbaikiKodeAI(){ return perbaikiKodeDenganAI(); }
+
 function betulkan(){ betulkanPerFile(); }
 async function betulkanPerFile(){
   let outputEl = document.getElementById("output");
