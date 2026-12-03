@@ -23,8 +23,6 @@ function pilihModel(btn,mode){
   if(elKet && ket[mode]) elKet.textContent = ket[mode];
   updateDiskusiInfo();
 }
-
-// --- BARU: perintah tukang, biar hasil pendek ---
 function perintahTukang(teks){
   return "Kamu adalah tukang betulkan kode saya. " +
   "ATURAN TUKANG: 1) Jangan cerita panjang. 2) Jangan jelaskan teori. 3) Jangan ulang file yang tidak berubah. " +
@@ -32,14 +30,8 @@ function perintahTukang(teks){
   "5) Kalau harus menjelaskan, maksimal 1 kalimat saja. " +
   "Permintaan saya: " + teks;
 }
-
-// ============ BARU: 2 PROMPT, 2 FUNGSI DISKUSI ============
-// PROMPT 1: JELASKAN - boleh panjang lebar
 const PROMPT_JELASKAN = "Kamu adalah guru koding. Jelaskan dengan panjang lebar, bahasa Indonesia sederhana. Jelaskan: apa yang salah, kenapa salah, di baris berapa, cara betulkannya. Boleh cerita panjang. JANGAN kasih kode lengkap, contoh kecil saja.";
-
-// PROMPT 2: BUAT KODE - kode saja, tanpa cerita
 const PROMPT_BUAT_KODE = "Kamu adalah mesin pembuat kode. ATURAN WAJIB: 1) Jawab HANYA dengan kode lengkap, 1 blok kode saja. 2) DILARANG menjelaskan, DILARANG cerita, DILARANG bilang 'berikut', 'sudah diperbaiki'. 3) DILARANG potong kode. Kirim sampai habis walau ratusan baris. 4) Jangan ada kata-kata di luar kode.";
-
 function ambilKodeDariTeks(teks){
   if(!teks) return "";
   let m = teks.match(/```(?:\w+)?\n([\s\S]*?)```/);
@@ -92,27 +84,13 @@ async function chatAI(){
 }
 
 // ============ BARU: </> PERBAIKI SYNTAX vs ✨ PERBAIKI KODE ============
-
-// 1. </> Perbaiki Syntax - DI HP SAJA, TANPA AI, TANPA INTERNET
+// 1. </> Perbaiki Syntax - DI HP SAJA, TANPA AI
 function perbaikiSyntax(){
-  let editor = document.getElementById("codeBos");
+  if(typeof betulkanOtomatis === "function"){ betulkanOtomatis(); return; }
   let outputEl = document.getElementById("output");
-  if(!editor) return;
-  let cek = (typeof cekSyntax === "function") ? cekSyntax() : {aman:true, pesan:""};
-  if(cek.aman){
-    if(outputEl) outputEl.textContent = "✅ Syntax sudah aman. Tidak ada yang perlu diperbaiki.";
-    tampilLayar('hasil');
-    return;
-  }
-  // Pakai fungsi lokal lama
-  if(typeof betulkanOtomatis === "function"){
-    betulkanOtomatis();
-  } else {
-    if(outputEl) outputEl.textContent = "Tidak bisa perbaiki syntax di HP. Coba ✨ Perbaiki Kode.";
-    tampilLayar('hasil');
-  }
+  if(outputEl) outputEl.textContent = "Tidak bisa perbaiki syntax di HP. Coba ✨ Perbaiki Kode.";
+  tampilLayar('hasil');
 }
-
 // 2. ✨ Perbaiki Kode - SELALU PAKAI AI
 async function perbaikiKodeDenganAI(){
   let outputEl = document.getElementById("output");
@@ -124,6 +102,7 @@ async function perbaikiKodeDenganAI(){
   if(outputEl) outputEl.textContent = "✨ AI sedang perbaiki " + App.activeFile + "... tunggu...";
   tampilLayar('hasil');
   let data = await panggilBackend("/betulkan",{
+    mode: "perbaikiKode",
     files: App.files,
     fileAktif: App.activeFile,
     model: modelPilih,
@@ -140,7 +119,6 @@ async function perbaikiKodeDenganAI(){
   tampilkanHasilAI("Selesai! " + App.activeFile + " diperbaiki AI.", data.hasil || "");
   tampilLayar('hasil');
 }
-// Nama lain biar index.html lama tidak error
 async function mintaPerbaikiKodeAI(){ return perbaikiKodeDenganAI(); }
 async function perbaikiKodeAI(){ return perbaikiKodeDenganAI(); }
 
@@ -248,9 +226,6 @@ async function jalankanDiHP(){
 function toggleDiskusi(){ tampilLayar('diskusi'); }
 function baruDiskusi(){ diskusiHistory=[]; let diskusiBox = document.getElementById("diskusiBox"); if(diskusiBox) diskusiBox.innerHTML=""; updateDiskusiInfo(); }
 function updateDiskusiInfo(){ let diskusiInfo = document.getElementById("diskusiInfo"); if(diskusiInfo) diskusiInfo.textContent=`Mode: ${modelPilih} | Diskusi: ${diskusiHistory.length/2|0}/5 | Mode bebas`; }
-
-// ============ DISKUSI: 2 FUNGSI ============
-// FUNGSI BANTU: yang kirim ke backend, dipakai berdua
 async function kirimDiskusiDenganMode(mode){
   let inp = document.getElementById("diskusiInput");
   let teks = inp?.value.trim(); if(!teks) return;
@@ -258,7 +233,6 @@ async function kirimDiskusiDenganMode(mode){
   tambahBubble(teks,"me"); inp.value="";
   diskusiHistory.push({role:"user", text:teks});
   tambahBubble("Mengetik...","ai");
-  // Pilih prompt sesuai tombol yang ditekan
   let instruksi = (mode === "jelaskan") ? PROMPT_JELASKAN : PROMPT_BUAT_KODE;
   let data = await panggilBackend("/buat",{modeDiskusi:true, mode:mode, instruksi:instruksi, permintaan:teks, history:diskusiHistory, files:App.files, model:modelPilih, gambar:gambarTerpilih});
   let box = document.querySelector(".bubble.ai:last-child"); if(box) box.remove();
@@ -268,13 +242,9 @@ async function kirimDiskusiDenganMode(mode){
   if(diskusiHistory.length>10) diskusiHistory=diskusiHistory.slice(-10);
   updateDiskusiInfo();
 }
-// FUNGSI 1: JELASKAN - untuk tombol Jelaskan, boleh panjang
 async function kirimDiskusiJelaskan(){ return kirimDiskusiDenganMode("jelaskan"); }
-// FUNGSI 2: BUAT KODE - untuk tombol Buat Kode, kode saja
 async function kirimDiskusiBuatKode(){ return kirimDiskusiDenganMode("buat"); }
-// FUNGSI LAMA: biar tombol lama tidak error, arahkan ke Buat Kode
 async function kirimDiskusi(){ return kirimDiskusiBuatKode(); }
-
 function tambahBubble(teks,siapa){ let diskusiBox = document.getElementById("diskusiBox"); if(!diskusiBox) return; let d=document.createElement("div"); d.className="bubble "+siapa; d.textContent=teks; diskusiBox.appendChild(d); diskusiBox.scrollTop=diskusiBox.scrollHeight; }
 function tambahRiwayat(teks){ let list=document.getElementById("riwayatList"); if(!list) return; if(list.textContent.includes("Belum ada")) list.innerHTML=""; let d=document.createElement("div"); d.textContent=teks.slice(0,60); let chatInput = document.getElementById("chatInput"); d.addEventListener("click", ()=>{ if(chatInput) chatInput.value=teks; }); list.prepend(d); }
 async function bagikan(){ saveEditor(); simpanDB(); let editor = document.getElementById("codeBos"); let data=await panggilBackend("/simpan",{code:editor.value, files:App.files, proyek:App.proyekMode||"5"}); if(data.id){ let link=location.origin+location.pathname+"?lihat="+data.id; let box=document.getElementById("linkBox"); if(box) box.style.display="block"; let inp=document.getElementById("linkHasil"); if(inp) inp.value=link; tampilLayar('hasil'); } else alert("Gagal bagikan"); }
