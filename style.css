@@ -1,0 +1,61 @@
+*{box-sizing:border-box}
+:root{--bg:#111827;--card:#1F2937;--text:#F3F4F6;--input:#1F2937;--border:#374151;--codebg:#0F172A;--codecolor:#E5E7EB;--biru:#3B5BDB;--abu:#374151;--abu2:#6B7280}
+body.light{--bg:#F3F4F6;--card:#fff;--text:#111827;--input:#fff;--border:#D1D5DB;--codebg:#1F2937;--codecolor:#E5E7EB;--abu:#E5E7EB}
+body{background:var(--bg);color:var(--text);font-family:sans-serif;margin:0;padding:10px}
+h2{text-align:center;font-size:18px;margin:5px 0;font-weight:600}
+.badge{background:var(--biru);padding:2px 8px;border-radius:10px;font-size:11px;color:#fff}
+.toolbar{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.toolbar button{padding:8px 10px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:12px}
+.top{display:flex;gap:6px;margin-bottom:6px}
+.top input{flex:1;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px}
+.btn-install{background:var(--biru);border:none;color:#fff;padding:9px 12px;border-radius:8px;font-weight:600;cursor:pointer}
+.chatbox{display:flex;gap:6px;margin-bottom:8px}
+.chatbox input{flex:1;padding:12px;border-radius:10px;border:1px solid var(--biru);background:var(--input);color:var(--text);font-size:14px}
+.chatbox button{background:var(--biru);border:none;color:#fff;padding:12px 14px;border-radius:10px;font-weight:600;cursor:pointer}
+.pilihan-model{display:flex;gap:6px;margin:0 0 8px 0}
+.pilihan-model button{flex:1;padding:12px 4px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--abu2);font-size:13px;font-weight:600;cursor:pointer}
+.pilihan-model button.aktif{background:var(--biru);color:#fff;border-color:var(--biru)}
+#jatahBox{font-size:12px;color:#9CA3AF;margin:0 0 8px 2px}
+.proyek-bar{display:flex;gap:6px;margin-bottom:8px}
+.proyek-bar button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:12px;font-weight:600}
+.proyek-bar button.aktif{background:var(--biru);color:#fff;border-color:var(--biru)}
+.diskusi-head{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--border);padding:10px 12px;border-radius:10px;margin:8px 0;cursor:pointer}
+.diskusi-info{font-size:11px;color:#9CA3AF;margin:0 2px 6px 2px;display:flex;justify-content:space-between;align-items:center}
+.diskusi-info button{background:var(--abu);color:var(--text);border:1px solid var(--border);padding:6px 12px;border-radius:20px;cursor:pointer;font-size:12px}
+.diskusi-box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px;max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.bubble{max-width:85%;padding:8px 10px;border-radius:12px;font-size:13px;line-height:1.4;white-space:pre-wrap}
+.bubble.me{align-self:flex-end;background:var(--biru);color:#fff}
+.bubble.ai{align-self:flex-start;background:var(--abu);color:var(--text)}
+body.light .bubble.ai{background:#E5E7EB;color:#111827}
+.diskusi-input{display:flex;gap:6px;margin-top:6px}
+.diskusi-input input{flex:1;padding:11px;border-radius:10px;border:1px solid var(--border);background:var(--input);color:var(--text);font-size:13px}
+.diskusi-input button{background:var(--biru);color:#fff;border:none;padding:11px 14px;border-radius:10px;font-weight:600;cursor:pointer}
+.label-kecil{font-size:12px;color:#9CA3AF;margin-bottom:4px}
+.template{display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap}
+.template button{flex:1;padding:8px 4px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:12px;min-width:90px}
+.tabs{display:flex;gap:5px;margin-bottom:6px;flex-wrap:wrap}
+.tabs button{flex:1;padding:8px 4px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--abu2);cursor:pointer;font-size:12px;min-width:70px}
+.tabs button.aktif{background:var(--biru);color:#fff;border-color:var(--biru)}
+.info{display:flex;justify-content:space-between;font-size:11px;color:#9CA3AF;margin:4px 2px}
+textarea{width:100%;height:230px;background:var(--codebg);color:var(--codecolor);font-size:14px;padding:12px;border-radius:10px;border:1px solid var(--border);font-family:monospace}
+#symbols{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+#symbols button{background:var(--card);color:var(--text);border:1px solid var(--border);padding:7px 10px;border-radius:20px;font-size:12px;cursor:pointer}
+#indoBox{display:none;background:#FEF3C7;color:#92400E;padding:10px;border-radius:10px;margin-top:8px;font-size:13px}
+.btn-row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.btn-row button{flex:1;padding:13px;border:none;border-radius:10px;font-weight:600;color:#fff;cursor:pointer;min-width:90px}
+.btn-run{background:var(--biru)}
+.btn-fix,.btn-down,.btn-copy,.btn-share,.btn-clear,.btn-jelaskan{background:var(--abu);color:var(--text)}
+body.light .btn-fix,body.light .btn-down,body.light .btn-copy,body.light .btn-share,body.light .btn-clear,body.light .btn-jelaskan{background:#E5E7EB;color:#111827}
+.btn-stop{background:#374151;flex:1;padding:13px;border:none;border-radius:10px;font-weight:600;color:#fff;cursor:pointer}
+.riwayat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:10px;font-size:12px;max-height:120px;overflow:auto}
+.riwayat b{color:var(--biru)}
+.riwayat div{padding:4px 0;border-bottom:1px solid var(--border);cursor:pointer}
+#output{background:var(--card);border:1px solid var(--border);padding:12px;border-radius:10px;margin-top:10px;white-space:pre-wrap;min-height:90px;font-size:13px}
+#previewWrap{display:none;margin-top:10px;background:#fff;border-radius:10px;overflow:hidden}
+#previewWrap h4{background:#1F2937;margin:0;padding:8px 12px;font-size:13px;color:#fff}
+#preview{width:100%;height:320px;border:none;background:#fff}
+#linkBox{display:none;background:var(--card);border:1px solid var(--biru);padding:12px;border-radius:10px;margin-top:10px;font-size:13px}
+#linkBox input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:#fff;color:#000;margin:8px 0}
+#linkBox button{background:var(--biru);color:#fff;border:none;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer;width:100%}
+.link-sub{color:#9CA3AF;font-size:12px}
+small{color:#9CA3AF;display:block;text-align:center;margin-top:8px;font-size:11px}
