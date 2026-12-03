@@ -4,6 +4,7 @@ let abortCtrl = null;
 let gambarTerpilih = null;
 let namaGambarTerpilih = "";
 let errorTerakhir = "";
+let hasilAIterakhir = "";
 const MAX_JATAH = 999999;
 function getBackend(){ return (document.getElementById("renderUrl")?.value || "https://code-5kb0.onrender.com").trim().replace(/\/$/,""); }
 function getJatah(){ return {tgl: new Date().toDateString(), hitung: 0}; }
@@ -22,6 +23,49 @@ function pilihModel(btn,mode){
   if(elKet && ket[mode]) elKet.textContent = ket[mode];
   updateDiskusiInfo();
 }
+
+// --- BARU: perintah tukang, biar hasil pendek ---
+function perintahTukang(teks){
+  return "Kamu adalah tukang betulkan kode saya. " +
+  "ATURAN TUKANG: 1) Jangan cerita panjang. 2) Jangan jelaskan teori. 3) Jangan ulang file yang tidak berubah. " +
+  "4) Langsung kasih file yang sudah betul, lengkap dari atas sampai bawah. " +
+  "5) Kalau harus menjelaskan, maksimal 1 kalimat saja. " +
+  "Permintaan saya: " + teks;
+}
+function ambilKodeDariTeks(teks){
+  if(!teks) return "";
+  let m = teks.match(/```(?:\w+)?\n([\s\S]*?)```/);
+  if(m) return m[1].trim();
+  return teks.trim();
+}
+function tampilkanHasilAI(judul, teksPanjang){
+  let outputEl = document.getElementById("output");
+  if(!outputEl) return;
+  hasilAIterakhir = ambilKodeDariTeks(teksPanjang || "");
+  // tampilkan pendek saja, bukan ceramah panjang
+  outputEl.textContent = "✅ " + judul + "\n\nFile sudah siap.\nTinggal tekan tombol di bawah.";
+  // buat tombol pakai & salin
+  let lama = document.getElementById("tombolHasilAI");
+  if(lama) lama.remove();
+  let wrap = document.createElement("div");
+  wrap.id = "tombolHasilAI";
+  wrap.style.display = "flex";
+  wrap.style.gap = "8px";
+  wrap.style.marginTop = "10px";
+  wrap.innerHTML = '<button onclick="pakaiHasilAI()">✅ Pakai File Ini</button><button onclick="salinHasilAI()">📋 Salin File</button>';
+  outputEl.after(wrap);
+}
+function pakaiHasilAI(){
+  let editor = document.getElementById("codeBos");
+  if(!hasilAIterakhir){ alert("Belum ada hasil AI."); return; }
+  if(editor) editor.value = hasilAIterakhir;
+  saveEditor(); simpanDB(); renderTabs();
+  alert("Sudah diganti! Tinggal tekan JALANKAN.");
+}
+function salinHasilAI(){
+  if(!hasilAIterakhir){ alert("Belum ada hasil AI."); return; }
+  navigator.clipboard.writeText(hasilAIterakhir).then(()=>alert("File disalin, tinggal paste."));
+}
 async function chatAI(){
   let chatInput = document.getElementById("chatInput");
   let outputEl = document.getElementById("output");
@@ -29,10 +73,16 @@ async function chatAI(){
   if(!tambahJatah()) return; saveEditor(); simpanDB();
   if(outputEl) outputEl.textContent="Koding Kamu sedang membuat... tunggu...";
   tampilLayar('hasil');
+  // pas bikin baru, tetap bebas kreatif, tidak dikunci jadi tukang
   let data=await panggilBackend("/buat",{permintaan:p, files:App.files, file:App.activeFile, model:modelPilih, proyek:App.proyekMode||"5", history:diskusiHistory, gambar:gambarTerpilih});
   if(data.error){ tampilkanError(data.error); return; }
   if(data.files){ App.files={...App.files,...data.files}; Object.keys(App.files).forEach(k=>{ if(!App.files[k] || !App.files[k].trim()) delete App.files[k]; }); if(!Object.keys(App.files).length) App.files={"index.html":"<h1>Halo</h1>"}; App.activeFile=Object.keys(App.files)[0]; renderTabs(); simpanDB(); }
-  if(outputEl) outputEl.textContent=(data.hasil||"Selesai dibuat.") + (data.model ? " | Model: " + data.model : "");
+  // hasil bikin baru ditampilkan pendek saja
+  if(data.files){
+    tampilkanHasilAI("Selesai dibuat! " + Object.keys(data.files).join(", "), data.hasil||"");
+  } else {
+    if(outputEl) outputEl.textContent=(data.hasil||"Selesai dibuat.") + (data.model ? " | Model: " + data.model : "");
+  }
   tampilLayar('hasil');
   tambahRiwayat(p);
 }
@@ -47,19 +97,20 @@ async function betulkanPerFile(){
     if(editor.value !== sebelum) return;
   }
   if(!tambahJatah()) return; saveEditor(); simpanDB(); if(outputEl) outputEl.textContent="Memperbaiki "+App.activeFile+"... (error susah, pakai AI)"; tampilLayar('hasil');
-  let data=await panggilBackend("/betulkan",{files:App.files, fileAktif:App.activeFile, model:modelPilih, proyek:App.proyekMode||"5", gambar:gambarTerpilih});
+  let data=await panggilBackend("/betulkan",{files:App.files, fileAktif:App.activeFile, model:modelPilih, proyek:App.proyekMode||"5", gambar:gambarTerpilih, instruksi: perintahTukang("Betulkan file " + App.activeFile + " saja. Error: " + (cek.pesan||"tidak nyambung antar file"))});
   if(data.error){ tampilkanError(data.error); return; }
   if(data.files && data.files[App.activeFile]){ App.files=data.files; editor.value=App.files[App.activeFile]; renderTabs(); simpanDB(); }
-  if(outputEl) outputEl.textContent=data.hasil||("Selesai! "+App.activeFile+" dibetulkan");
+  // jangan tampilkan ceramah panjang dari backend
+  tampilkanHasilAI("Selesai! " + App.activeFile + " dibetulkan.", data.hasil||"");
   tampilLayar('hasil');
 }
 async function betulkanSemua(){
   let outputEl = document.getElementById("output");
   if(!tambahJatah()) return; saveEditor(); simpanDB(); if(!confirm("Betulkan semua file? Ini lebih lama.")) return; if(outputEl) outputEl.textContent="Memperbaiki semua file..."; tampilLayar('hasil');
-  let data=await panggilBackend("/betulkan",{files:App.files, model:modelPilih, proyek:App.proyekMode||"5", gambar:gambarTerpilih});
+  let data=await panggilBackend("/betulkan",{files:App.files, model:modelPilih, proyek:App.proyekMode||"5", gambar:gambarTerpilih, instruksi: perintahTukang("Betulkan semua file yang error saja.")});
   if(data.error){ tampilkanError(data.error); return; }
   if(data.files){ App.files=data.files; let editor = document.getElementById("codeBos"); editor.value=App.files[App.activeFile]; renderTabs(); simpanDB(); }
-  if(outputEl) outputEl.textContent=data.hasil||"Selesai! Semua dibetulkan";
+  tampilkanHasilAI("Selesai! Semua dibetulkan.", data.hasil||"");
   tampilLayar('hasil');
 }
 async function jelaskanKode(){
@@ -91,9 +142,9 @@ async function terjemahkanKe(ke){
   let data = await panggilBackend("/terjemahkan", { code: code, dari: dari, ke: ke, model: modelPilih });
   if(data.error){ tampilkanError(data.error); return; }
   if(data.hasil){
-    if(editor) editor.value = data.hasil;
+    if(editor) editor.value = ambilKodeDariTeks(data.hasil);
     saveEditor(); simpanDB(); renderTabs();
-    if(outputEl) outputEl.textContent = "Selesai! " + dari + " -> " + ke + ".\n" + (data.penjelasan || "");
+    if(outputEl) outputEl.textContent = "Selesai! " + dari + " -> " + ke + ".";
     tampilLayar('hasil');
   }
 }
