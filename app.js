@@ -1,4 +1,4 @@
-// === APP.JS FINAL - FILE DINAMIS + MULTI PROYEK + INDEXEDDB + BACKUP ===
+// === APP.JS FINAL - FILE DINAMIS + MULTI PROYEK + INDEXEDDB + BACKUP - DIPERBAIKI ===
 let FILES = {
   "index.html": "<h1>Halo</h1>\n<p>Pilih template di atas, lalu Jalankan</p>",
   "style.css": "body{font-family:sans-serif;padding:20px;}",
@@ -30,7 +30,7 @@ const diskusiInfo = document.getElementById("diskusiInfo");
 
 if(localStorage.getItem("modeTerang")==="1") document.body.classList.add("light");
 
-// ================= MULTI PROYEK - BARU =================
+// ================= MULTI PROYEK =================
 let DAFTAR_PROYEK = [];
 try { DAFTAR_PROYEK = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ DAFTAR_PROYEK = []; }
 let ID_PROYEK_AKTIF = localStorage.getItem("id_proyek_aktif") || "";
@@ -346,7 +346,7 @@ function salinSemuaFile(){
   navigator.clipboard.writeText(semua).then(()=>alert("Semua "+terisi.length+" file terisi disalin"));
 }
 
-// === JALANKAN PINTAR ===
+// === JALANKAN PINTAR - DIPERBAIKI ===
 function jalankan(){
   saveEditor(); simpanDB();
   if(proyekMode==="1"){
@@ -361,14 +361,24 @@ function jalankan(){
   let html=FILES["index.html"]||"<h1>Belum ada index.html</h1>";
   let css=Object.keys(FILES).filter(n=>n.endsWith(".css")).map(n=>FILES[n]).join("\n");
   let js=Object.keys(FILES).filter(n=>n.endsWith(".js")).map(n=>FILES[n]).join("\n");
-  let gabung=html;
+  // 1. Buang script src lama biar tidak dobel
+  let gabung = html.replace(/<script[^>]*src=["'][^"']+["'][^>]*><\/script>/gi, "");
+  // 2. CSS masuk ke <head>
   if(gabung.includes("</head>")) gabung=gabung.replace("</head>","<style>"+css+"</style></head>");
   else gabung="<style>"+css+"</style>"+gabung;
-  gabung+="<script>\n"+js+"\n</script>";
+  // 3. JS masuk SEBELUM </body>, bukan sesudah </html> - INI KUNCINYA
+  let jsAman = "<script>\nwindow.onerror=function(m){parent.postMessage({type:'err',msg:String(m)},'*')};\n" + js + "\n</script>";
+  if(gabung.includes("</body>")) gabung=gabung.replace("</body>", jsAman + "</body>");
+  else gabung += jsAman;
   if(previewEl) previewEl.srcdoc=gabung;
   if(previewWrap) previewWrap.style.display="block";
   if(outputEl) outputEl.textContent="Jalankan Web berhasil. File terisi: "+getFileTerisi().join(", ");
 }
+window.addEventListener("message", (e)=>{
+  if(e.data && e.data.type === 'err' && outputEl){
+    outputEl.textContent = "Error di Preview: " + e.data.msg + "\nCek file script.js kamu.";
+  }
+});
 function jalankanJS1File(){
   try{
     let logs=[];
@@ -511,32 +521,32 @@ function tambahBubble(teks,siapa){
   diskusiBox.appendChild(d); diskusiBox.scrollTop=diskusiBox.scrollHeight;
 }
 
-// === TEMPLATE ===
+// === TEMPLATE - DIPERBAIKI, TANPA ONCLICK, TANPA SCRIPT SRC ===
 function pakaiTemplate5(jenis){
   if(!confirm("Ganti semua file di proyek ini dengan template "+jenis+"?")) return;
   if(jenis==="ular"){
     FILES={
-      "index.html":"<!DOCTYPE html><html><head><meta charset='utf-8'><link rel='stylesheet' href='style.css'></head><body><h2>Game Ular</h2><canvas id='c' width='300' height='300'></canvas><p id='skor'>Skor: 0</p><button onclick='mulai()'>Mulai</button><script src='script.js'></script></body></html>",
+      "index.html":"<!DOCTYPE html><html><head><meta charset='utf-8'><link rel='stylesheet' href='style.css'></head><body><h2>Game Ular</h2><canvas id='c' width='300' height='300'></canvas><p id='skor'>Skor: 0</p><button id='btnMulai'>Mulai</button></body></html>",
       "style.css":"body{font-family:sans-serif;text-align:center}canvas{border:2px solid #333;background:#fff}",
-      "script.js":"let c=document.getElementById('c');let x=c.getContext('2d');let ular=[{x:5,y:5}];let arah={x:1,y:0};let makan={x:8,y:8};let skor=0;function mulai(){setInterval(gambar,150)}function gambar(){let kepala={x:ular[0].x+arah.x,y:ular[0].y+arah.y};ular.unshift(kepala);if(kepala.x===makan.x&&kepala.y===makan.y){skor++;document.getElementById('skor').textContent='Skor: '+skor;makan={x:Math.floor(Math.random()*15),y:Math.floor(Math.random()*15)}}else ular.pop();x.clearRect(0,0,300,300);x.fillStyle='red';x.fillRect(makan.x*20,makan.y*20,20,20);x.fillStyle='green';ular.forEach(p=>x.fillRect(p.x*20,p.y*20,20,20))}document.addEventListener('keydown',e=>{if(e.key==='ArrowUp')arah={x:0,y:-1};if(e.key==='ArrowDown')arah={x:0,y:1};if(e.key==='ArrowLeft')arah={x:-1,y:0};if(e.key==='ArrowRight')arah={x:1,y:0}})",
+      "script.js":"let c=document.getElementById('c');let x=c.getContext('2d');let ular=[{x:5,y:5}];let arah={x:1,y:0};let makan={x:8,y:8};let skor=0;let jalan=false;document.getElementById('btnMulai').onclick=function(){if(jalan)return;jalan=true;setInterval(gambar,150)};function gambar(){let kepala={x:ular[0].x+arah.x,y:ular[0].y+arah.y};ular.unshift(kepala);if(kepala.x===makan.x&&kepala.y===makan.y){skor++;document.getElementById('skor').textContent='Skor: '+skor;makan={x:Math.floor(Math.random()*15),y:Math.floor(Math.random()*15)}}else ular.pop();x.clearRect(0,0,300,300);x.fillStyle='red';x.fillRect(makan.x*20,makan.y*20,20,20);x.fillStyle='green';ular.forEach(p=>x.fillRect(p.x*20,p.y*20,20,20))}document.addEventListener('keydown',e=>{if(e.key==='ArrowUp')arah={x:0,y:-1};if(e.key==='ArrowDown')arah={x:0,y:1};if(e.key==='ArrowLeft')arah={x:-1,y:0};if(e.key==='ArrowRight')arah={x:1,y:0}})",
       "data.json":'{"nama":"Game Ular"}',
       "README.md":"# Game Ular\nTekan Mulai, pakai panah keyboard."
     };
   }
   if(jenis==="tugas"){
     FILES={
-      "index.html":"<!DOCTYPE html><html><head><link rel='stylesheet' href='style.css'></head><body><h2>Daftar Tugas</h2><input id='t' placeholder='Tugas baru'><button onclick='tambah()'>Tambah</button><ul id='list'></ul><script src='script.js'></script></body></html>",
+      "index.html":"<!DOCTYPE html><html><head><link rel='stylesheet' href='style.css'></head><body><h2>Daftar Tugas</h2><input id='t' placeholder='Tugas baru'><button id='btnTambah'>Tambah</button><ul id='list'></ul></body></html>",
       "style.css":"body{font-family:sans-serif;padding:20px}li{margin:6px 0}",
-      "script.js":"function tambah(){let v=document.getElementById('t').value;if(!v)return;let li=document.createElement('li');li.textContent=v;li.onclick=()=>li.remove();document.getElementById('list').appendChild(li);document.getElementById('t').value=''}",
+      "script.js":"document.getElementById('btnTambah').onclick=function(){let v=document.getElementById('t').value;if(!v)return;let li=document.createElement('li');li.textContent=v;li.onclick=function(){li.remove()};document.getElementById('list').appendChild(li);document.getElementById('t').value=''}",
       "data.json":'{"tugas":[]}',
       "README.md":"# Daftar Tugas\nKlik tugas untuk hapus."
     };
   }
   if(jenis==="kalkulator"){
     FILES={
-      "index.html":"<!DOCTYPE html><html><head><link rel='stylesheet' href='style.css'></head><body><h2>Kalkulator</h2><input id='a' type='number'><input id='b' type='number'><br><button onclick='hitung(\"+\")'>+</button><button onclick='hitung(\"-\")'>-</button><button onclick='hitung(\"*\")'>x</button><button onclick='hitung(\"/\")'>:</button><p id='hasil'></p><script src='script.js'></script></body></html>",
+      "index.html":"<!DOCTYPE html><html><head><link rel='stylesheet' href='style.css'></head><body><h2>Kalkulator</h2><input id='a' type='number' placeholder='Angka 1'><input id='b' type='number' placeholder='Angka 2'><br><button id='btnTambah'>+</button><button id='btnKurang'>-</button><button id='btnKali'>x</button><button id='btnBagi'>:</button><p id='hasil'>Hasil: -</p></body></html>",
       "style.css":"body{font-family:sans-serif;text-align:center;padding:20px}input{padding:10px;margin:4px}button{padding:10px 16px;margin:4px}",
-      "script.js":"function hitung(op){let a=Number(document.getElementById('a').value);let b=Number(document.getElementById('b').value);let h=op==='+'?a+b:op==='-'?a-b:op==='*'?a*b:a/b;document.getElementById('hasil').textContent='Hasil: '+h}",
+      "script.js":"function hitung(op){let a=Number(document.getElementById('a').value);let b=Number(document.getElementById('b').value);let h=0;if(op==='+')h=a+b;if(op==='-')h=a-b;if(op==='*')h=a*b;if(op==='/')h=a/b;document.getElementById('hasil').textContent='Hasil: '+h}document.getElementById('btnTambah').onclick=function(){hitung('+')};document.getElementById('btnKurang').onclick=function(){hitung('-')};document.getElementById('btnKali').onclick=function(){hitung('*')};document.getElementById('btnBagi').onclick=function(){hitung('/')};",
       "data.json":'{}',
       "README.md":"# Kalkulator"
     };
@@ -603,7 +613,7 @@ function tambahRiwayat(teks){
   });
 })();
 
-// === BACKUP - SEKARANG BACKUP SEMUA PROYEK ===
+// === BACKUP - BACKUP SEMUA PROYEK ===
 function unduhBackup(){
   saveEditor(); simpanProyekAktif();
   let data = { tanggal: new Date().toISOString(), proyekAktif: ID_PROYEK_AKTIF, daftarProyek: DAFTAR_PROYEK };
@@ -621,7 +631,6 @@ function pulihkanBackup(file){
   reader.onload = function(){
     try{
       let data = JSON.parse(reader.result);
-      // Dukung backup lama (1 proyek) dan backup baru (banyak proyek)
       if(data.daftarProyek){
         if(!confirm("Ganti semua proyek dengan backup ini? "+data.daftarProyek.length+" proyek")) return;
         DAFTAR_PROYEK = data.daftarProyek;
@@ -691,7 +700,6 @@ setInterval(()=>{ simpanProyekAktif(); }, 5000);
     try{
       let r=await fetch(getBackend()+"/lihat/"+id); let d=await r.json();
       if(d.files){
-        // Link bagikan jadi proyek baru, tidak nimpa proyek lama
         buatProyekBaru("Dari Link " + id);
         FILES = d.files; activeFile = Object.keys(FILES)[0];
         renderTabs(); simpanDB();
@@ -704,14 +712,12 @@ setInterval(()=>{ simpanProyekAktif(); }, 5000);
       }
     }catch(e){ renderTabs(); }
   } else {
-    // Kalau sudah ada daftar proyek, buka proyek aktif
     if(DAFTAR_PROYEK.length){
       let p = DAFTAR_PROYEK.find(x=>x.id===ID_PROYEK_AKTIF) || DAFTAR_PROYEK[0];
       ID_PROYEK_AKTIF = p.id;
       FILES = p.files;
       activeFile = p.fileAktif && p.files[p.fileAktif] ? p.fileAktif : Object.keys(FILES)[0];
     } else {
-      // Pertama kali: pindahkan proyek lama (IndexedDB) jadi Proyek Pertama
       let lama = await muatDB();
       if(lama && Object.keys(lama).length){
         FILES = lama;
