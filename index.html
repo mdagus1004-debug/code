@@ -21,9 +21,6 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
 .modes{display:flex;gap:6px;padding:8px 12px}
 .modes button{flex:1;border:1px solid #ddd;background:#fff;padding:8px;border-radius:999px;font-size:12px}
 .modes button.active,.modes button.aktif{background:#111;color:#fff}
-#pilihanModel{display:flex;gap:6px;padding:0 12px 8px;flex-wrap:wrap}
-#pilihanModel button{flex:1;border:1px solid #ddd;background:#fff;padding:8px;border-radius:999px;font-size:12px;white-space:nowrap}
-#pilihanModel button.aktif{background:#111;color:#fff}
 .proyek-wrap{padding:0 12px 8px}
 .proyek-head{font-size:13px;font-weight:600;margin-bottom:6px}
 #daftarProyek{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
@@ -33,6 +30,8 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
 .tab{white-space:nowrap;border:1px solid #ddd;background:#fff;padding:7px 10px;border-radius:999px;font-size:12px;cursor:pointer}
 .tab.active{background:#111;color:#fff;border-color:#111}
 .tab.add{border-style:dashed}
+.template-row{display:flex;gap:6px;justify-content:center;padding:0 12px 10px;flex-wrap:wrap}
+.template-row button{border:1px solid #ddd;background:#fff;padding:7px 10px;border-radius:999px;font-size:12px}
 .diskusi-head{display:flex;justify-content:space-between;align-items:center;padding:0 12px 8px;font-size:13px;font-weight:600}
 .diskusi-head button{border:1px solid #ddd;background:#fff;padding:5px 10px;border-radius:999px;font-size:12px}
 #diskusiWrap{display:none;margin:0 12px 8px;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px}
@@ -42,6 +41,9 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
 .diskusi-input{display:flex;gap:6px}
 .diskusi-input input{flex:1;border:1px solid #ddd;border-radius:999px;padding:8px 12px;outline:none}
 .diskusi-input button{border:none;background:#111;color:#fff;padding:8px 12px;border-radius:999px;font-size:12px}
+.layar-tabs{display:flex;gap:6px;padding:0 12px 8px}
+.layar-tabs button{flex:1;border:1px solid #ddd;background:#fff;padding:10px;border-radius:999px;font-size:13px;font-weight:700}
+.layar-tabs button.aktif{background:#111;color:#fff}
 .main{display:flex;flex-direction:column;overflow:visible;padding:0 12px 8px;gap:8px}
 #symbols{display:flex;gap:4px;overflow-x:auto}
 #symbols button{border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:8px;font-family:monospace}
@@ -49,8 +51,9 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
 #infoBaris,#nomorBaris,#jatahBox,#infoProyek,#diskusiInfo{font-size:11px;color:#888}
 #output{font-size:12px;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px;max-height:70px;overflow:auto;white-space:pre-wrap}
 #indoBox{display:none;font-size:13px;background:#fffbe6;border:1px solid #ffe58f;border-radius:12px;padding:8px;white-space:pre-wrap}
-#previewWrap{display:flex;flex-direction:column;min-height:320px}
-#preview{width:100%;height:320px;border:1px solid #eee;border-radius:12px;background:#fff}
+#previewWrap{display:flex;flex-direction:column}
+#preview{width:100%;height:calc(100dvh - 130px);border:1px solid #eee;border-radius:12px;background:#fff}
+#kotakErrorPreview{display:none;background:#ffe0e0;color:#c00;padding:10px;border-radius:10px;margin-bottom:8px;font-size:13px;white-space:pre-wrap}
 #linkBox{display:none;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px}
 #linkBox input{width:100%;border:1px solid #ddd;border-radius:999px;padding:8px;margin:6px 0}
 .bottom{background:#fff;border-top:1px solid #eee;padding:10px 12px calc(10px + env(safe-area-inset-bottom));position:sticky;bottom:0;z-index:10}
@@ -67,6 +70,9 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
 #gambarWrap{display:none;margin:0 12px 8px;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px;align-items:center;gap:8px}
 #gambarPreview{width:60px;height:60px;object-fit:cover;border-radius:8px}
 #gambarNama{font-size:12px;flex:1}
+#pilihanModel{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+#pilihanModel button{flex:1;border:1px solid #ddd;background:#fff;padding:9px 2px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+#pilihanModel button.aktif{background:#111;color:#fff}
 </style>
 </head>
 <body>
@@ -104,12 +110,6 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
   <button onclick="installPWA()">Install</button>
   <input id="renderUrl" value="https://code-5kb0.onrender.com" placeholder="URL Backend Render">
 </div>
-<div id="pilihanModel">
-  <button onclick="pilihModel(this,'cepat')" class="aktif">⚡ Cepat</button>
-  <button onclick="pilihModel(this,'bikin')">🛠️ Bikin Kode</button>
-  <button onclick="pilihModel(this,'pintar')">🧠 Pintar</button>
-  <button onclick="pilihModel(this,'gambar')">🖼️ Gambar</button>
-</div>
 <div class="modes">
   <button id="btn1File" onclick="gantiProyek('1')">1 File</button>
   <button id="btn5File" class="aktif" onclick="gantiProyek('5')">File Dinamis</button>
@@ -124,6 +124,15 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
   <div id="fileTabs"></div>
   <div id="tabs1" style="display:none;font-size:12px;color:#888;margin-top:4px">Mode 1 File aktif - edit 1 file di bawah</div>
 </div>
+
+<!-- TEMPLATE PINDAH KE ATAS -->
+<div class="template-row">
+  <button onclick="pakaiTemplate5('tugas')">Template Tugas</button>
+  <button onclick="pakaiTemplate5('kalkulator')">Template Kalkulator</button>
+  <button onclick="pakaiTemplate5('ular')">Template Ular</button>
+  <button onclick="buatProyekBaru()">+ Proyek Baru</button>
+</div>
+
 <div class="diskusi-head">
   <span>Diskusi <span id="diskusiInfo"></span></span>
   <button id="diskusiPanah" onclick="toggleDiskusi()">▼ Buka</button>
@@ -136,16 +145,36 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
     <button onclick="baruDiskusi()">Baru</button>
   </div>
 </div>
-<div class="main">
-  <div id="symbols"></div>
-  <div style="display:flex;justify-content:space-between"><span id="nomorBaris"></span><span style="font-size:11px;color:#888">Ketik di bawah, lalu JALANKAN</span></div>
-  <textarea id="codeBos" placeholder="Kode kamu di sini..." oninput="onKetik()" onkeyup="updateNomorBaris()" onclick="updateNomorBaris()"></textarea>
-  <div id="output">Siap. Pilih proyek, pilih file, tekan JALANKAN.</div>
-  <div id="indoBox"></div>
-  <div id="linkBox"><b>Link Bagikan:</b><input id="linkHasil" readonly><button onclick="salinLink()">Salin Link</button></div>
-  <div id="riwayatList">Belum ada riwayat. Tanya dulu di bawah.</div>
-  <div id="previewWrap"><div style="font-size:12px;color:#888">Preview:</div><iframe id="preview"></iframe></div>
+
+<!-- TOMBOL PINDAH KODE / PREVIEW -->
+<div class="layar-tabs">
+  <button id="tabKode" class="aktif" onclick="tampilLayar('kode')">✏️ Kode</button>
+  <button id="tabPreview" onclick="tampilLayar('preview')">👀 Preview</button>
 </div>
+
+<!-- LAYAR 1: KODE SAJA -->
+<div id="layarKode">
+  <div class="main">
+    <div id="symbols"></div>
+    <div style="display:flex;justify-content:space-between"><span id="nomorBaris"></span><span style="font-size:11px;color:#888">Ketik di bawah, lalu JALANKAN</span></div>
+    <textarea id="codeBos" placeholder="Kode kamu di sini..." oninput="onKetik()" onkeyup="updateNomorBaris()" onclick="updateNomorBaris()"></textarea>
+    <div id="output">Siap. Pilih proyek, pilih file, tekan JALANKAN.</div>
+    <div id="indoBox"></div>
+    <div id="linkBox"><b>Link Bagikan:</b><input id="linkHasil" readonly><button onclick="salinLink()">Salin Link</button></div>
+    <div id="riwayatList">Belum ada riwayat. Tanya dulu di bawah.</div>
+  </div>
+</div>
+
+<!-- LAYAR 2: PREVIEW FULL SAJA -->
+<div id="layarPreview" style="display:none;padding:0 12px 8px">
+  <div id="kotakErrorPreview"></div>
+  <div style="display:flex;gap:6px;margin-bottom:8px">
+    <button onclick="tampilLayar('kode')" style="flex:1;padding:10px;border-radius:999px;border:0;background:#111;color:#fff;font-weight:700">⬅️ Balik ke Kode</button>
+    <button onclick="jalankanLagi()" style="flex:1;padding:10px;border-radius:999px;border:0;background:#28a745;color:#fff;font-weight:700">▶️ Jalankan Lagi</button>
+  </div>
+  <div id="previewWrap"><iframe id="preview"></iframe></div>
+</div>
+
 <div id="gambarWrap">
   <img id="gambarPreview" src="">
   <span id="gambarNama">Gambar terpilih</span>
@@ -164,13 +193,17 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
   </div>
   <button class="run-btn" onclick="jalankan()">▶ JALANKAN</button>
   <div id="stopRow"><button onclick="stopAI()">■ Berhenti</button></div>
-  <div class="hint">File hanya muncul kalau terisi. Proyek tidak ketimpa lagi.</div>
-  <div style="display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap">
-    <button onclick="pakaiTemplate5('tugas')" style="border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:999px;font-size:12px">Template Tugas</button>
-    <button onclick="pakaiTemplate5('kalkulator')" style="border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:999px;font-size:12px">Template Kalkulator</button>
-    <button onclick="pakaiTemplate5('ular')" style="border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:999px;font-size:12px">Template Ular</button>
-    <button onclick="buatProyekBaru()" style="border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:999px;font-size:12px">+ Proyek Baru</button>
+
+  <!-- MODEL PINDAH KE BAWAH JALANKAN, NAMA ASLI DISINGKAT, TANPA ICON -->
+  <div id="pilihanModel">
+    <button onclick="pilihModel(this,'cepat')" class="aktif">GPT-OSS</button>
+    <button onclick="pilihModel(this,'bikin')">Particle</button>
+    <button onclick="pilihModel(this,'pintar')">Nemotron Ultra</button>
+    <button onclick="pilihModel(this,'gambar')">Super VL</button>
   </div>
+  <div style="text-align:center;font-size:11px;color:#888;margin-top:4px" id="keteranganModel">GPT-OSS 120B • Groq • Cepat</div>
+
+  <div class="hint">File hanya muncul kalau terisi. Proyek tidak ketimpa lagi.</div>
 </div>
 <script>
 function toggleMenu(nama){
@@ -180,6 +213,36 @@ function toggleMenu(nama){
     el.classList.remove('show');
     if(m===nama && !sudahBuka) el.classList.add('show');
   });
+}
+function tampilLayar(mana){
+  let kode = document.getElementById("layarKode");
+  let prev = document.getElementById("layarPreview");
+  let tabK = document.getElementById("tabKode");
+  let tabP = document.getElementById("tabPreview");
+  if(mana === "preview"){
+    if(kode) kode.style.display = "none";
+    if(prev) prev.style.display = "block";
+    if(tabK) tabK.classList.remove("aktif");
+    if(tabP) tabP.classList.add("aktif");
+    window.scrollTo(0,0);
+  } else {
+    if(kode) kode.style.display = "block";
+    if(prev) prev.style.display = "none";
+    if(tabK) tabK.classList.add("aktif");
+    if(tabP) tabP.classList.remove("aktif");
+    window.scrollTo(0,0);
+  }
+}
+function jalankanLagi(){
+  if(typeof jalankan === "function") jalankan();
+  tampilLayar('preview');
+}
+function tampilkanError(teks){
+  let lama = document.getElementById("output");
+  if(lama){ lama.style.display = "block"; lama.textContent = teks; }
+  let baru = document.getElementById("kotakErrorPreview");
+  if(baru){ baru.style.display = "block"; baru.textContent = "⚠️ ERROR: " + teks + "\n\nTekan Balik ke Kode untuk betulkan."; }
+  tampilLayar('preview');
 }
 </script>
 <script src="app.js"></script>
