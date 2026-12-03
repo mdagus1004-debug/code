@@ -192,6 +192,14 @@ function cekSyntax(){
       }
     }
   }
+  // cek antar file - dari cekantarfile.js
+  if(typeof cekantarfile === "function"){
+    let hasilAntar = cekantarfile();
+    if(!hasilAntar.aman){
+      let e = hasilAntar.errors[0];
+      return { aman:false, baris: e.baris || 0, kolom: 1, kataSalah: e.nama || "", kataBetul: "", pesan: e.pesan, contohSalah: "", contohBetul: "" };
+    }
+  }
   return { aman:true, baris: 0, kolom: 0, kataSalah: "", kataBetul: "", pesan: "Aman", contohSalah: "", contohBetul: "" };
 }
 function cekSyntaxOtomatis(){
