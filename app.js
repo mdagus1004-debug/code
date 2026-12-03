@@ -20,8 +20,6 @@ function gantiMode(){
 }
 
 // ---------- BARU: Lompat ke Error ----------
-// Simpan lokasi error terakhir, biar bisa dilompat
-// Contoh: Baris 4, Kolom 12
 let lokasiErrorTerakhir = null;
 
 function loncatKeError(){
@@ -31,19 +29,15 @@ function loncatKeError(){
   let semuaBaris = (editor.value || "").split("\n");
   if(baris < 1) baris = 1;
   if(baris > semuaBaris.length) baris = semuaBaris.length;
-  // Hitung posisi huruf dari atas sampai baris itu
   let pos = 0;
   for(let i = 0; i < baris - 1; i++){
-    pos += (semuaBaris[i] || "").length + 1; // +1 untuk Enter
+    pos += (semuaBaris[i] || "").length + 1;
   }
   pos += (kolom - 1);
-  // Pindah dulu ke layar Kode, kalau lagi di layar Hasil / Preview
   if(typeof tampilLayar === "function") tampilLayar('kode');
-  // Pindahkan kursor ke sana, dan blok kata yang salah
   editor.focus();
   editor.selectionStart = pos;
   editor.selectionEnd = pos + (lokasiErrorTerakhir.panjangKata || 1);
-  // Scroll biar kelihatan, tidak ketutup keyboard
   setTimeout(()=>{
     let tinggiSatuBaris = 24;
     editor.scrollTop = Math.max(0, (baris * tinggiSatuBaris) - 120);
@@ -52,8 +46,6 @@ function loncatKeError(){
   updateInfo();
 }
 
-// Biar kotak error bisa ditekan untuk lompat, tanpa ubah index.html
-// Tombol lompat juga dibuat dari sini saja
 setTimeout(()=>{
   let statusEl = document.getElementById("statusSyntax");
   if(statusEl){
@@ -126,13 +118,17 @@ function autoTutupKurung(e){
   saveEditor(); updateInfo();
 }
 function jalankanLagi(){ jalankan(); tampilLayar('preview'); }
+// BARU - tampilkanError sekarang juga isi errorTerakhir, biar ✨ Perbaiki Kode tahu errornya apa
 function tampilkanError(teks){
+  // Simpan untuk Perbaiki Kode (ai.js)
+  try{ if(typeof errorTerakhir !== "undefined") errorTerakhir = String(teks || ""); }catch(e){}
+  // Juga simpan lokasi kalau bisa ditebak dari teks
   if(outputEl){ outputEl.style.display = "block"; outputEl.textContent = teks; }
   let baru = document.getElementById("kotakErrorPreview");
   if(baru){ baru.style.display = "block"; baru.textContent = "⚠️ ERROR: " + teks; }
   let tombol = document.getElementById("tombolErrorHasil");
   if(tombol) tombol.style.display = "flex";
-  tampilLayar('preview');
+  tampilLayar('hasil');
 }
 function sembunyikanErrorPreview(){
   let baru = document.getElementById("kotakErrorPreview");
@@ -152,10 +148,7 @@ function tampilLoadingPython(tampil, teks, persen){
 }
 
 // ---------- File dan Tab ----------
-// Hitung file yang sudah ada isinya, untuk info di atas
 function getFileTerisi(){ return Object.keys(App.files).filter(n => App.files[n] && App.files[n].trim() !== ""); }
-
-// PERBAIKAN 1: Tampilkan SEMUA file, bukan cuma yang terisi
 function renderTabs(){
   let tabsEl = document.getElementById("fileTabs");
   if(!tabsEl) return; tabsEl.innerHTML="";
@@ -170,8 +163,6 @@ function renderTabs(){
   editor.value=App.files[App.activeFile]||""; updateInfo(); updateTombolUndo(); cekSyntaxOtomatis();
 }
 function updateInfo(){ let infoBaris = document.getElementById("infoBaris"); if(infoBaris) infoBaris.textContent="Berkas: "+App.activeFile+" ("+getFileTerisi().length+" file terisi, total "+Object.keys(App.files).length+" file) • Tersimpan otomatis"; updateNomorBaris(); }
-
-// PERBAIKAN: Hitungan seperti GitHub - Baris : Kolom : Huruf ke-
 function updateNomorBaris(){
   let el=document.getElementById("nomorBaris"); if(!el || !editor) return;
   let isi = editor.value || "";
@@ -193,8 +184,6 @@ function onKetik(){
   clearTimeout(timerSimpan); timerSimpan = setTimeout(()=>{ simpanDB(); }, 500);
   clearTimeout(timerCek); timerCek = setTimeout(()=>{ cekSyntaxOtomatis(); }, 1000);
 }
-
-// PERBAIKAN 2: Cek nama file pakai "in", bukan pakai nilai
 function addFile(){
   if(Object.keys(App.files).length>=20){ alert("Sudah 20 file, hapus dulu satu"); return; }
   let name=prompt("Nama file baru (contoh: player.js, musuh.css):");
@@ -237,10 +226,10 @@ function jalankan(){
   sembunyikanErrorPreview();
   let cek = cekSyntax();
   if(!cek.aman){
-    // BARU: Simpan lokasi error, biar bisa dilompat
+    // BARU: isi errorTerakhir biar ✨ Perbaiki Kode tidak kirim error kosong
+    try{ errorTerakhir = "Baris " + cek.baris + ": " + cek.pesan + " | Kata salah: " + (cek.kataSalah||"") + " -> " + (cek.kataBetul||""); }catch(e){}
     lokasiErrorTerakhir = { baris: cek.baris, kolom: cek.kolom || 1, panjangKata: (cek.kataSalah || "").length || 1 };
     tampilkanStatusSyntax(cek);
-    // Tambah isi baris + panah ^ + tulisan tekan untuk lompat
     let semuaBaris = (editor.value || "").split("\n");
     let isiBarisSalah = semuaBaris[(cek.baris || 1) - 1] || "";
     let teks = "❌ Jangan jalan dulu, ada error!\n\nFile: " + App.activeFile + "\nBaris: " + cek.baris + ", Kolom: " + (cek.kolom || 1) + "\nLokasi seperti GitHub: " + cek.baris + ":" + (cek.kolom || 1) + "\nKata yang salah: " + cek.kataSalah + (cek.kataBetul ? "\nYang betul: " + cek.kataBetul : "") + "\n\nArtinya: " + cek.pesan + "\n\nContoh salah: " + cek.contohSalah + "\nContoh betul: " + cek.contohBetul;
@@ -259,6 +248,9 @@ function jalankan(){
     tampilLayar('hasil');
     return;
   }
+  // Kalau aman, kosongkan error terakhir
+  try{ errorTerakhir = ""; }catch(e){}
+  lokasiErrorTerakhir = null;
   if(App.proyekMode==="1"){ if(App.activeFile.endsWith(".py")) return jalankanPython(); if(App.activeFile.endsWith(".lua")) return jalankanLua(); if(App.activeFile.endsWith(".js")) return jalankanJS1File(); if(outputEl) outputEl.textContent="Mode 1 File tidak bisa ditampilkan sebagai web."; tampilLayar('hasil'); return; }
   if(App.activeFile.endsWith(".py")) return jalankanPython(); if(App.activeFile.endsWith(".lua")) return jalankanLua();
   let html=App.files["index.html"]||"<h1>Belum ada index.html</h1>";
