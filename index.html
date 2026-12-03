@@ -323,7 +323,8 @@ function toggleBawah(){
   el.style.display = buka ? 'block' : 'none';
   btn.textContent = buka ? '⌄ Tutup Menu Bawah' : '⋯ Menu Bawah Lainnya';
 }
-function tutupKeyboard(){ let a=document.getElementById('chatInput'); let b=document.getElementById('diskusiInput'); let c=document.getElementById('codeBos'); if(document.activeElement) document.activeElement.blur(); if(a) a.blur(); if(b) b.blur(); if(c) c.blur(); window.scrollTo({top:0,behavior:'smooth'}); }
+// tutup keyboard saja, jangan paksa scroll ke atas biar tidak lompat
+function tutupKeyboard(){ if(document.activeElement) document.activeElement.blur(); }
 function toggleMenu(nama){
   ['lainnya','pengaturan'].forEach(m=>{
     let el = document.getElementById('menu-'+m);
@@ -370,7 +371,6 @@ function tampilLayar(mana){
     if(tabK) tabK.classList.add("aktif");
   }
   let sa = document.querySelector('.scrollArea'); if(sa) sa.scrollTop = 0;
-  tutupKeyboard();
 }
 function tampilLoadingPython(tampil, teks, persen){
   let box = document.getElementById("loadingPython");
@@ -381,6 +381,28 @@ function tampilLoadingPython(tampil, teks, persen){
   if(teks && teksEl) teksEl.textContent = teks;
   if(persen !== undefined && bar) bar.style.width = persen + "%";
 }
+// === FUNGSI YANG TADI HILANG ===
+function jelaskanError(){
+  let out = document.getElementById("output");
+  let cek = typeof cekSyntax === "function" ? cekSyntax() : {aman:true, baris:0, pesan:""};
+  let errTerakhir = (typeof errorTerakhir !== "undefined" && errorTerakhir) ? errorTerakhir : "";
+  if(cek.aman && !errTerakhir){
+    if(out) out.textContent = "Tidak ada error yang perlu dijelaskan. Kodenya aman.";
+    tampilLayar('hasil');
+    return;
+  }
+  let teks = "Error di Baris " + (cek.baris || "?") + ": " + (cek.pesan || errTerakhir);
+  if(out) out.textContent = "Penjelasan error:\n" + teks + "\n\nCoba pencet 🩹 Betulkan, lalu JALANKAN lagi.";
+  tampilLayar('hasil');
+}
+function tanyaDiskusiError(){
+  tampilLayar('diskusi');
+  let inp = document.getElementById("diskusiInput");
+  let cek = typeof cekSyntax === "function" ? cekSyntax() : {aman:true, pesan:""};
+  let errTerakhir = (typeof errorTerakhir !== "undefined" && errorTerakhir) ? errorTerakhir : "";
+  if(inp) inp.value = "Tolong jelaskan error ini: " + (cek.pesan || errTerakhir || "di kode saya");
+  if(inp) inp.focus();
+}
 if('serviceWorker' in navigator){
   window.addEventListener('load', function(){
     navigator.serviceWorker.register('sw.js?v=2').catch(function(){});
@@ -388,7 +410,7 @@ if('serviceWorker' in navigator){
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js"></script>
- <script src="kamus.js"></script>
+<script src="kamus.js"></script>
 <script src="error.js"></script>
 <script src="formatter.js"></script>
 <script src="proyek.js"></script>
