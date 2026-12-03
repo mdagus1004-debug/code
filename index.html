@@ -9,26 +9,32 @@
 <script src="https://unpkg.com/fengari-web/dist/fengari-web.js"></script>
 <link rel="stylesheet" href="style.css">
 <style>
+/* BIAR GAK SEMAK + JEMPOL ENAK */
+body{padding-bottom:130px}
 .toolbar-rapi{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .toolbar-rapi button{flex:1;padding:10px 6px;border-radius:10px;border:0;font-weight:700;cursor:pointer}
 .btn-utama{background:#2563EB;color:#fff}
-.btn-menu{background:#E5E7EB;color:#111}
 details.menu{flex:1}
 details.menu summary{list-style:none;padding:10px 6px;border-radius:10px;background:#E5E7EB;text-align:center;font-weight:700;cursor:pointer}
 details.menu .isi{margin-top:6px;display:flex;flex-direction:column;gap:6px}
 details.menu .isi button{width:100%;padding:9px;background:#F3F4F6;border:1px solid #E5E7EB;border-radius:8px;text-align:left}
 .bar-kecil{display:flex;gap:6px;margin:8px 0}
-.bar-kecil button{flex:1;padding:8px;border-radius:8px;border:1px solid #E5E7EB;background:#fff}
+/* BAR BAWAH NEMPEL - KAYAK WHATSAPP */
+.bar-bawah{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E5E7EB;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom));z-index:999;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.bar-bawah .ketik{display:flex;gap:6px}
+.bar-bawah input{flex:1;padding:12px;border-radius:20px;border:1px solid #D1D5DB;outline:none;font-size:15px}
+.bar-bawah .btn-buatkan{background:#2563EB;color:#fff;border:0;border-radius:20px;padding:0 16px;font-weight:700}
+.bar-bawah .aksi{display:flex;gap:6px;margin-top:6px}
+.bar-bawah .aksi button{flex:1;padding:10px;border-radius:10px;border:0;font-weight:700}
+.btn-jalan{background:#16A34A;color:#fff}
+.btn-bagi{background:#111827;color:#fff}
+.btn-alat-bawah{background:#E5E7EB;color:#111}
 </style>
 </head>
 <body>
 <h2>Koding Kamu + Gemini <span class="badge">10 File</span></h2>
 
-<div class="toolbar-rapi">
-  <button class="btn-utama" onclick="chatAI()">✨ Buatkan</button>
-  <button class="btn-utama" onclick="jalankan()">▶️ Jalankan</button>
-  <button class="btn-utama" onclick="bagikan()">🔗 Bagikan</button>
-</div>
+<!-- ATAS CUMA MENU, BUKAN TOMBOL UTAMA LAGI -->
 <div class="toolbar-rapi">
   <details class="menu"><summary>🔧 Alat</summary><div class="isi">
     <button onclick="betulkanPerFile()">🔧 Perbaiki File Ini</button>
@@ -56,12 +62,7 @@ details.menu .isi button{width:100%;padding:9px;background:#F3F4F6;border:1px so
 </div>
 
 <div class="top">
-<input id="renderUrl" value="https://coding-bos-backend.onrender.com">
-</div>
-
-<div class="chatbox">
-<input id="chatInput" placeholder="Tanya Gemini: Buatkan daftar tugas 10 file...">
-<button onclick="chatAI()">✨ Buatkan</button>
+<input id="renderUrl" value="https://coding-bos-backend.onrender.com" style="display:none">
 </div>
 
 <div class="pilihan-model" id="pilihanModel">
@@ -119,6 +120,18 @@ details.menu .isi button{width:100%;padding:9px;background:#F3F4F6;border:1px so
 <div id="output">Hasil akan muncul di sini. Pilih template 10 File di atas, tekan Jalankan.</div>
 <div id="previewWrap"><h4>Aplikasi Kamu - 10 File Gabung Jadi 1:</h4><iframe id="preview"></iframe></div>
 <small>10 File • Diskusi 5 Chat • Hemat / Cepat / Pintar</small>
+
+<!-- BAR BAWAH NEMPEL - INI YANG DIPENCET JEMPOL -->
+<div class="bar-bawah">
+  <div class="ketik">
+    <input id="chatInput" placeholder="Tanya Gemini: Buatkan daftar tugas...">
+    <button class="btn-buatkan" onclick="chatAI()">✨ Buatkan</button>
+  </div>
+  <div class="aksi">
+    <button class="btn-jalan" onclick="jalankan()">▶️ Jalankan</button>
+    <button class="btn-bagi" onclick="bagikan()">🔗 Bagikan</button>
+  </div>
+</div>
 
 <script src="app.js"></script>
 </body>
