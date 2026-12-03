@@ -21,8 +21,8 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
 .modes{display:flex;gap:6px;padding:8px 12px}
 .modes button{flex:1;border:1px solid #ddd;background:#fff;padding:8px;border-radius:999px;font-size:12px}
 .modes button.active,.modes button.aktif{background:#111;color:#fff}
-#pilihanModel{display:flex;gap:6px;padding:0 12px 8px}
-#pilihanModel button{flex:1;border:1px solid #ddd;background:#fff;padding:8px;border-radius:999px;font-size:12px}
+#pilihanModel{display:flex;gap:6px;padding:0 12px 8px;flex-wrap:wrap}
+#pilihanModel button{flex:1;border:1px solid #ddd;background:#fff;padding:8px;border-radius:999px;font-size:12px;white-space:nowrap}
 #pilihanModel button.aktif{background:#111;color:#fff}
 .proyek-wrap{padding:0 12px 8px}
 .proyek-head{font-size:13px;font-weight:600;margin-bottom:6px}
@@ -64,10 +64,12 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
 .hint{font-size:11px;color:#888;text-align:center;margin-top:6px}
 #riwayatList{font-size:12px;color:#555;max-height:60px;overflow:auto}
 #riwayatList div{padding:4px 0;border-bottom:1px solid #f0f0f0}
+#gambarWrap{display:none;margin:0 12px 8px;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px;align-items:center;gap:8px}
+#gambarPreview{width:60px;height:60px;object-fit:cover;border-radius:8px}
+#gambarNama{font-size:12px;flex:1}
 </style>
 </head>
 <body>
-
 <div class="top">
   <div class="logo">Koding Kamu</div>
   <div class="top-menus">
@@ -76,7 +78,6 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
     <button class="top-btn" onclick="toggleMenu('pengaturan')">⚙ Pengaturan</button>
   </div>
 </div>
-
 <div id="menu-alat" class="menu-box">
   <button onclick="betulkan()">Perbaiki File Ini</button>
   <button onclick="betulkanSemua()">Perbaiki Semua</button>
@@ -87,7 +88,6 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
   <button onclick="bersihkan()">Bersihkan File</button>
   <button onclick="kembalikanFileTerhapus()">Kembalikan File</button>
 </div>
-
 <div id="menu-simpan" class="menu-box">
   <button onclick="bagikan()">Bagikan</button>
   <button onclick="unduhBackup()">Backup Semua Proyek</button>
@@ -96,7 +96,6 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
   <button onclick="hapusSimpanan()">Hapus Semua</button>
   <label>📂 Pulihkan Backup <input type="file" accept=".json" style="display:none" onchange="pulihkanBackup(this.files[0])"></label>
 </div>
-
 <div id="menu-pengaturan" class="menu-box">
   <button onclick="gantiMode()">Mode Terang / Gelap</button>
   <button onclick="ubahUkuran(1)">A+</button>
@@ -105,32 +104,26 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
   <button onclick="installPWA()">Install</button>
   <input id="renderUrl" value="https://code-5kb0.onrender.com" placeholder="URL Backend Render">
 </div>
-
 <div id="pilihanModel">
-  <button onclick="pilihModel(this,'hemat')">Hemat</button>
-  <button onclick="pilihModel(this,'cepat')" class="aktif">Cepat</button>
-  <button onclick="pilihModel(this,'pintar')">Pintar</button>
+  <button onclick="pilihModel(this,'cepat')" class="aktif">⚡ Cepat</button>
+  <button onclick="pilihModel(this,'bikin')">🛠️ Bikin Kode</button>
+  <button onclick="pilihModel(this,'pintar')">🧠 Pintar</button>
+  <button onclick="pilihModel(this,'gambar')">🖼️ Gambar</button>
 </div>
 <div class="modes">
   <button id="btn1File" onclick="gantiProyek('1')">1 File</button>
   <button id="btn5File" class="aktif" onclick="gantiProyek('5')">File Dinamis</button>
 </div>
 <div style="padding:0 12px 8px"><span id="infoProyek">Proyek: File Dinamis</span> • <span id="jatahBox"></span></div>
-
 <div class="proyek-wrap">
   <div class="proyek-head">Proyek Kamu <span style="font-weight:400;color:#888">- tekan untuk pindah, tahan untuk hapus / ganti nama</span></div>
   <div id="daftarProyek"></div>
 </div>
-
 <div class="files">
-  <div class="files-head">
-    <span>File Kamu</span>
-    <span id="infoBaris"></span>
-  </div>
+  <div class="files-head"><span>File Kamu</span><span id="infoBaris"></span></div>
   <div id="fileTabs"></div>
   <div id="tabs1" style="display:none;font-size:12px;color:#888;margin-top:4px">Mode 1 File aktif - edit 1 file di bawah</div>
 </div>
-
 <div class="diskusi-head">
   <span>Diskusi <span id="diskusiInfo"></span></span>
   <button id="diskusiPanah" onclick="toggleDiskusi()">▼ Buka</button>
@@ -143,32 +136,34 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
     <button onclick="baruDiskusi()">Baru</button>
   </div>
 </div>
-
 <div class="main">
   <div id="symbols"></div>
   <div style="display:flex;justify-content:space-between"><span id="nomorBaris"></span><span style="font-size:11px;color:#888">Ketik di bawah, lalu JALANKAN</span></div>
   <textarea id="codeBos" placeholder="Kode kamu di sini..." oninput="onKetik()" onkeyup="updateNomorBaris()" onclick="updateNomorBaris()"></textarea>
   <div id="output">Siap. Pilih proyek, pilih file, tekan JALANKAN.</div>
   <div id="indoBox"></div>
-  <div id="linkBox">
-    <b>Link Bagikan:</b>
-    <input id="linkHasil" readonly>
-    <button onclick="salinLink()">Salin Link</button>
-  </div>
+  <div id="linkBox"><b>Link Bagikan:</b><input id="linkHasil" readonly><button onclick="salinLink()">Salin Link</button></div>
   <div id="riwayatList">Belum ada riwayat. Tanya dulu di bawah.</div>
-  <div id="previewWrap">
-    <div style="font-size:12px;color:#888">Preview:</div>
-    <iframe id="preview"></iframe>
-  </div>
+  <div id="previewWrap"><div style="font-size:12px;color:#888">Preview:</div><iframe id="preview"></iframe></div>
 </div>
-
+<div id="gambarWrap">
+  <img id="gambarPreview" src="">
+  <span id="gambarNama">Gambar terpilih</span>
+  <button onclick="hapusGambar()" style="border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:999px">✕ Buang</button>
+</div>
 <div class="bottom">
+  <div style="display:flex;gap:6px;margin-bottom:8px">
+    <button onclick="document.getElementById('inputGaleri').click()" style="flex:1;border:1px solid #ddd;background:#fff;padding:9px;border-radius:999px;font-size:12px">🖼️ Galeri</button>
+    <button onclick="document.getElementById('inputKamera').click()" style="flex:1;border:1px solid #ddd;background:#fff;padding:9px;border-radius:999px;font-size:12px">📷 Kamera</button>
+    <input type="file" id="inputGaleri" accept="image/*" style="display:none" onchange="pilihGambar(this.files[0],'Galeri')">
+    <input type="file" id="inputKamera" accept="image/*" capture="environment" style="display:none" onchange="pilihGambar(this.files[0],'Kamera')">
+  </div>
   <div class="ask-row">
-    <input id="chatInput" placeholder="Tanya Gemini... contoh: buatkan daftar tugas">
+    <input id="chatInput" placeholder="Tanya Koding Kamu... contoh: buatkan daftar tugas">
     <button onclick="chatAI()">Buatkan</button>
   </div>
   <button class="run-btn" onclick="jalankan()">▶ JALANKAN</button>
-  <div id="stopRow"><button onclick="stopGemini()">■ Berhenti</button></div>
+  <div id="stopRow"><button onclick="stopAI()">■ Berhenti</button></div>
   <div class="hint">File hanya muncul kalau terisi. Proyek tidak ketimpa lagi.</div>
   <div style="display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap">
     <button onclick="pakaiTemplate5('tugas')" style="border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:999px;font-size:12px">Template Tugas</button>
@@ -177,7 +172,6 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
     <button onclick="buatProyekBaru()" style="border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:999px;font-size:12px">+ Proyek Baru</button>
   </div>
 </div>
-
 <script>
 function toggleMenu(nama){
   ['alat','simpan','pengaturan'].forEach(m=>{
