@@ -56,19 +56,18 @@
 <button onclick="pakaiTemplate5('kalkulator')">Kalkulator - 10 File</button>
 </div>
 
-<!-- TAB BARU: DINAMIS, MAKS 10 FILE, NAMA BEBAS -->
 <div class="label-kecil">File Kamu (maks 10, tekan lama tab untuk Ganti / Hapus):</div>
 <div class="tabs" id="fileTabs"></div>
 
 <div class="tabs" id="tabs1" style="display:none">
-<button id="tab-js" onclick="tukarFile('js')">JS</button>
-<button id="tab-py" onclick="tukarFile('py')">Python</button>
-<button id="tab-html" onclick="tukarFile('html')">HTML</button>
+<button onclick="tukarFile('index.html')">HTML</button>
+<button onclick="tukarFile('script.js')">JS</button>
+<button onclick="tukarFile('style.css')">CSS</button>
 </div>
 
-<div class="info"><span id="infoBaris">Berkas: index.html</span><span id="infoProyek">Proyek: 10 File</span></div>
+<div class="info"><span id="infoBaris">Berkas: index.html</span><span id="infoProyek">Proyek: 10 File</span><span id="nomorBaris">Baris 1 / 1</span></div>
 <div id="symbols"></div>
-<textarea id="codeBos" spellcheck="false" oninput="onKetik()"></textarea>
+<textarea id="codeBos" spellcheck="false" oninput="onKetik()" onkeyup="updateNomorBaris()" onclick="updateNomorBaris()"></textarea>
 
 <div class="btn-row">
 <button class="btn-run" onclick="jalankan()">Jalankan</button>
@@ -78,13 +77,19 @@
 </div>
 <div class="btn-row"><button class="btn-jelaskan" onclick="jelaskanKode()">Jelaskan dengan Bahasa Manusia</button></div>
 <div class="btn-row" id="stopRow" style="display:none"><button onclick="stopGemini()" class="btn-stop">Stop - Batalkan</button></div>
+
+<div class="btn-row">
+<button onclick="cariDiFile()">🔍 Cari</button>
+<button onclick="salinSemuaFile()">📋 Salin Semua</button>
+<button onclick="kembalikanFileTerhapus()">↩ Kembalikan File</button>
+</div>
+
 <div class="btn-row">
 <button class="btn-share" onclick="bagikan()">Bagikan Link</button>
 <button class="btn-down" onclick="download()">Unduh</button>
 <button class="btn-clear" onclick="bersihkan()">Hapus</button>
 </div>
 
-<!-- BARU: BACKUP + PULIHKAN + HAPUS SIMPANAN -->
 <div class="btn-row">
 <button class="btn-down" onclick="unduhBackup()" style="background:#065F46">⬇ Backup</button>
 <button class="btn-down" onclick="pulihkanVersiTerakhir()" style="background:#92400E">↩ Pulihkan 5 Menit Lalu</button>
