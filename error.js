@@ -49,12 +49,12 @@ function betulkanTypoDulu(){
       if(typeof kataBetul === "function" && kataBetul(kata, window.activeFile)) continue;
 
       // === PERATURAN 5: Kalau dikempeskan jadi kata benar, langsung pakai itu ===
-      // Tidak usah andalkan cariKataDekat, karena beda panjangnya kejauhan
-      // Contoh: buttonnnn -> button, documentttttt -> document, buttttton -> button
       let cadangan = null;
       let dariKempes = false;
       if(ituHurufGandaTypo){
-        cadangan = kataKempesAwal;
+        // PERBAIKAN CASING: jangan pakai kataKempesAwal (sudah huruf kecil semua)
+        // Ambil dari kamus lewat cariKataDekat, biar dapat getElementById, bukan getelementbyid
+        cadangan = cariKataDekat(kata, window.activeFile) || kataKempesAwal;
         dariKempes = true;
       } else {
         cadangan = cariKataDekat(kata, window.activeFile);
@@ -179,7 +179,7 @@ function betulkanOtomatis(){
   if(typeof tampilLayar === "function") tampilLayar('hasil');
 }
 
-// === BANTUAN - SUDAH ADA DI FILE KAMU, JANGAN DIGANTI ===
+// === BANTUAN ===
 function regexKata(kata){
   return new RegExp("\\b" + kata.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "g");
 }
@@ -193,7 +193,7 @@ function hitungKurung(kode, buka, tutup){
   return b - t;
 }
 
-// === CEK SYNTAX - KERJAAN ERROR.JS JUGA ===
+// === CEK SYNTAX ===
 function cekSyntax(){
   let editor = document.getElementById("codeBos");
   let kode = editor ? editor.value || "" : "";
@@ -231,12 +231,14 @@ function cekSyntax(){
       // Cek huruf ganda dulu: buttonnnn -> button, documentttttt -> document
       let kataKempes = kata.toLowerCase().replace(/(.)\1+/g, "$1");
       if(kataKempes !== kata.toLowerCase() && kataBetul(kataKempes, namaFile)){
+        // PERBAIKAN CASING DI SINI JUGA
+        let betulKempes = cariKataDekat(kata, namaFile) || kataKempes;
         let nomorBaris = 1;
         let barisKode = kode.split("\n");
         for(let i=0;i<barisKode.length;i++){
           if(barisKode[i].includes(kata)){ nomorBaris = i+1; break; }
         }
-        return { aman:false, baris: nomorBaris, kolom: 1, kataSalah: kata, kataBetul: kataKempes, pesan: "Huruf ganda, maksud kamu " + kataKempes + "?", contohSalah: kata, contohBetul: kataKempes };
+        return { aman:false, baris: nomorBaris, kolom: 1, kataSalah: kata, kataBetul: betulKempes, pesan: "Huruf ganda, maksud kamu " + betulKempes + "?", contohSalah: kata, contohBetul: betulKempes };
       }
       if(kataBetul(kata, namaFile)) continue;
       let betul = cariKataDekat(kata, namaFile);
@@ -267,16 +269,16 @@ function tampilkanStatusSyntax(hasil){
   if(!el) return;
   if(hasil.aman){
     el.textContent = "✅ Aman";
-    el.className = "";
-    el.id = "statusSyntax";
+    el.classList.remove("err");
     el.classList.add("ok");
   } else {
     el.textContent = "❌ Baris " + hasil.baris + ": " + hasil.pesan;
+    el.classList.remove("ok");
     el.classList.add("err");
   }
 }
 
-// === TES LOKAL - SUDAH DIPISAH, HANYA DI ERROR.JS ===
+// === TES LOKAL ===
 function tesSemuaLokal(){
   let editor = document.getElementById("codeBos");
   let outputEl = document.getElementById("output");
@@ -344,6 +346,12 @@ function tesSemuaLokal(){
     editor.value = "<buttonnnn>1</buttonnnn>";
     let t8 = betulkanTypoDulu();
     cek("Huruf ganda buttonnnn -> button walau 2x", t8.kode, "<button>");
+
+    // TES 9: Huruf ganda camelCase JANGAN jadi huruf kecil semua
+    window.activeFile = "script.js";
+    editor.value = "document.getElementByIddd('x')";
+    let t9 = betulkanTypoDulu();
+    cek("getElementByIddd -> getElementById (bukan getelementbyid)", t9.kode, "getElementById");
 
   }catch(e){
     hasil.push("❌ ERROR TES: " + e.message);
