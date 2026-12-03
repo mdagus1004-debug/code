@@ -62,7 +62,8 @@ body{background:#F2EEE7;color:#3A3733;min-height:100dvh;display:flex;flex-direct
 .bubble.me{background:#8A9A7B;color:#fff;margin-left:15%}
 .diskusi-input{display:flex;gap:6px;padding-top:8px;border-top:1px solid #EDE9E1;flex-wrap:wrap}
 .diskusi-input input{flex:1 1 100%;min-width:0;border:1px solid #E0D9CE;border-radius:999px;padding:10px 12px;outline:none;font-size:16px;background:#FDFBF7;color:#3A3733}
-.diskusi-input button{border:1px solid #E0D9CE;background:#FDFBF7;color:#4A463F;padding:10px 14px;border-radius:999px;font-size:12px;white-space:nowrap;flex:1}
+.diskusi-input button{border:1px solid #B8B0A3;background:#FFFFFF;color:#3A3733;padding:10px 14px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;flex:1}
+.diskusi-input button:active,.diskusi-input button.tekan{background:#8A9A7B!important;color:#fff!important;border-color:#8A9A7B!important}
 #btnKeBawah{display:none;position:absolute;right:16px;bottom:70px;z-index:5;border:none;background:#8A9A7B;color:#fff;padding:10px 12px;border-radius:999px;font-size:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.2);cursor:pointer}
 #layarHasil{flex:1;display:none;flex-direction:column;padding:0 12px 8px;gap:8px}
 .hasil-judul{background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}
@@ -113,6 +114,7 @@ body.dark .bubble.me{background:#8A9A7B;color:#fff}
 body.dark #gambarWrap{background:#33302B;border-color:#4A463F}
 body.dark .run-btn,body.dark .ask-row button{background:#8A9A7B;color:#fff}
 body.dark .diskusi-input button{background:#3A3733;color:#E8E0D5;border-color:#55504A}
+body.dark .diskusi-input button:active,body.dark .diskusi-input button.tekan{background:#8A9A7B!important;color:#fff!important;border-color:#8A9A7B!important}
 body.dark #loadingPython{background:#33302B;border-color:#4A463F}
 @media (min-width:768px){ body{max-width:900px;margin:0 auto;border-left:1px solid #E8E0D5;border-right:1px solid #E8E0D5;height:100dvh;overflow:hidden} .scrollArea{overflow-y:auto} #codeBos,#preview{min-height:420px} .bottom{max-width:900px;margin:0 auto} }
 @media (max-width:767px){
@@ -412,6 +414,14 @@ function pasangEnter(id, fungsi){
     }
   });
 }
+function tandaiTombolDiskusi(id){
+  ["btnJelaskanDiskusi","btnBuatKodeDiskusi","btnBaruDiskusi"].forEach(function(b){
+    var el = document.getElementById(b);
+    if(el) el.classList.remove("tekan");
+  });
+  var pilih = document.getElementById(id);
+  if(pilih) pilih.classList.add("tekan");
+}
 function pasangSemuaTombol(){
 let pasang = function(id, fn){
 let el = document.getElementById(id);
@@ -453,10 +463,10 @@ pasang("btnTemplateTugas", function(){ if(typeof pakaiTemplate5 === "function") 
 pasang("btnTemplateKalkulator", function(){ if(typeof pakaiTemplate5 === "function") pakaiTemplate5('kalkulator'); });
 pasang("btnTemplateUlar", function(){ if(typeof pakaiTemplate5 === "function") pakaiTemplate5('ular'); });
 pasang("btnKeBawah", function(){ scrollDiskusiPintar(true); });
-pasang("btnJelaskanDiskusi", function(){ if(typeof kirimDiskusiJelaskan === "function") kirimDiskusiJelaskan(); });
-pasang("btnBuatKodeDiskusi", function(){ if(typeof kirimDiskusiBuatKode === "function") kirimDiskusiBuatKode(); });
-pasang("btnKirimDiskusi", function(){ if(typeof kirimDiskusiBuatKode === "function") kirimDiskusiBuatKode(); });
-pasang("btnBaruDiskusi", function(){ if(typeof baruDiskusi === "function") baruDiskusi(); });
+pasang("btnJelaskanDiskusi", function(){ tandaiTombolDiskusi("btnJelaskanDiskusi"); if(typeof kirimDiskusiJelaskan === "function") kirimDiskusiJelaskan(); });
+pasang("btnBuatKodeDiskusi", function(){ tandaiTombolDiskusi("btnBuatKodeDiskusi"); if(typeof kirimDiskusiBuatKode === "function") kirimDiskusiBuatKode(); });
+pasang("btnKirimDiskusi", function(){ tandaiTombolDiskusi("btnBuatKodeDiskusi"); if(typeof kirimDiskusiBuatKode === "function") kirimDiskusiBuatKode(); });
+pasang("btnBaruDiskusi", function(){ tandaiTombolDiskusi("btnBaruDiskusi"); if(typeof baruDiskusi === "function") baruDiskusi(); });
 pasang("btnBetulkanHasil", function(){ if(typeof betulkanOtomatis === "function") betulkanOtomatis(); });
 pasang("btnJelaskanErrorHasil", function(){ jelaskanError(); });
 pasang("btnTanyaDiskusiError", function(){ tanyaDiskusiError(); });
@@ -481,7 +491,7 @@ pasang("btnModelPintar", function(e){ if(typeof pilihModel === "function") pilih
 pasang("btnModelGambar", function(e){ if(typeof pilihModel === "function") pilihModel(e.currentTarget,'gambar'); });
 pasang("btnStopAI", function(){ if(typeof stopAI === "function") stopAI(); });
 pasangEnter("chatInput", function(){ if(typeof chatAI === "function") chatAI(); });
-pasangEnter("diskusiInput", function(){ if(typeof kirimDiskusiBuatKode === "function") kirimDiskusiBuatKode(); });
+pasangEnter("diskusiInput", function(){ tandaiTombolDiskusi("btnBuatKodeDiskusi"); if(typeof kirimDiskusiBuatKode === "function") kirimDiskusiBuatKode(); });
 let inputBackup = document.getElementById("inputPulihkanBackup");
 if(inputBackup) inputBackup.addEventListener("change", function(){ if(this.files[0] && typeof pulihkanBackup === "function") pulihkanBackup(this.files[0]); });
 let inputGaleri = document.getElementById("inputGaleri");
