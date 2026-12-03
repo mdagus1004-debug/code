@@ -8,8 +8,21 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
-// === BARU: LAYANI FILE TAMPILAN ===
-app.use(express.static(__dirname));
+// === LAYANI FILE TAMPILAN - VERSI HP ===
+// Jangan layani server.js dan simpanan.json biar tidak bisa dibuka orang
+app.use(express.static(__dirname, {
+  index: 'index.html',
+  maxAge: 0,
+  setHeaders: (res, filePath) => {
+    // Biar HP selalu ambil index.html terbaru, tidak pakai cache lama
+    if (filePath.endsWith('index.html') || filePath.endsWith('app.js')) {
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    }
+  }
+}));
+
+// Blokir file sensitif kalau ada yang coba buka dari HP
+app.get(['/server.js', '/simpanan.json', '/package.json'], (req, res) => res.status(403).send('Tidak boleh'));
 
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
 
