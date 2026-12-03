@@ -1,4 +1,5 @@
 // Backend Koding Kamu - 4 MODEL: Groq + OpenRouter + Gambar Galeri/Kamera
+// VERSI FINAL - Pakai Sendiri, Buka di GitHub + Render + HP
 const express = require('express');
 const cors = require('cors');
 const { exec } = require('child_process');
@@ -8,7 +9,8 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static(__dirname, { index: 'index.html', maxAge: 0, setHeaders: (res, filePath) => { if (filePath.endsWith('index.html') || filePath.endsWith('app.js')) { res.set('Cache-Control', 'no-cache, no-store, must-revalidate'); } } }));
-app.get(['/server.js', '/simpanan.json', '/package.json'], (req, res) => res.status(403).send('Tidak boleh'));
+// PERBAIKI - Tambah /.env biar kunci tidak bocor
+app.get(['/server.js', '/simpanan.json', '/package.json', '/.env', '/.git'], (req, res) => res.status(403).send('Tidak boleh'));
 
 const GROQ_KEY = process.env.GROQ_API_KEY;
 const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY;
@@ -43,7 +45,6 @@ async function cobaSatuModel(info, messages, gambar){
   if(info.provider === 'groq'){ url = 'https://api.groq.com/openai/v1/chat/completions'; key = GROQ_KEY; }
   else { url = 'https://openrouter.ai/api/v1/chat/completions'; key = OPENROUTER_KEY; }
   if(!key) return { gagal: 'Kunci ' + info.provider + ' belum dipasang di Render' };
-  // Kalau ada gambar dan modelnya Super VL, lampirkan gambar di pesan terakhir
   let msgs = JSON.parse(JSON.stringify(messages));
   if(gambar && info.provider === 'openrouter' && info.model.includes('super-vl')){
     let last = msgs[msgs.length - 1];
@@ -52,7 +53,11 @@ async function cobaSatuModel(info, messages, gambar){
   }
   try {
     console.log('MENCOBA:', info.label, info.model);
-    let res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key, 'HTTP-Referer': 'https://koding-kamu.onrender.com', 'X-Title': 'Koding Kamu' }, body: JSON.stringify({ model: info.model, messages: msgs, temperature: 0.3, max_tokens: 4000 }) });
+    // BARU - Timeout 60 detik, biar HP tidak nunggu 2 menit kalau Groq lambat
+    let controller = new AbortController();
+    let timer = setTimeout(()=>controller.abort(), 60000);
+    let res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key, 'HTTP-Referer': 'https://koding-kamu.onrender.com', 'X-Title': 'Koding Kamu' }, body: JSON.stringify({ model: info.model, messages: msgs, temperature: 0.3, max_tokens: 4000 }), signal: controller.signal });
+    clearTimeout(timer);
     let data = await res.json();
     if(data.error){ console.log('GAGAL:', info.model, data.error.message); return { gagal: data.error.message }; }
     let hasil = data.choices?.[0]?.message?.content;
@@ -62,16 +67,16 @@ async function cobaSatuModel(info, messages, gambar){
 }
 
 async function tanyaAI(messages, kategori, gambar){
+  // BARU - Kalau ada gambar, paksa ke Super VL dulu, jangan dibuang diam-diam
+  if(gambar && kategori !== 'gambar') kategori = 'gambar';
   let grupAwal = MODEL_MAP[kategori] ? kategori : 'cepat';
   let urutan = URUTAN_FALLBACK[grupAwal];
   let alasanTerakhir = '';
   for(let nama of urutan){
     let info = MODEL_MAP[nama];
-    // Kalau model Gambar tapi tidak ada gambar, tetap coba sebagai teks (fallback ke Pintar akan jalan kalau gagal)
     let r = await cobaSatuModel(info, messages, gambar);
     if(r.hasil) return { hasil: r.hasil, model: info.label, grupDipakai: nama };
     alasanTerakhir = r.gagal || '';
-    // Kalau kunci belum dipasang, jangan buang waktu coba yang lain dari provider yang sama
     if(alasanTerakhir.includes('belum dipasang')) continue;
   }
   if(!GROQ_KEY && !OPENROUTER_KEY) return { error: 'Kunci API belum dipasang di Render. Cek Environment: GROQ_API_KEY dan OPENROUTER_API_KEY.' };
@@ -117,7 +122,7 @@ function toMessages(history){
 }
 
 app.get('/health', (req, res) => res.send('Hidup. Backend Koding Kamu 4 Model berjalan.'));
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+// PERBAIKI - Hapus app.get('/', ...) yang duplikat, karena express.static di atas sudah layani index.html
 app.post('/buat', async (req, res) => {
   let gambar = req.body.gambar || null;
   if (req.body.modeDiskusi) {
@@ -166,18 +171,51 @@ app.post('/jelaskan', async (req, res) => {
   let r = await tanyaAI([{ role: 'user', content: `Jelaskan code File Dinamis ini dengan Bahasa Indonesia sangat sederhana seperti ke anak umur 10 tahun. Jelaskan per file apa fungsinya, pakai contoh mainan / makanan. Hanya jelaskan file yang terisi, jangan bahas file kosong. Jangan beri code baru, hanya jelaskan.\n\n${isi}` }], req.body.model, req.body.gambar || null);
   res.json(r);
 });
+// BARU - TERJEMAHKAN BAHASA, misal Python -> JS biar bisa jalan di HP
+app.post('/terjemahkan', async (req, res) => {
+  let { code, dari, ke } = req.body;
+  if(!code) return res.json({ error: 'Code kosong' });
+  dari = dari || 'python';
+  ke = ke || 'javascript';
+  let prompt = `Terjemahkan code ${dari} ini ke ${ke}, sampai bisa berjalan. Jangan ubah logikanya. Berikan code lengkap dalam \`\`\` dan penjelasan singkat Bahasa Indonesia apa yang berubah.\n\nCode ${dari}:\n${String(code).slice(0,5000)}`;
+  let r = await tanyaAI([{ role: 'user', content: prompt }], req.body.model || 'cepat', null);
+  if(r.hasil){
+    let codeBersih = bersihkanCode(r.hasil);
+    let penjelasan = r.hasil.replace(/```[\s\S]*?```/g, '').trim().slice(0,1000) || 'Selesai diterjemahkan.';
+    return res.json({ hasil: codeBersih, penjelasan, model: r.model });
+  }
+  res.json(r);
+});
 app.post('/simpan', (req, res) => { let id = Math.random().toString(36).slice(2, 8); SIMPANAN[id] = { code: req.body.code, bahasa: req.body.bahasa, files: req.body.files || null, proyek: req.body.proyek || '5', waktu: new Date().toISOString() }; simpanKeFile(); res.json({ id: id }); });
 app.get('/lihat/:id', (req, res) => { let data = SIMPANAN[req.params.id]; if (!data) return res.json({ error: 'Link tidak ketemu. Mungkin Render baru restart. Tekan Bagikan lagi.' }); res.json(data); });
+// BARU - JALANKAN DI RENDER, 11 BAHASA, BUAT HP YANG TIDAK BISA JALANKAN PHP / C++ / JAVA / GO
 app.post('/jalankan', (req, res) => {
-  let { code, bahasa } = req.body; if (!code || !code.trim()) return res.json({ hasil: 'Code masih kosong.' });
-  let fileTmp = '/tmp/kamu_' + Date.now(); let cmd = '';
-  if (bahasa === 'python') { fs.writeFileSync(fileTmp + '.py', code); cmd = `python3 ${fileTmp}.py`; }
-  else if (bahasa === 'js') { fs.writeFileSync(fileTmp + '.js', code); cmd = `node ${fileTmp}.js`; }
-  else if (bahasa === 'cpp') { fs.writeFileSync(fileTmp + '.cpp', code); cmd = `g++ ${fileTmp}.cpp -o ${fileTmp} && ${fileTmp}`; }
-  else if (bahasa === 'java') { fs.writeFileSync('/tmp/Main.java', code); cmd = 'javac /tmp/Main.java && java -cp /tmp Main'; }
-  else if (bahasa === 'php') { fs.writeFileSync(fileTmp + '.php', code); cmd = `php ${fileTmp}.php`; }
-  else return res.json({ error: 'Bahasa ' + bahasa + ' tidak dikenal.' });
-  exec(cmd, { timeout: 10000 }, (err, stdout, stderr) => { if (err) return res.json({ hasil: 'Error:\n' + (stderr || err.message) }); res.json({ hasil: stdout || 'Berjalan.' }); });
+  let { code, bahasa, input } = req.body; if (!code || !code.trim()) return res.json({ hasil: 'Code masih kosong.' });
+  bahasa = String(bahasa || 'python').toLowerCase();
+  let fileTmp = '/tmp/kamu_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+  let cmd = '';
+  let stdinFile = '';
+  if(input){
+    fs.writeFileSync(fileTmp + '_input.txt', String(input));
+    stdinFile = ' < ' + fileTmp + '_input.txt';
+  }
+  if (bahasa === 'python' || bahasa === 'py') { fs.writeFileSync(fileTmp + '.py', code); cmd = `python3 ${fileTmp}.py${stdinFile}`; }
+  else if (bahasa === 'js' || bahasa === 'javascript' || bahasa === 'node') { fs.writeFileSync(fileTmp + '.js', code); cmd = `node ${fileTmp}.js${stdinFile}`; }
+  else if (bahasa === 'cpp' || bahasa === 'c++') { fs.writeFileSync(fileTmp + '.cpp', code); cmd = `g++ ${fileTmp}.cpp -o ${fileTmp} && ${fileTmp}${stdinFile}`; }
+  else if (bahasa === 'c') { fs.writeFileSync(fileTmp + '.c', code); cmd = `gcc ${fileTmp}.c -o ${fileTmp} && ${fileTmp}${stdinFile}`; }
+  else if (bahasa === 'java') { fs.writeFileSync('/tmp/Main.java', code); cmd = `javac /tmp/Main.java && java -cp /tmp Main${stdinFile}`; }
+  else if (bahasa === 'php') { fs.writeFileSync(fileTmp + '.php', code); cmd = `php ${fileTmp}.php${stdinFile}`; }
+  else if (bahasa === 'go') { fs.writeFileSync(fileTmp + '.go', code); cmd = `go run ${fileTmp}.go${stdinFile}`; }
+  else if (bahasa === 'ruby' || bahasa === 'rb') { fs.writeFileSync(fileTmp + '.rb', code); cmd = `ruby ${fileTmp}.rb${stdinFile}`; }
+  else if (bahasa === 'lua') { fs.writeFileSync(fileTmp + '.lua', code); cmd = `lua ${fileTmp}.lua${stdinFile}`; }
+  else if (bahasa === 'rust' || bahasa === 'rs') { fs.writeFileSync(fileTmp + '.rs', code); cmd = `rustc ${fileTmp}.rs -o ${fileTmp} && ${fileTmp}${stdinFile}`; }
+  else if (bahasa === 'csharp' || bahasa === 'c#') { fs.writeFileSync(fileTmp + '.cs', code); cmd = `dotnet script ${fileTmp}.cs 2>&1 || echo "C# di Render butuh project, coba pakai JS saja"`; }
+  else return res.json({ error: 'Bahasa ' + bahasa + ' belum didukung Render. Coba: python, js, cpp, c, java, php, go, ruby, lua, rust' });
+  exec(cmd, { timeout: 10000, maxBuffer: 1024 * 500 }, (err, stdout, stderr) => {
+    try{ fs.unlinkSync(fileTmp + '_input.txt'); }catch(e){}
+    if (err) return res.json({ hasil: 'Error:\n' + (stderr || err.message).slice(0,2000) });
+    res.json({ hasil: (stdout || 'Berjalan, tapi tidak ada output.').slice(0,5000) });
+  });
 });
 const PORT = process.env.PORT || 10000;
 app.listen(PORT, () => console.log('Berjalan ' + PORT + ' | Groq:' + (GROQ_KEY ? 'ADA' : 'TIDAK ADA') + ' OpenRouter:' + (OPENROUTER_KEY ? 'ADA' : 'TIDAK ADA')));
