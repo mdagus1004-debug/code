@@ -60,10 +60,9 @@ body{background:#F2EEE7;color:#3A3733;min-height:100dvh;display:flex;flex-direct
 #diskusiBox{flex:1;overflow-y:auto;margin-bottom:8px}
 .bubble{font-size:13px;padding:8px 10px;background:#EDE9E1;border-radius:10px;margin-bottom:8px;white-space:pre-wrap;word-break:break-word;line-height:1.5;color:#3A3733}
 .bubble.me{background:#8A9A7B;color:#fff;margin-left:15%}
-.diskusi-input{display:flex;gap:6px;padding-top:8px;border-top:1px solid #EDE9E1}
-.diskusi-input input{flex:1;min-width:0;border:1px solid #E0D9CE;border-radius:999px;padding:10px 12px;outline:none;font-size:16px;background:#FDFBF7;color:#3A3733}
-.diskusi-input button{border:none;background:#8A9A7B;color:#fff;padding:10px 14px;border-radius:999px;font-size:12px;white-space:nowrap}
-.diskusi-input button:last-child{background:#FDFBF7;color:#4A463F;border:1px solid #E0D9CE}
+.diskusi-input{display:flex;gap:6px;padding-top:8px;border-top:1px solid #EDE9E1;flex-wrap:wrap}
+.diskusi-input input{flex:1 1 100%;min-width:0;border:1px solid #E0D9CE;border-radius:999px;padding:10px 12px;outline:none;font-size:16px;background:#FDFBF7;color:#3A3733}
+.diskusi-input button{border:1px solid #E0D9CE;background:#FDFBF7;color:#4A463F;padding:10px 14px;border-radius:999px;font-size:12px;white-space:nowrap;flex:1}
 #btnKeBawah{display:none;position:absolute;right:16px;bottom:70px;z-index:5;border:none;background:#8A9A7B;color:#fff;padding:10px 12px;border-radius:999px;font-size:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.2);cursor:pointer}
 #layarHasil{flex:1;display:none;flex-direction:column;padding:0 12px 8px;gap:8px}
 .hasil-judul{background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}
@@ -112,8 +111,8 @@ body.dark #chatInput,body.dark .diskusi-input input{background:#3A3733;color:#E8
 body.dark .bubble{background:#3A3733;color:#E8E0D5}
 body.dark .bubble.me{background:#8A9A7B;color:#fff}
 body.dark #gambarWrap{background:#33302B;border-color:#4A463F}
-body.dark .run-btn,body.dark .ask-row button,body.dark .diskusi-input button{background:#8A9A7B;color:#fff}
-body.dark .diskusi-input button:last-child{background:#3A3733;color:#E8E0D5;border-color:#55504A}
+body.dark .run-btn,body.dark .ask-row button{background:#8A9A7B;color:#fff}
+body.dark .diskusi-input button{background:#3A3733;color:#E8E0D5;border-color:#55504A}
 body.dark #loadingPython{background:#33302B;border-color:#4A463F}
 @media (min-width:768px){ body{max-width:900px;margin:0 auto;border-left:1px solid #E8E0D5;border-right:1px solid #E8E0D5;height:100dvh;overflow:hidden} .scrollArea{overflow-y:auto} #codeBos,#preview{min-height:420px} .bottom{max-width:900px;margin:0 auto} }
 @media (max-width:767px){
@@ -218,7 +217,8 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <button id="btnKeBawah">↓ Chat Baru</button>
 <div class="diskusi-input">
 <input id="diskusiInput" placeholder="Tanya tentang kode ini..." enterkeyhint="send">
-<button id="btnKirimDiskusi">Kirim</button>
+<button id="btnJelaskanDiskusi">Jelaskan</button>
+<button id="btnBuatKodeDiskusi">Buat Kode</button>
 <button id="btnBaruDiskusi">Baru</button>
 </div>
 </div>
@@ -402,7 +402,6 @@ let errTerakhir = (typeof errorTerakhir !== "undefined" && errorTerakhir) ? erro
 if(inp) inp.value = "Tolong jelaskan error ini: " + (cek.pesan || errTerakhir || "di kode saya");
 if(inp) inp.focus();
 }
-// BARU: Enter jalan di laptop + HP, untuk chat & diskusi
 function pasangEnter(id, fungsi){
   let el = document.getElementById(id);
   if(!el) return;
@@ -454,7 +453,9 @@ pasang("btnTemplateTugas", function(){ if(typeof pakaiTemplate5 === "function") 
 pasang("btnTemplateKalkulator", function(){ if(typeof pakaiTemplate5 === "function") pakaiTemplate5('kalkulator'); });
 pasang("btnTemplateUlar", function(){ if(typeof pakaiTemplate5 === "function") pakaiTemplate5('ular'); });
 pasang("btnKeBawah", function(){ scrollDiskusiPintar(true); });
-pasang("btnKirimDiskusi", function(){ if(typeof kirimDiskusi === "function") kirimDiskusi(); });
+pasang("btnJelaskanDiskusi", function(){ if(typeof kirimDiskusiJelaskan === "function") kirimDiskusiJelaskan(); });
+pasang("btnBuatKodeDiskusi", function(){ if(typeof kirimDiskusiBuatKode === "function") kirimDiskusiBuatKode(); });
+pasang("btnKirimDiskusi", function(){ if(typeof kirimDiskusiBuatKode === "function") kirimDiskusiBuatKode(); });
 pasang("btnBaruDiskusi", function(){ if(typeof baruDiskusi === "function") baruDiskusi(); });
 pasang("btnBetulkanHasil", function(){ if(typeof betulkanOtomatis === "function") betulkanOtomatis(); });
 pasang("btnJelaskanErrorHasil", function(){ jelaskanError(); });
@@ -479,9 +480,8 @@ pasang("btnModelBikin", function(e){ if(typeof pilihModel === "function") pilihM
 pasang("btnModelPintar", function(e){ if(typeof pilihModel === "function") pilihModel(e.currentTarget,'pintar'); });
 pasang("btnModelGambar", function(e){ if(typeof pilihModel === "function") pilihModel(e.currentTarget,'gambar'); });
 pasang("btnStopAI", function(){ if(typeof stopAI === "function") stopAI(); });
-// ENTER - ini yang tadi tidak ada
 pasangEnter("chatInput", function(){ if(typeof chatAI === "function") chatAI(); });
-pasangEnter("diskusiInput", function(){ if(typeof kirimDiskusi === "function") kirimDiskusi(); });
+pasangEnter("diskusiInput", function(){ if(typeof kirimDiskusiBuatKode === "function") kirimDiskusiBuatKode(); });
 let inputBackup = document.getElementById("inputPulihkanBackup");
 if(inputBackup) inputBackup.addEventListener("change", function(){ if(this.files[0] && typeof pulihkanBackup === "function") pulihkanBackup(this.files[0]); });
 let inputGaleri = document.getElementById("inputGaleri");
@@ -494,7 +494,6 @@ codeBos.addEventListener("input", function(){ if(typeof onKetik === "function") 
 codeBos.addEventListener("keyup", function(){ if(typeof updateNomorBaris === "function") updateNomorBaris(); });
 codeBos.addEventListener("click", function(){ if(typeof updateNomorBaris === "function") updateNomorBaris(); });
 codeBos.addEventListener("keydown", function(e){
-  // Enter di editor harus tetap bikin baris baru, jangan ditahan
   if(e.key === "Enter"){ return; }
   if(typeof autoTutupKurung === "function") autoTutupKurung(e);
 });
@@ -520,6 +519,6 @@ navigator.serviceWorker.register('sw.js?v=2').catch(function(){});
 <script src="proyek.js"></script>
 <script src="ai.js"></script>
 <script src="app.js"></script>
- <script src="test.js"></script>
+<script src="test.js"></script>
 </body>
 </html>
