@@ -250,3 +250,83 @@ function tampilkanStatusSyntax(hasil){
     el.style.color = "red";
   }
 }
+
+// === TES LOKAL - SUDAH DIPISAH, HANYA DI ERROR.JS ===
+// Tanpa AI, tanpa Render, tanpa internet. Hanya tes script lokal.
+function tesSemuaLokal(){
+  let editor = document.getElementById("codeBos");
+  let outputEl = document.getElementById("output");
+  if(!editor) return;
+
+  let kodeAsli = editor.value;
+  let fileAsli = window.activeFile;
+  let hasil = [];
+  let lulus = 0;
+
+  function cek(nama, dapat, harusAda){
+    let ok = String(dapat||"").includes(harusAda);
+    if(ok) lulus++;
+    hasil.push((ok ? "✅ " : "❌ ") + nama);
+  }
+
+  // Tahan pindah layar selama tes, biar tidak kedip-kedip
+  let tampilAsli = window.tampilLayar;
+  window.tampilLayar = function(){};
+
+  try{
+    // TES 1: Typo
+    window.activeFile = "script.js";
+    editor.value = "fucntion halo(){}";
+    let t1 = betulkanTypoDulu();
+    cek("Typo fucntion -> function", t1.kode, "function");
+
+    // TES 2: Python lupa :
+    window.activeFile = "main.py";
+    editor.value = "def halo()\n  print(1)";
+    betulkanOtomatis();
+    cek("Python def tambah :", editor.value, "def halo():");
+
+    // TES 3: Kurang }
+    window.activeFile = "script.js";
+    editor.value = "function a(){ console.log(1);";
+    betulkanOtomatis();
+    cek("Kurang } ditambah", editor.value, "}");
+
+    // TES 4: Kurang )
+    editor.value = "print(123";
+    betulkanOtomatis();
+    cek("Kurang ) ditambah", editor.value, "print(123)");
+
+    // TES 5: Variabel tidak diubah
+    window.activeFile = "script.js";
+    editor.value = "let skorKu = 10;\nlet skorKu2 = skorKu + 1;";
+    let t5 = betulkanTypoDulu();
+    cek("Variabel skorKu tidak diubah", t5.kode, "skorKu");
+
+    // TES 6: Undo tersimpan
+    let sebelum = (typeof undoStack !== "undefined" ? undoStack.length : 0);
+    editor.value = "TES UNDO 123";
+    if(typeof simpanUndo === "function") simpanUndo();
+    let sesudah = (typeof undoStack !== "undefined" ? undoStack.length : 0);
+    cek("Undo tersimpan", sesudah > sebelum ? "ada" : "", "ada");
+
+  }catch(e){
+    hasil.push("❌ ERROR TES: " + e.message);
+  }
+
+  // Kembalikan semua seperti semula
+  window.tampilLayar = tampilAsli;
+  window.activeFile = fileAsli;
+  editor.value = kodeAsli;
+  if(typeof saveEditor === "function") saveEditor();
+  if(typeof renderTabs === "function") renderTabs();
+  if(typeof cekSyntaxOtomatis === "function") cekSyntaxOtomatis();
+
+  let teks = "=== HASIL TES LOKAL (Script, Tanpa AI) ===\n"
+    + hasil.join("\n")
+    + "\n\nLULUS: " + lulus + " / " + hasil.length
+    + (lulus === hasil.length ? "\n🎉 Semua aman!" : "\n⚠️ Ada yang gagal, jangan upload dulu.");
+
+  if(outputEl) outputEl.textContent = teks;
+  if(typeof tampilLayar === "function") tampilLayar('hasil');
+}
