@@ -137,18 +137,9 @@ function cekantarfile(){
   errors = errors.concat(kumpulfilecssjsyangdipanggil());
 
   // 2. cek fungsi yang dipanggil tapi tidak didefinisikan di file manapun
-  // BARU - Rem 2: Daftar bawaan lengkap, biar Number(), remove(), dll tidak dianggap error lagi
-  let katadilarang = ["if","for","while","switch","catch","function","return","console","alert","prompt","confirm","print","len","parseint","parsefloat","settimeout","setinterval","fetch","require","import","document","window","math","json","localstorage","getelementbyid","queryselector","queryselectorall","addeventlistener","createelement","appendchild",
-  // bawaan JS
-  "number","string","boolean","array","object","isnan","isfinite","encodeuricomponent","decodeuricomponent",
-  // bawaan DOM / browser - yang ada titik di depannya
-  "remove","append","prepend","before","after","replacewith","cloneNode","clonenode","removechild","insertbefore","setattribute","getattribute","removeattribute","classlist","innerhtml","textcontent",
-  // array & string - yang ada titik di depannya
-  "push","pop","shift","unshift","splice","slice","join","split","tostring","tolocalestring","tolowercase","touppercase","trim","trimstart","trimend","includes","indexof","lastindexof","foreach","map","filter","find","findindex","some","every","reduce","sort","reverse","concat","charat","substring","substr","replace","replaceall","match","search","padstart","padend","repeat","startswith","endswith","keys","values","entries","assign","freeze","parse","stringify",
-  // console & lain-lain
-  "log","warn","error","info","table","clear","time","timeend",
-  // python bawaan
-  "append","extend","insert","remove","pop","clear","copy","count","index","add","discard","update","get","items","keys","values","open","range","enumerate","zip","sorted","reversed","sum","min","max","abs","round","int","float","str","bool","list","dict","set","tuple"];
+  // BARU - Tidak punya daftar sendiri lagi. Tanya ke kamus.js.
+  // Kalau kamus.js belum dimuat, pakai daftar kecil darurat biar tidak error.
+  // Tapi kalau kamus.js sudah ada, yang dipakai cuma kamus.js.
 
   Object.keys(files).forEach(namafile => {
     let kodeAsli = files[namafile] || "";
@@ -164,7 +155,10 @@ function cekantarfile(){
     let sudahdilaporkan = {};
     while((m = repanggil.exec(kode)) !== null){
       let nama = m[1];
-      if(katadilarang.includes(nama.toLowerCase())) continue;
+      // BARU - Tanya ke kamus.js: ini orang baik bukan?
+      // kataOrangBaik() di dalam kamus.js sudah ubah jadi huruf kecil sendiri untuk ngecek,
+      // jadi di sini kita tidak perlu ubah apa-apa. Kode asli tetap selamat.
+      if(typeof kataOrangBaik === "function" && kataOrangBaik(nama)) continue;
       if(definisi[nama]) continue;
 
       // BARU - Rem 3: Kalau ada titik di depannya, itu method, bukan fungsi buatan kamu. Lewati.
