@@ -1,4 +1,3 @@
-// === APP.JS - KEPALA SAJA, LOGIKA SUDAH DI error.js / proyek.js / ai.js ===
 window.FILES = {
   "index.html": "<h1>Halo</h1>\n<p>Pilih template di atas, lalu Jalankan</p>",
   "style.css": "body{font-family:sans-serif;padding:20px;}",
@@ -70,7 +69,6 @@ function autoTutupKurung(e){
   editor.selectionStart = editor.selectionEnd = pos + 1;
   saveEditor(); updateInfo();
 }
-// focus editor jangan scroll paksa, biar tidak lompat
 function jalankanLagi(){ jalankan(); tampilLayar('preview'); }
 function tampilkanError(teks){
   if(outputEl){ outputEl.style.display = "block"; outputEl.textContent = teks; }
@@ -101,11 +99,11 @@ function renderTabs(){
   const daftar = getFileTerisi(); const tampil = daftar.length ? daftar : Object.keys(window.FILES);
   tampil.forEach(name=>{
     let b=document.createElement("button"); b.textContent=name; b.className = name===window.activeFile ? "tab active" : "tab";
-    b.onclick=()=>{ saveEditor(); window.activeFile=name; editor.value=window.FILES[name]; updateInfo(); renderTabs(); simpanDB(); undoStack=[]; redoStack=[]; updateTombolUndo(); cekSyntaxOtomatis(); };
-    b.oncontextmenu=(e)=>{ e.preventDefault(); manageFile(name); };
+    b.addEventListener("click", ()=>{ saveEditor(); window.activeFile=name; editor.value=window.FILES[name]; updateInfo(); renderTabs(); simpanDB(); undoStack=[]; redoStack=[]; updateTombolUndo(); cekSyntaxOtomatis(); });
+    b.addEventListener("contextmenu", (e)=>{ e.preventDefault(); manageFile(name); });
     tabsEl.appendChild(b);
   });
-  let add=document.createElement("button"); add.textContent="+ File"; add.className="tab add"; add.onclick=addFile; tabsEl.appendChild(add);
+  let add=document.createElement("button"); add.textContent="+ File"; add.className="tab add"; add.addEventListener("click", addFile); tabsEl.appendChild(add);
   editor.value=window.FILES[window.activeFile]||""; updateInfo(); updateTombolUndo(); cekSyntaxOtomatis();
 }
 function updateInfo(){ let infoBaris = document.getElementById("infoBaris"); if(infoBaris) infoBaris.textContent="Berkas: "+window.activeFile+" ("+getFileTerisi().length+" file) • Tersimpan otomatis"; updateNomorBaris(); }
@@ -233,7 +231,7 @@ function pakaiTemplate5(jenis){
   if(jenis==="kalkulator"){ window.FILES={ "index.html":"<!DOCTYPE html><html><head><link rel='stylesheet' href='style.css'></head><body><h2>Kalkulator</h2><input id='a' type='number' placeholder='Angka 1'><input id='b' type='number' placeholder='Angka 2'><br><button id='btnTambah'>+</button><button id='btnKurang'>-</button><button id='btnKali'>x</button><button id='btnBagi'>:</button><p id='hasil'>Hasil: -</p></body></html>", "style.css":"body{font-family:sans-serif;text-align:center;padding:20px}input{padding:10px;margin:4px}button{padding:10px 16px;margin:4px}", "script.js":"function hitung(op){let a=Number(document.getElementById('a').value);let b=Number(document.getElementById('b').value);let h=0;if(op==='+')h=a+b;if(op==='-')h=a-b;if(op==='*')h=a*b;if(op==='/')h=a/b;document.getElementById('hasil').textContent='Hasil: '+h}document.getElementById('btnTambah').onclick=function(){hitung('+')};document.getElementById('btnKurang').onclick=function(){hitung('-')};document.getElementById('btnKali').onclick=function(){hitung('*')};document.getElementById('btnBagi').onclick=function(){hitung('/')};", "data.json":'{}', "README.md":"# Kalkulator" }; }
   window.activeFile="index.html"; renderTabs(); simpanDB(); jalankan();
 }
-(function(){ let s=document.getElementById("symbols"); if(!s) return; ["<",">","{","}","(",")","[","]",";","=","\"","'","/","_","-"].forEach(ch=>{ let b=document.createElement("button"); b.textContent=ch; b.onclick=()=>{ simpanUndo(); let pos=editor.selectionStart; editor.value=editor.value.slice(0,pos)+ch+editor.value.slice(pos); editor.focus(); editor.selectionStart=editor.selectionEnd=pos+1; saveEditor(); simpanDB(); }; s.appendChild(b); }); })();
+(function(){ let s=document.getElementById("symbols"); if(!s) return; ["<",">","{","}","(",")","[","]",";","=","\"","'","/","_","-"].forEach(ch=>{ let b=document.createElement("button"); b.textContent=ch; b.addEventListener("click", ()=>{ simpanUndo(); let pos=editor.selectionStart; editor.value=editor.value.slice(0,pos)+ch+editor.value.slice(pos); editor.focus(); editor.selectionStart=editor.selectionEnd=pos+1; saveEditor(); simpanDB(); }); s.appendChild(b); }); })();
 (async()=>{
   let jatahBox = document.getElementById("jatahBox");
   if(jatahBox) jatahBox.textContent="Hari ini sudah tanya: "+getJatah().hitung+" / 50 kali";
