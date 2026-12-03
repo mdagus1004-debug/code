@@ -1,10 +1,18 @@
 // === ERROR.JS - CUMA URUS ERROR, TIDAK URUS YANG LAIN ===
 let errorTerakhir = null;
 const TYPO = { "funtion":"function","fuction":"function","funciton":"function","consol":"console","consoel":"console","documen":"document","documnet":"document","getElementByid":"getElementById","alret":"alert","aleart":"alert","retrun":"return","retun":"return","pritn":"print","prnt":"print","improt":"import","fromm":"from","ture":"true","flase":"false","nul":"null","undfined":"undefined","lenght":"length","lenth":"length","innerHTLM":"innerHTML","innerHtml":"innerHTML" };
+
+// === BARU: BANTU CARI KATA YANG BERDIRI SENDIRI ===
+// Supaya "document" yang sudah benar tidak dianggap "documen" yang salah
+function escapeRegex(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+function regexKata(kata){ return new RegExp("\\b" + escapeRegex(kata) + "\\b", "g"); }
+
 function cariTypo(kode){
   for(let salah in TYPO){
-    let idx = kode.indexOf(salah);
-    if(idx !== -1){
+    let re = regexKata(salah);
+    let m = re.exec(kode);
+    if(m){
+      let idx = m.index;
       let sebelum = kode.slice(0, idx).split("\n");
       return { baris: sebelum.length, kolom: sebelum[sebelum.length-1].length + 1, kataSalah: salah, kataBetul: TYPO[salah] };
     }
@@ -119,9 +127,13 @@ function betulkanOtomatis(){
   if(typeof simpanUndo === "function") simpanUndo();
   let kode = editor.value || "";
   let diubah = [];
+
+  // A: CUMA GANTI KATA YANG BERDIRI SENDIRI (pakai \b)
+  // Jadi "document" tidak akan jadi "documentt" lagi
   for(let salah in TYPO){
-    if(kode.includes(salah)){
-      kode = kode.split(salah).join(TYPO[salah]);
+    let re = regexKata(salah);
+    if(re.test(kode)){
+      kode = kode.replace(regexKata(salah), TYPO[salah]);
       diubah.push(salah + " → " + TYPO[salah]);
     }
   }
@@ -143,17 +155,30 @@ function betulkanOtomatis(){
     let buka = (kode.match(/<div/g)||[]).length, tutup = (kode.match(/<\/div>/g)||[]).length;
     if(buka > tutup){ kode += "\n" + "</div>".repeat(buka-tutup); diubah.push("tambah " + (buka-tutup) + " penutup </div>"); }
   }
+
+  // B: JUJUR - KALAU TIDAK ADA YANG DIGANTI, JANGAN BILANG BERHASIL
   if(!diubah.length){
-    if(outputEl) outputEl.textContent = "Tidak ada error gampang yang bisa dibetulkan otomatis di " + window.activeFile + ". Coba Perbaiki File Ini di menu Lainnya untuk error yang susah.";
+    if(outputEl) outputEl.textContent = "Tidak ada yang perlu dibetulkan di " + window.activeFile + ". Kodenya sudah benar, silakan JALANKAN.";
+    let indo = document.getElementById("indoBox");
+    if(indo){ indo.style.display = "block"; indo.textContent = "Tidak ada yang perlu dibetulkan. Sudah benar."; }
     tampilLayar('hasil');
     return;
   }
+
   editor.value = kode;
   if(typeof saveEditor === "function") saveEditor();
   if(typeof renderTabs === "function") renderTabs();
   if(typeof simpanDB === "function") simpanDB();
-  cekSyntaxOtomatis();
-  if(outputEl) outputEl.textContent = "✅ Berhasil dibetulkan otomatis (tanpa AI, tanpa makan jatah):\n" + diubah.join("\n") + "\n\nSilakan JALANKAN lagi.";
+
+  // Cek lagi habis dibetulkan, biar tidak bohong
+  let hasilBaru = cekSyntaxOtomatis();
+  if(hasilBaru.aman){
+    if(outputEl) outputEl.textContent = "✅ Berhasil dibetulkan beneran (tanpa AI, tanpa makan jatah):\n" + diubah.join("\n") + "\n\nSilakan JALANKAN lagi.";
+  } else {
+    if(outputEl) outputEl.textContent = "Sudah dibetulkan ini:\n" + diubah.join("\n") + "\n\nTapi masih ada error lain di Baris " + hasilBaru.baris + ": " + hasilBaru.pesan + "\nIni bukan typo gampang, coba Perbaiki File Ini di menu Lainnya.";
+  }
+  let indo2 = document.getElementById("indoBox");
+  if(indo2){ indo2.style.display = "none"; indo2.textContent = ""; }
   tampilLayar('hasil');
 }
 function jelaskanError(){
