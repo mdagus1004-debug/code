@@ -1,5 +1,5 @@
 // Backend Koding Kamu - 4 MODEL: Groq + OpenRouter + Gambar Galeri/Kamera
-// VERSI TUKANG - Pendek, langsung file, tidak ceramah
+// VERSI 2 PROMPT, 2 FUNGSI DISKUSI - Jelaskan panjang, Buat Kode kode saja
 const express = require('express');
 const cors = require('cors');
 const { exec } = require('child_process');
@@ -35,11 +35,9 @@ function potongFiles(files) { if (!files || typeof files !== 'object') return ''
 function potongCode(code) { return String(code || '').slice(0, 20000); }
 function bersihkanCode(teks){ if(!teks) return ''; let m = teks.match(/```[a-z]*\n?([\s\S]*?)```/i); if(m) return m[1].trim(); return teks.trim(); }
 function buangFileKosong(files){ if(!files) return {}; let bersih = {}; Object.keys(files).forEach(k => { let isi = String(files[k] || '').trim(); if(isi !== '' && isi !== '{}' && isi !== '# Proyek Saya') bersih[k] = files[k]; }); return bersih; }
-// BARU: penjelasan dipotong jadi 1 kalimat pendek saja
 function potongPenjelasan(teks, fallback){
   if(!teks) return fallback;
   let bersih = String(teks).replace(/```[\s\S]*?```/g, '').replace(/\n+/g, ' ').trim();
-  // ambil kalimat pertama saja
   let titik = bersih.indexOf('.');
   if(titik > 10 && titik < 200) bersih = bersih.slice(0, titik+1);
   return bersih.slice(0, 200) || fallback;
@@ -127,14 +125,27 @@ function toMessages(history){
   return history.slice(-5).map(x => ({ role: x.role === 'model' ? 'assistant' : 'user', content: String(x.text || '').slice(0, 1500) }));
 }
 
+// ============ BARU: 2 PROMPT DISKUSI ============
+// PROMPT 1: JELASKAN - boleh panjang lebar
+const PROMPT_DISKUSI_JELASKAN = `Kamu adalah guru koding. Jelaskan dengan panjang lebar, bahasa Indonesia sederhana. Jelaskan: apa yang salah, kenapa salah, di baris berapa, cara betulkannya. Boleh cerita panjang. JANGAN kasih kode lengkap, contoh kecil saja.`;
+// PROMPT 2: BUAT KODE - kode saja, tanpa cerita
+const PROMPT_DISKUSI_BUAT = `Kamu adalah mesin pembuat kode. ATURAN WAJIB: 1) Jawab HANYA dengan kode lengkap, 1 blok kode saja. 2) DILARANG menjelaskan, DILARANG cerita, DILARANG bilang 'berikut', 'sudah diperbaiki'. 3) DILARANG potong kode. Kirim sampai habis walau ratusan baris. 4) Jangan ada kata-kata di luar kode.`;
+
 app.get('/health', (req, res) => res.send('Hidup. Backend Koding Kamu 4 Model berjalan.'));
 app.post('/buat', async (req, res) => {
   let gambar = req.body.gambar || null;
   if (req.body.modeDiskusi) {
+    // BARU: pakai mode dari ai.js, bukan lagi 1 prompt yang sama
+    let mode = req.body.mode || "buat";
+    // Kalau ai.js kirim instruksi, pakai itu. Kalau tidak, pakai prompt bawaan di sini.
+    let systemPrompt = req.body.instruksi || (mode === "jelaskan" ? PROMPT_DISKUSI_JELASKAN : PROMPT_DISKUSI_BUAT);
     let history = toMessages(req.body.history);
-    let konteks = `Kamu bantu diskusi code File Dinamis. File sekarang (hanya yang terisi):\n${potongFiles(req.body.files)}\nJawab Bahasa Indonesia sederhana, maksimal 3 kalimat. Jangan buat code baru kecuali diminta. Jangan sarankan buat file kosong.`;
-    let messages = [{ role: 'user', content: konteks }, ...history];
+    let konteks = `File sekarang (hanya yang terisi):\n${potongFiles(req.body.files)}\nPermintaan user: ${req.body.permintaan || ""}`;
+    // System prompt harus dikirim sebagai role system, baru AI patuh
+    let messages = [{ role: 'system', content: systemPrompt }, { role: 'user', content: konteks }, ...history];
     let r = await tanyaAI(messages, req.body.model, gambar);
+    // BARU: kalau mode Buat Kode, jangan dipotong jadi 1 kalimat. Kirim apa adanya.
+    // Kalau mode Jelaskan, kirim apa adanya juga, biar panjang.
     return res.json(r);
   }
   if (req.body.proyek === '1') {
