@@ -8,6 +8,8 @@ window.FILES = {
 };
 window.activeFile = "index.html";
 window.proyekMode = "5";
+let fileTerhapusTerakhir = null;
+let isiTerakhirBackup = "";
 let pyodideSiap = null;
 let editor = document.getElementById("codeBos");
 let outputEl = document.getElementById("output");
@@ -68,11 +70,7 @@ function autoTutupKurung(e){
   editor.selectionStart = editor.selectionEnd = pos + 1;
   saveEditor(); updateInfo();
 }
-if(editor){
-  editor.addEventListener("focus", ()=>{
-    setTimeout(()=>{ editor.scrollIntoView({block:"center", behavior:"smooth"}); }, 300);
-  });
-}
+// focus editor jangan scroll paksa, biar tidak lompat
 function jalankanLagi(){ jalankan(); tampilLayar('preview'); }
 function tampilkanError(teks){
   if(outputEl){ outputEl.style.display = "block"; outputEl.textContent = teks; }
@@ -192,7 +190,6 @@ function jalankanLua(){ saveEditor(); simpanDB(); if(!window.fengari){ tampilkan
 function gantiProyek(mode){ window.proyekMode=mode; document.getElementById("btn1File")?.classList.toggle("aktif",mode==="1"); document.getElementById("btn5File")?.classList.toggle("aktif",mode==="5"); let t1=document.getElementById("tabs1"); let ft=document.getElementById("fileTabs"); if(t1) t1.style.display=mode==="1"?"flex":"none"; if(ft) ft.style.display=mode==="1"?"none":"flex"; let ip=document.getElementById("infoProyek"); if(ip) ip.textContent="Proyek: "+(mode==="1"?"1 File":"File Dinamis"); }
 let ukuranFont=14; function ubahUkuran(d){ ukuranFont=Math.max(10,Math.min(22,ukuranFont+d)); if(editor) editor.style.fontSize=ukuranFont+"px"; }
 function layarPenuh(){ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
-// === PWA INSTALL BENERAN - BARU, GANTI YANG LAMA ===
 let deferredPrompt = null;
 let sudahInstall = false;
 window.addEventListener("beforeinstallprompt", (e) => {
