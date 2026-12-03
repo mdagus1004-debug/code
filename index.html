@@ -47,12 +47,13 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
 .main{display:flex;flex-direction:column;overflow:visible;padding:0 12px 8px;gap:8px}
 #symbols{display:flex;gap:4px;overflow-x:auto}
 #symbols button{border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:8px;font-family:monospace}
-#codeBos{width:100%;min-height:260px;border:1px solid #eee;border-radius:12px;padding:12px;font-family:monospace;font-size:14px;resize:vertical;outline:none;background:#fff}
+/* PROPORSIONAL: Kode dan Preview tingginya SAMA, pakai dvh bukan px mati */
+#codeBos{width:100%;height:58dvh;min-height:340px;border:1px solid #eee;border-radius:12px;padding:12px;font-family:monospace;font-size:14px;resize:vertical;outline:none;background:#fff}
 #infoBaris,#nomorBaris,#jatahBox,#infoProyek,#diskusiInfo{font-size:11px;color:#888}
 #output{font-size:12px;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px;max-height:70px;overflow:auto;white-space:pre-wrap}
 #indoBox{display:none;font-size:13px;background:#fffbe6;border:1px solid #ffe58f;border-radius:12px;padding:8px;white-space:pre-wrap}
 #previewWrap{display:flex;flex-direction:column}
-#preview{width:100%;height:calc(100dvh - 130px);border:1px solid #eee;border-radius:12px;background:#fff}
+#preview{width:100%;height:58dvh;min-height:340px;border:1px solid #eee;border-radius:12px;background:#fff}
 #kotakErrorPreview{display:none;background:#ffe0e0;color:#c00;padding:10px;border-radius:10px;margin-bottom:8px;font-size:13px;white-space:pre-wrap}
 #linkBox{display:none;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px}
 #linkBox input{width:100%;border:1px solid #ddd;border-radius:999px;padding:8px;margin:6px 0}
@@ -73,6 +74,17 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
 #pilihanModel{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 #pilihanModel button{flex:1;border:1px solid #ddd;background:#fff;padding:9px 2px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
 #pilihanModel button.aktif{background:#111;color:#fff}
+/* PROPORSIONAL HP + LAPTOP - jangan pakai px mati untuk tinggi */
+@media (min-width:768px){
+  body{max-width:900px;margin:0 auto;border-left:1px solid #eee;border-right:1px solid #eee}
+  #codeBos,#preview{height:62vh;min-height:420px;font-size:15px}
+  .bottom{max-width:900px;margin:0 auto;width:100%}
+}
+@media (min-width:1100px){
+  body{max-width:1100px}
+  #codeBos,#preview{height:65vh;min-height:480px}
+  .bottom{max-width:1100px}
+}
 </style>
 </head>
 <body>
