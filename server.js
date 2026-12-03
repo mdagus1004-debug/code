@@ -13,12 +13,13 @@ app.get(['/server.js', '/simpanan.json', '/package.json'], (req, res) => res.sta
 const GROQ_KEY = process.env.GROQ_API_KEY;
 const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY;
 
-// 1=Cepat Groq, 2=Bikin Particle, 3=Pintar Ultra, 4=Gambar Super VL
+// 1=GPT-OSS, 2=Particle, 3=Nemotron Ultra, 4=Super VL
+// Kunci cepat/bikin/pintar/gambar JANGAN diganti, karena app.js pakai kunci ini
 const MODEL_MAP = {
-  cepat: { provider: 'groq', model: 'openai/gpt-oss-120b', label: 'Cepat - Groq' },
-  bikin: { provider: 'openrouter', model: 'particle/particle-1', label: 'Bikin Kode - Particle' },
-  pintar: { provider: 'openrouter', model: 'nvidia/nemotron-3-ultra-550b', label: 'Pintar - Ultra' },
-  gambar: { provider: 'openrouter', model: 'nvidia/nemotron-3.5-super-vl', label: 'Gambar - Super VL' }
+  cepat: { provider: 'groq', model: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B' },
+  bikin: { provider: 'openrouter', model: 'particle/particle-1', label: 'Particle-1' },
+  pintar: { provider: 'openrouter', model: 'nvidia/nemotron-3-ultra-550b', label: 'Nemotron Ultra 550B' },
+  gambar: { provider: 'openrouter', model: 'nvidia/nemotron-3.5-super-vl', label: 'Super VL' }
 };
 const URUTAN_FALLBACK = {
   cepat: ['cepat', 'bikin', 'pintar'],
