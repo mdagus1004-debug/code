@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Koding Kamu - 5 File</title>
+<title>Koding Kamu - 10 File</title>
 <meta name="theme-color" content="#111827">
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script src="https://unpkg.com/fengari-web/dist/fengari-web.js"></script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h2>Koding Kamu + Gemini <span class="badge">5 File</span></h2>
+<h2>Koding Kamu + Gemini <span class="badge">10 File</span></h2>
 
 <div class="toolbar">
 <button onclick="gantiMode()">Mode</button>
@@ -25,7 +25,7 @@
 </div>
 
 <div class="chatbox">
-<input id="chatInput" placeholder="Tanya Gemini: Buatkan game ular 5 file...">
+<input id="chatInput" placeholder="Tanya Gemini: Buatkan game ular 10 file...">
 <button onclick="chatAI()">Buatkan</button>
 </div>
 
@@ -39,30 +39,26 @@
 
 <div class="proyek-bar">
 <button id="btn1File" onclick="gantiProyek('1')">1 File - Robot</button>
-<button id="btn5File" class="aktif" onclick="gantiProyek('5')">5 File - Web Lengkap</button>
+<button id="btn5File" class="aktif" onclick="gantiProyek('5')">10 File - Web Lengkap</button>
 </div>
 
 <div class="diskusi-head" onclick="toggleDiskusi()"><b>Diskusi</b><span id="diskusiPanah">▼ Buka</span></div>
 <div id="diskusiWrap" style="display:none">
 <div class="diskusi-info"><span id="diskusiInfo">Mode: Hemat | Diskusi: 0/5 | Hari ini: 0 tanya</span><button onclick="baruDiskusi()">Baru</button></div>
 <div class="diskusi-box" id="diskusiBox"></div>
-<div class="diskusi-input"><input id="diskusiInput" placeholder="Diskusi: tanya tentang 5 file ini..."><button onclick="kirimDiskusi()">Kirim</button></div>
+<div class="diskusi-input"><input id="diskusiInput" placeholder="Diskusi: tanya tentang 10 file ini..."><button onclick="kirimDiskusi()">Kirim</button></div>
 </div>
 
-<div class="label-kecil">Template 5 File:</div>
+<div class="label-kecil">Template 10 File:</div>
 <div class="template">
-<button onclick="pakaiTemplate5('ular')">Game Ular - 5 File</button>
-<button onclick="pakaiTemplate5('tugas')">Daftar Tugas - 5 File</button>
-<button onclick="pakaiTemplate5('kalkulator')">Kalkulator - 5 File</button>
+<button onclick="pakaiTemplate5('ular')">Game Ular - 10 File</button>
+<button onclick="pakaiTemplate5('tugas')">Daftar Tugas - 10 File</button>
+<button onclick="pakaiTemplate5('kalkulator')">Kalkulator - 10 File</button>
 </div>
 
-<div class="tabs" id="tabs5">
-<button id="tab-index.html" class="aktif" onclick="tukarFile('index.html')">index.html</button>
-<button id="tab-style.css" onclick="tukarFile('style.css')">style.css</button>
-<button id="tab-script.js" onclick="tukarFile('script.js')">script.js</button>
-<button id="tab-data.json" onclick="tukarFile('data.json')">data.json</button>
-<button id="tab-README.md" onclick="tukarFile('README.md')">README.md</button>
-</div>
+<!-- TAB BARU: DINAMIS, MAKS 10 FILE, NAMA BEBAS -->
+<div class="label-kecil">File Kamu (maks 10, tekan lama tab untuk Ganti / Hapus):</div>
+<div class="tabs" id="fileTabs"></div>
 
 <div class="tabs" id="tabs1" style="display:none">
 <button id="tab-js" onclick="tukarFile('js')">JS</button>
@@ -70,13 +66,14 @@
 <button id="tab-html" onclick="tukarFile('html')">HTML</button>
 </div>
 
-<div class="info"><span id="infoBaris">Berkas: index.html</span><span id="infoProyek">Proyek: 5 File</span></div>
+<div class="info"><span id="infoBaris">Berkas: index.html</span><span id="infoProyek">Proyek: 10 File</span></div>
 <div id="symbols"></div>
 <textarea id="codeBos" spellcheck="false" oninput="onKetik()"></textarea>
 
 <div class="btn-row">
 <button class="btn-run" onclick="jalankan()">Jalankan</button>
-<button class="btn-fix" onclick="betulkan()">Perbaiki</button>
+<button class="btn-fix" onclick="betulkanPerFile()">Perbaiki File Ini</button>
+<button class="btn-fix" onclick="betulkanSemua()">Perbaiki Semua</button>
 <button class="btn-copy" onclick="salinKode()">Salin</button>
 </div>
 <div class="btn-row"><button class="btn-jelaskan" onclick="jelaskanKode()">Jelaskan dengan Bahasa Manusia</button></div>
@@ -91,9 +88,9 @@
 
 <div class="riwayat"><b>Riwayat:</b><div id="riwayatList">Belum ada riwayat.</div></div>
 <div id="indoBox"></div>
-<div id="output">Hasil akan muncul di sini. Pilih template 5 File di atas, tekan Jalankan.</div>
-<div id="previewWrap"><h4>Aplikasi Kamu - 5 File Gabung Jadi 1:</h4><iframe id="preview"></iframe></div>
-<small>5 File • Diskusi 5 Chat • Hemat / Cepat / Pintar</small>
+<div id="output">Hasil akan muncul di sini. Pilih template 10 File di atas, tekan Jalankan.</div>
+<div id="previewWrap"><h4>Aplikasi Kamu - 10 File Gabung Jadi 1:</h4><iframe id="preview"></iframe></div>
+<small>10 File • Diskusi 5 Chat • Hemat / Cepat / Pintar</small>
 
 <script src="app.js"></script>
 </body>
