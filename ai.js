@@ -4,6 +4,7 @@ let diskusiHistory = [];
 let abortCtrl = null;
 let gambarTerpilih = null;
 let namaGambarTerpilih = "";
+let errorTerakhir = "";
 // JATAH DIMATIKAN - PAKAI SENDIRI, BEBAS TANYA SEPUASNYA
 const MAX_JATAH = 999999;
 function getBackend(){ return (document.getElementById("renderUrl")?.value || "https://code-5kb0.onrender.com").trim().replace(/\/$/,""); }
@@ -58,6 +59,7 @@ async function betulkanSemua(){
   let outputEl = document.getElementById("output");
   if(!tambahJatah()) return; saveEditor(); simpanDB(); if(!confirm("Betulkan semua file? Ini lebih lama.")) return; if(outputEl) outputEl.textContent="Memperbaiki semua file..."; tampilLayar('hasil');
   let data=await panggilBackend("/betulkan",{files:window.FILES, model:modelPilih, proyek:window.proyekMode||"5", gambar:gambarTerpilih});
+  if(data.error){ tampilkanError(data.error); return; }
   if(data.files){ window.FILES=data.files; let editor = document.getElementById("codeBos"); editor.value=window.FILES[window.activeFile]; renderTabs(); simpanDB(); }
   if(outputEl) outputEl.textContent=data.hasil||"Selesai! Semua dibetulkan";
   tampilLayar('hasil');
@@ -65,7 +67,7 @@ async function betulkanSemua(){
 async function jelaskanKode(){
   let outputEl = document.getElementById("output");
   let editor = document.getElementById("codeBos");
-  if(typeof errorTerakhir !== "undefined" && errorTerakhir || !cekSyntax().aman){ jelaskanError(); return; }
+  if(errorTerakhir || !cekSyntax().aman){ jelaskanError(); return; }
   saveEditor(); if(outputEl) outputEl.textContent="Koding Kamu sedang menjelaskan..."; tampilLayar('hasil'); let indo=document.getElementById("indoBox");
   let data=await panggilBackend("/jelaskan",{files:window.FILES, code:editor.value, model:modelPilih, gambar:gambarTerpilih});
   let teks=data.hasil||data.error||"Tidak bisa menjelaskan"; if(indo){ indo.style.display="block"; indo.textContent=teks; } if(outputEl) outputEl.textContent="Penjelasan sudah muncul di Tab Hasil di kotak kuning.";
