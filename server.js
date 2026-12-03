@@ -26,10 +26,12 @@ app.get(['/server.js', '/simpanan.json', '/package.json'], (req, res) => res.sta
 
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
 
+// === SUDAH DIPERBAIKI - SESUAI JATAH GRATIS KAMU ===
+// Urutan dari paling pintar sampai paling bodoh, sesuai foto Rate Limit kamu
 const GRUP_MODEL = {
-  hemat: ["gemini-2.5-flash-lite", "gemini-2.0-flash-lite"],
-  cepat: ["gemini-2.5-flash", "gemini-2.0-flash"],
-  pintar: ["gemini-2.5-pro", "gemini-2.5-flash"]
+  hemat: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"],
+  cepat: ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3-flash", "gemini-3.1-flash", "gemini-3.5-flash-lite"],
+  pintar: ["gemini-4-hydrogen", "gemini-3-pro", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3-flash"]
 };
 
 const URUTAN_FALLBACK = {
