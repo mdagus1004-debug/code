@@ -40,8 +40,12 @@ function betulkanTypoDulu(){
       // Peraturan 3: Kalau ini nama variabel kamu, LEWATI. Jangan sentuh.
       if(namaKamu.has(kata)) continue;
 
-      // PELINDUNG VARIABEL MIRIP: Kalau muncul 2x atau lebih, LEWATI.
-      if(hitungKata[kata] >= 2) continue;
+       // PELINDUNG VARIABEL MIRIP: Kalau muncul 2x atau lebih, LEWATI.
+      // KECUALI kalau itu huruf ganda, contoh: documentttttt -> document
+      // Itu jelas bukan nama variabel, itu jari ketahan.
+      let kataKempesAwal = kata.toLowerCase().replace(/(.)\1+/g, "$1");
+      let ituHurufGandaTypo = kataKempesAwal !== kata.toLowerCase() && typeof kataBetul === "function" && kataBetul(kataKempesAwal, window.activeFile);
+      if(!ituHurufGandaTypo && hitungKata[kata] >= 2) continue;
 
       // Kalau kata ini sudah benar di kamus, LEWATI
       if(typeof kataBetul === "function" && kataBetul(kata, window.activeFile)) continue;
