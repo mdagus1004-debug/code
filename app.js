@@ -86,7 +86,6 @@ function sembunyikanErrorPreview(){
   let baru = document.getElementById("kotakErrorPreview");
   if(baru) baru.style.display = "none";
 }
-// === LOADING PYTHON + WORKER - BARU ===
 let pythonWorker = null;
 function tampilLoadingPython(tampil, teks, persen){
   let box = document.getElementById("loadingPython");
@@ -156,7 +155,6 @@ function jalankan(){
 }
 window.addEventListener("message", (e)=>{ if(e.data && e.data.type === 'err'){ tampilkanError("Error di Preview: " + e.data.msg); } });
 function jalankanJS1File(){ try{ let logs=[]; let lamaLog=console.log; console.log=(...a)=>logs.push(a.join(" ")); let hasil=eval(editor.value); console.log=lamaLog; if(outputEl) outputEl.textContent=(logs.join("\n")+"\n"+(hasil!==undefined?"Hasil: "+hasil:"")).trim()||"Jalan, tapi tidak ada print."; tampilLayar('hasil'); }catch(e){ tampilkanError("Error JS: "+e.message); } }
-// === JALANKAN PYTHON VIA WORKER - SUDAH DIPERBAIKI ===
 async function jalankanPython(){
   saveEditor(); simpanDB();
   let code = editor.value || "";
@@ -194,7 +192,43 @@ function jalankanLua(){ saveEditor(); simpanDB(); if(!window.fengari){ tampilkan
 function gantiProyek(mode){ window.proyekMode=mode; document.getElementById("btn1File")?.classList.toggle("aktif",mode==="1"); document.getElementById("btn5File")?.classList.toggle("aktif",mode==="5"); let t1=document.getElementById("tabs1"); let ft=document.getElementById("fileTabs"); if(t1) t1.style.display=mode==="1"?"flex":"none"; if(ft) ft.style.display=mode==="1"?"none":"flex"; let ip=document.getElementById("infoProyek"); if(ip) ip.textContent="Proyek: "+(mode==="1"?"1 File":"File Dinamis"); }
 let ukuranFont=14; function ubahUkuran(d){ ukuranFont=Math.max(10,Math.min(22,ukuranFont+d)); if(editor) editor.style.fontSize=ukuranFont+"px"; }
 function layarPenuh(){ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
-function installPWA(){ alert("Di Chrome: titik 3 > Tambahkan ke Layar Utama / Install App"); }
+// === PWA INSTALL BENERAN - BARU, GANTI YANG LAMA ===
+let deferredPrompt = null;
+let sudahInstall = false;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  let btns = document.querySelectorAll("button");
+  btns.forEach(b => {
+    if(b.textContent.includes("Install")){
+      b.textContent = "⬇ Install Koding Kamu";
+      b.style.background = "#111";
+      b.style.color = "#fff";
+      b.style.fontWeight = "800";
+    }
+  });
+});
+window.addEventListener("appinstalled", () => { deferredPrompt = null; sudahInstall = true; });
+async function installPWA(){
+  if(sudahInstall || window.matchMedia("(display-mode: standalone)").matches){
+    alert("Koding Kamu sudah ter-install di HP kamu. Cek di menu HP / Layar Utama.");
+    return;
+  }
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    let pilihan = await deferredPrompt.userChoice;
+    if(pilihan.outcome === "accepted"){ alert("Terima kasih! Koding Kamu sedang di-install..."); }
+    else { alert("Install dibatalkan. Kamu bisa coba lagi dari Pengaturan > Install."); }
+    deferredPrompt = null;
+    return;
+  }
+  let isIPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  if(isIPhone){
+    alert("Di iPhone: Tekan tombol Bagikan (kotak + panah ke atas) > Tambahkan ke Layar Utama > Tambah");
+  } else {
+    alert("Belum bisa Install otomatis.\n\nCoba:\n1. Refresh halaman ini dulu, tunggu 5 detik\n2. Di Chrome: titik 3 (kanan atas) > Install aplikasi / Tambahkan ke Layar Utama\n\nPastikan buka lewat https (GitHub Pages), bukan file://");
+  }
+}
 function pakaiTemplate5(jenis){
   if(!confirm("Ganti semua file di proyek ini dengan template "+jenis+"?")) return;
   if(jenis==="ular"){ window.FILES={ "index.html":"<!DOCTYPE html><html><head><meta charset='utf-8'><link rel='stylesheet' href='style.css'></head><body><h2>Game Ular</h2><canvas id='c' width='300' height='300'></canvas><p id='skor'>Skor: 0</p><button id='btnMulai'>Mulai</button></body></html>", "style.css":"body{font-family:sans-serif;text-align:center}canvas{border:2px solid #333;background:#fff}", "script.js":"let c=document.getElementById('c');let x=c.getContext('2d');let ular=[{x:5,y:5}];let arah={x:1,y:0};let makan={x:8,y:8};let skor=0;let jalan=false;document.getElementById('btnMulai').onclick=function(){if(jalan)return;jalan=true;setInterval(gambar,150)};function gambar(){let kepala={x:ular[0].x+arah.x,y:ular[0].y+arah.y};ular.unshift(kepala);if(kepala.x===makan.x&&kepala.y===makan.y){skor++;document.getElementById('skor').textContent='Skor: '+skor;makan={x:Math.floor(Math.random()*15),y:Math.floor(Math.random()*15)}}else ular.pop();x.clearRect(0,0,300,300);x.fillStyle='red';x.fillRect(makan.x*20,makan.y*20,20,20);x.fillStyle='green';ular.forEach(p=>x.fillRect(p.x*20,p.y*20,20,20))}document.addEventListener('keydown',e=>{if(e.key==='ArrowUp')arah={x:0,y:-1};if(e.key==='ArrowDown')arah={x:0,y:1};if(e.key==='ArrowLeft')arah={x:-1,y:0};if(e.key==='ArrowRight')arah={x:1,y:0}})", "data.json":'{"nama":"Game Ular"}', "README.md":"# Game Ular" }; }
