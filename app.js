@@ -86,6 +86,17 @@ function sembunyikanErrorPreview(){
   let baru = document.getElementById("kotakErrorPreview");
   if(baru) baru.style.display = "none";
 }
+// === LOADING PYTHON + WORKER - BARU ===
+let pythonWorker = null;
+function tampilLoadingPython(tampil, teks, persen){
+  let box = document.getElementById("loadingPython");
+  let teksEl = document.getElementById("loadingPythonTeks");
+  let bar = document.getElementById("loadingPythonBar");
+  if(!box) return;
+  box.style.display = tampil ? "block" : "none";
+  if(teks && teksEl) teksEl.textContent = teks;
+  if(persen !== undefined && bar) bar.style.width = persen + "%";
+}
 function getFileTerisi(){ return Object.keys(window.FILES).filter(n => window.FILES[n] && window.FILES[n].trim() !== ""); }
 function renderTabs(){
   let tabsEl = document.getElementById("fileTabs");
@@ -145,7 +156,40 @@ function jalankan(){
 }
 window.addEventListener("message", (e)=>{ if(e.data && e.data.type === 'err'){ tampilkanError("Error di Preview: " + e.data.msg); } });
 function jalankanJS1File(){ try{ let logs=[]; let lamaLog=console.log; console.log=(...a)=>logs.push(a.join(" ")); let hasil=eval(editor.value); console.log=lamaLog; if(outputEl) outputEl.textContent=(logs.join("\n")+"\n"+(hasil!==undefined?"Hasil: "+hasil:"")).trim()||"Jalan, tapi tidak ada print."; tampilLayar('hasil'); }catch(e){ tampilkanError("Error JS: "+e.message); } }
-async function jalankanPython(){ saveEditor(); simpanDB(); let code=editor.value||""; if(code.includes("input(")){ tampilkanError("Error: input() tidak bisa di web."); return; } if(!window.loadPyodide){ tampilkanError("Error: Pyodide belum dimuat."); return; } if(outputEl) outputEl.textContent="Memuat Python..."; tampilLayar('hasil'); try{ if(!pyodideSiap) pyodideSiap=window.loadPyodide(); let py=await pyodideSiap; let out=[]; py.setStdout({batched:(s)=>out.push(s)}); py.setStderr({batched:(s)=>out.push("Error: "+s)}); await py.runPythonAsync(code); if(outputEl) outputEl.textContent=out.join("")||"(Berjalan, tapi tidak ada print)"; }catch(e){ tampilkanError("Error Python: "+e.message); } }
+// === JALANKAN PYTHON VIA WORKER - SUDAH DIPERBAIKI ===
+async function jalankanPython(){
+  saveEditor(); simpanDB();
+  let code = editor.value || "";
+  if(code.includes("input(")){ tampilkanError("Error: input() tidak bisa di web."); return; }
+  tampilLoadingPython(true, "Sedang siapkan Python...", 10);
+  if(outputEl) outputEl.textContent = "⏳ Tunggu, Python sedang disiapkan di belakang layar...";
+  tampilLayar('hasil');
+  if(!pythonWorker){
+    try{ pythonWorker = new Worker("worker.js"); }
+    catch(err){
+      tampilLoadingPython(false);
+      tampilkanError("Browser ini tidak dukung Worker: " + err.message + "\nCoba buka lewat GitHub Pages, jangan buka file langsung (file://).");
+      return;
+    }
+    pythonWorker.onmessage = function(e){
+      let data = e.data || {};
+      if(data.tipe === "status"){
+        tampilLoadingPython(true, data.teks, data.persen);
+      } else if(data.tipe === "selesai"){
+        tampilLoadingPython(false);
+        if(outputEl) outputEl.textContent = data.hasil;
+      } else if(data.tipe === "error"){
+        tampilLoadingPython(false);
+        tampilkanError("Error Python: " + data.pesan);
+      }
+    };
+    pythonWorker.onerror = function(err){
+      tampilLoadingPython(false);
+      tampilkanError("Error Worker Python: " + (err.message || "Worker gagal jalan. Pastikan file worker.js ada di GitHub dan buka lewat https, bukan file://"));
+    };
+  }
+  pythonWorker.postMessage({ tipe: "python", kode: code });
+}
 function jalankanLua(){ saveEditor(); simpanDB(); if(!window.fengari){ tampilkanError("Error: Fengari belum dimuat."); return; } try{ let out=[]; let L=fengari.luaL_newstate(); fengari.luaL_openlibs(L); fengari.lua_pushcfunction(L,(L2)=>{ let n=fengari.lua_gettop(L2); let arr=[]; for(let i=1;i<=n;i++) arr.push(fengari.lua_tojsstring(L2,i)); out.push(arr.join(" ")); return 0; }); fengari.lua_setglobal(L,"print"); let status=fengari.luaL_dostring(L, fengari.to_luastring(editor.value||"")); if(status!==0){ let err=fengari.lua_tojsstring(L,-1); tampilkanError("Error Lua: "+err); return; } if(outputEl) outputEl.textContent=out.join("\n")||"(Berjalan, tapi tidak ada print)"; tampilLayar('hasil'); }catch(e){ tampilkanError("Error Lua: "+e.message); } }
 function gantiProyek(mode){ window.proyekMode=mode; document.getElementById("btn1File")?.classList.toggle("aktif",mode==="1"); document.getElementById("btn5File")?.classList.toggle("aktif",mode==="5"); let t1=document.getElementById("tabs1"); let ft=document.getElementById("fileTabs"); if(t1) t1.style.display=mode==="1"?"flex":"none"; if(ft) ft.style.display=mode==="1"?"none":"flex"; let ip=document.getElementById("infoProyek"); if(ip) ip.textContent="Proyek: "+(mode==="1"?"1 File":"File Dinamis"); }
 let ukuranFont=14; function ubahUkuran(d){ ukuranFont=Math.max(10,Math.min(22,ukuranFont+d)); if(editor) editor.style.fontSize=ukuranFont+"px"; }
