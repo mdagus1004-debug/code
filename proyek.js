@@ -1,11 +1,10 @@
 // === PROYEK.JS - CUMA URUS PROYEK + FILE + SIMPAN + BACKUP ===
+// CATATAN: fileTerhapusTerakhir & isiTerakhirBackup sudah dibuat di app.js, jangan dibuat lagi di sini, nanti dobel dan error
 let DAFTAR_PROYEK = [];
 try { DAFTAR_PROYEK = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ DAFTAR_PROYEK = []; }
 let ID_PROYEK_AKTIF = localStorage.getItem("id_proyek_aktif") || "";
 const MAX_PROYEK = 30;
 const MAX_FILE = 20;
-let fileTerhapusTerakhir = null;
-let isiTerakhirBackup = "";
 
 function simpanDaftarProyek(){
   try{
