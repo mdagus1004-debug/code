@@ -13,6 +13,32 @@ const KAMUS_BETUL = {
   json: ["true","false","null"],
   ts: ["function","return","const","let","var","if","else","for","while","interface","type","enum","class","extends","implements","import","from","export","default","async","await","true","false","null","undefined","string","number","boolean","any","void","unknown","never","object","Array","Promise","Record","Partial","Pick","Omit","readonly","public","private","protected","static","constructor","this","super","try","catch","finally","throw","new","typeof","keyof","in","of","as","satisfies","string","number","boolean","extends","implements","namespace","declare","module","abstract","is","asserts"]
 };
+// BARU - Daftar orang baik terpusat. Cuma di sini yang diubah kalau ada kata baru.
+// Semua file lain (cekantarfile.js, file betulkan typo) TIDAK BOLEH punya daftar sendiri lagi, mereka tanya ke sini.
+let DAFTAR_ORANG_BAIK = null;
+function bangunDaftarOrangBaik(){
+  if(DAFTAR_ORANG_BAIK) return DAFTAR_ORANG_BAIK;
+  let gabung = new Set();
+  // 1. Ambil semua dari KAMUS_BETUL, semua bahasa
+  Object.keys(KAMUS_BETUL).forEach(bahasa=>{
+    KAMUS_BETUL[bahasa].forEach(kata=> gabung.add(kata.toLowerCase()));
+  });
+  // 2. Tambah yang belum ada di KAMUS_BETUL tapi juga orang baik
+  // Ini yang tadi bikin remove() & Number() salah, karena tidak ada di daftar kecil
+  ["remove","append","prepend","before","after","replacewith","scrollintoview","tofixed","tostring","tolocalestring","valueof","hasownproperty","charat","charcodeat","at","flat","flatmap","from","isarray","isinteger","isfinite","parsefloat","parseint","encodeuri","decodeuri","encodeuricomponent","decodeuricomponent","settimeout","setinterval","cleartimeout","clearinterval","requestanimationframe","addeventlistener","removeeventlistener","dispatchevent","queryselector","queryselectorall","getelementbyid","getelementsbyclassname","getelementsbytagname","createelement","createtextnode","clonenode","insertbefore","replacechild","removechild","appendchild","setattribute","getattribute","removeattribute","hasattribute","classlist","dataset","parentnode","parentelement","nextelementsibling","previouselementsibling","firstelementchild","lastelementchild","innerhtml","outerhtml","textcontent","innertext","scrolltop","scrollleft","clientwidth","clientheight","offsetwidth","offsetheight","getboundingclientrect","focus","blur","click","submit","reset","preventdefault","stoppropagation","stopimmediatepropagation","target","currenttarget","codebos","chatinput","diskusiinput"].forEach(kata=> gabung.add(kata.toLowerCase()));
+  DAFTAR_ORANG_BAIK = gabung;
+  return DAFTAR_ORANG_BAIK;
+}
+function kataOrangBaik(nama){
+  if(!nama) return false;
+  return bangunDaftarOrangBaik().has(String(nama).toLowerCase());
+}
+// BARU - Untuk tambah orang baik baru dari file lain, tanpa ubah file ini manual
+// Contoh: tambahOrangBaik("scrollIntoView")
+function tambahOrangBaik(nama){
+  if(!nama) return;
+  bangunDaftarOrangBaik().add(String(nama).toLowerCase());
+}
 function urutanHuruf(kata){
   let hasil = "";
   let sebelum = "";
@@ -63,6 +89,8 @@ function bahasaDariFile(namaFile){
 }
 function kataBetul(kata, namaFile){
   if(!kata) return true;
+  // BARU - Kalau sudah orang baik, langsung betul, tidak usah cek kamus per bahasa
+  if(typeof kataOrangBaik === "function" && kataOrangBaik(kata)) return true;
   let bahasa = bahasaDariFile(namaFile || (typeof App !== "undefined" ? App.activeFile : ""));
   let daftar = KAMUS_BETUL[bahasa] || KAMUS_BETUL.js;
   if(daftar.includes(kata)) return true;
