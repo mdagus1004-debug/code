@@ -18,7 +18,6 @@ const MAX_JATAH = 50;
 const MAX_PROYEK = 30;
 let fileTerhapusTerakhir = null;
 let pyodideSiap = null;
-
 const tabsEl = document.getElementById("fileTabs");
 const editor = document.getElementById("codeBos");
 const chatInput = document.getElementById("chatInput");
@@ -35,33 +34,43 @@ if(editor){
     setTimeout(()=>{ editor.scrollIntoView({block:"center", behavior:"smooth"}); }, 300);
   });
 }
-// --- PINDAH LAYAR: KODE <-> PREVIEW FULL ---
+// --- PINDAH LAYAR: KODE <-> PREVIEW <-> DISKUSI - SUDAH BETUL ---
 function tampilLayar(mana){
   let kode = document.getElementById("layarKode");
   let prev = document.getElementById("layarPreview");
+  let disk = document.getElementById("layarDiskusi");
   let tabK = document.getElementById("tabKode");
   let tabP = document.getElementById("tabPreview");
+  let tabD = document.getElementById("tabDiskusi");
+  if(kode) kode.style.display = "none";
+  if(prev) prev.style.display = "none";
+  if(disk) disk.style.display = "none";
+  document.body.classList.remove('mode-preview','mode-diskusi');
+  [tabK, tabP, tabD].forEach(t => t && t.classList.remove("aktif"));
   if(mana === "preview"){
-    if(kode) kode.style.display = "none";
-    if(prev) prev.style.display = "block";
-    if(tabK) tabK.classList.remove("aktif");
+    if(prev) prev.style.display = "flex";
+    document.body.classList.add('mode-preview');
     if(tabP) tabP.classList.add("aktif");
-    window.scrollTo(0,0);
+  } else if(mana === "diskusi"){
+    if(disk) disk.style.display = "flex";
+    document.body.classList.add('mode-diskusi');
+    if(tabD) tabD.classList.add("aktif");
+    let w = document.getElementById("diskusiWrap"); if(w) w.style.display = "flex";
+    let b = document.getElementById("diskusiBox"); if(b) b.scrollTop = b.scrollHeight;
   } else {
-    if(kode) kode.style.display = "block";
-    if(prev) prev.style.display = "none";
+    if(kode) kode.style.display = "flex";
     if(tabK) tabK.classList.add("aktif");
-    if(tabP) tabP.classList.remove("aktif");
-    window.scrollTo(0,0);
   }
+  let sa = document.querySelector('.scrollArea'); if(sa) sa.scrollTop = 0;
 }
 function jalankanLagi(){
   jalankan();
+  tampilLayar('preview');
 }
 function tampilkanError(teks){
   if(outputEl){ outputEl.style.display = "block"; outputEl.textContent = teks; }
   let baru = document.getElementById("kotakErrorPreview");
-  if(baru){ baru.style.display = "block"; baru.textContent = "⚠️ ERROR: " + teks + "\n\nTekan Balik ke Kode untuk betulkan."; }
+  if(baru){ baru.style.display = "block"; baru.textContent = "⚠️ ERROR: " + teks + "\n\nTekan Kode untuk betulkan."; }
   tampilLayar('preview');
 }
 function sembunyikanErrorPreview(){
@@ -91,7 +100,6 @@ function pilihGambar(file, sumber){
       if(prev) prev.src = gambarTerpilih;
       if(nama) nama.textContent = namaGambarTerpilih;
       if(outputEl) outputEl.textContent = "Gambar dari " + sumber + " sudah terpilih. Sekarang tulis pertanyaan, lalu tekan Buatkan. Model Gambar akan dipakai.";
-      // Kalau pilih gambar, auto pindah ke model Gambar
       let btns = document.querySelectorAll("#pilihanModel button");
       btns.forEach(b=>b.classList.remove("aktif"));
       if(btns[3]) btns[3].classList.add("aktif");
@@ -244,7 +252,7 @@ async function jelaskanKode(){
   let data=await panggilBackend("/jelaskan",{files:FILES, code:editor.value, model:modelPilih, gambar:gambarTerpilih});
   let teks=data.hasil||data.error||"Tidak bisa menjelaskan"; if(indo){ indo.style.display="block"; indo.textContent=teks; } if(outputEl) outputEl.textContent="Penjelasan sudah muncul di kotak kuning.";
 }
-function toggleDiskusi(){ let w=document.getElementById("diskusiWrap"); let panah=document.getElementById("diskusiPanah"); let buka=w.style.display==="none"; w.style.display=buka?"block":"none"; if(panah) panah.textContent=buka?"▲ Tutup":"▼ Buka"; }
+function toggleDiskusi(){ tampilLayar('diskusi'); }
 function baruDiskusi(){ diskusiHistory=[]; if(diskusiBox) diskusiBox.innerHTML=""; updateDiskusiInfo(); }
 function updateDiskusiInfo(){ if(diskusiInfo) diskusiInfo.textContent=`Mode: ${modelPilih} | Diskusi: ${diskusiHistory.length/2|0}/5 | Hari ini: ${getJatah().hitung} tanya`; }
 async function kirimDiskusi(){
