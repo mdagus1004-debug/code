@@ -84,6 +84,19 @@
 <button class="btn-clear" onclick="bersihkan()">Hapus</button>
 </div>
 
+<!-- BARU: BACKUP + PULIHKAN + HAPUS SIMPANAN -->
+<div class="btn-row">
+<button class="btn-down" onclick="unduhBackup()" style="background:#065F46">⬇ Backup</button>
+<button class="btn-down" onclick="pulihkanVersiTerakhir()" style="background:#92400E">↩ Pulihkan 5 Menit Lalu</button>
+</div>
+<div class="btn-row">
+<label class="btn-down" style="background:#1D4ED8;text-align:center;cursor:pointer">
+  ⬆ Pulihkan File
+  <input type="file" accept=".json" onchange="pulihkanBackup(this.files[0])" style="display:none">
+</label>
+<button class="btn-clear" onclick="hapusSimpanan()" style="background:#991B1B">Hapus Simpanan HP</button>
+</div>
+
 <div id="linkBox"><b>Link Kamu Sudah Jadi</b><br><span class="link-sub">Kirim link ini ke teman kamu:</span><input id="linkHasil" readonly><button onclick="salinLink()">Salin Link</button></div>
 
 <div class="riwayat"><b>Riwayat:</b><div id="riwayatList">Belum ada riwayat.</div></div>
