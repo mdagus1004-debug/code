@@ -1,5 +1,10 @@
+// ================= app.js =================
+// File ini yang atur editor, tab file, dan jalankan
+// Semua sudah dibetulkan, komentar pakai Bahasa Indonesia
+
 if(!window.App) window.App = { files: {}, activeFile: "index.html", proyekMode: "5", proyek: [], idProyekAktif: null };
 if(!App.files["index.html"]) App.files = { "index.html": "<h1>Halo</h1>\n<p>Pilih template di atas, lalu Jalankan</p>", "style.css": "body{font-family:sans-serif;padding:20px;}", "script.js": "console.log('jalan');", "data.json": "{}", "README.md": "# Proyek Saya" };
+
 let fileTerhapusTerakhir = null;
 let isiTerakhirBackup = "";
 let pyodideSiap = null;
@@ -7,11 +12,14 @@ let editor = document.getElementById("codeBos");
 let outputEl = document.getElementById("output");
 let previewEl = document.getElementById("preview");
 let previewWrap = document.getElementById("previewWrap");
+
 if(localStorage.getItem("modeGelap")==="1") document.body.classList.add("dark");
 function gantiMode(){
   let gelap = document.body.classList.toggle("dark");
   localStorage.setItem("modeGelap", gelap ? "1" : "0");
 }
+
+// ---------- Undo / Redo ----------
 let undoStack = [];
 let redoStack = [];
 let sedangUndoRedo = false;
@@ -75,6 +83,8 @@ function sembunyikanErrorPreview(){
   let baru = document.getElementById("kotakErrorPreview");
   if(baru) baru.style.display = "none";
 }
+
+// ---------- Python ----------
 let pythonWorker = null;
 function tampilLoadingPython(tampil, teks, persen){
   let box = document.getElementById("loadingPython");
@@ -85,11 +95,18 @@ function tampilLoadingPython(tampil, teks, persen){
   if(teks && teksEl) teksEl.textContent = teks;
   if(persen !== undefined && bar) bar.style.width = persen + "%";
 }
+
+// ---------- File dan Tab ----------
+// Hitung file yang sudah ada isinya, untuk info di atas
 function getFileTerisi(){ return Object.keys(App.files).filter(n => App.files[n] && App.files[n].trim() !== ""); }
+
+// PERBAIKAN 1: Tampilkan SEMUA file, bukan cuma yang terisi
+// Dulu: cuma file terisi yang tampil, file baru yang masih kosong tidak kelihatan
+// Sekarang: semua file tampil, walau masih kosong
 function renderTabs(){
   let tabsEl = document.getElementById("fileTabs");
   if(!tabsEl) return; tabsEl.innerHTML="";
-  const daftar = getFileTerisi(); const tampil = daftar.length ? daftar : Object.keys(App.files);
+  const tampil = Object.keys(App.files);
   tampil.forEach(name=>{
     let b=document.createElement("button"); b.textContent=name; b.className = name===App.activeFile ? "tab active" : "tab";
     b.addEventListener("click", ()=>{ saveEditor(); App.activeFile=name; editor.value=App.files[name]; updateInfo(); renderTabs(); simpanDB(); undoStack=[]; redoStack=[]; updateTombolUndo(); cekSyntaxOtomatis(); });
@@ -99,9 +116,10 @@ function renderTabs(){
   let add=document.createElement("button"); add.textContent="+ File"; add.className="tab add"; add.addEventListener("click", addFile); tabsEl.appendChild(add);
   editor.value=App.files[App.activeFile]||""; updateInfo(); updateTombolUndo(); cekSyntaxOtomatis();
 }
-function updateInfo(){ let infoBaris = document.getElementById("infoBaris"); if(infoBaris) infoBaris.textContent="Berkas: "+App.activeFile+" ("+getFileTerisi().length+" file) • Tersimpan otomatis"; updateNomorBaris(); }
+function updateInfo(){ let infoBaris = document.getElementById("infoBaris"); if(infoBaris) infoBaris.textContent="Berkas: "+App.activeFile+" ("+getFileTerisi().length+" file terisi, total "+Object.keys(App.files).length+" file) • Tersimpan otomatis"; updateNomorBaris(); }
 function updateNomorBaris(){ let el=document.getElementById("nomorBaris"); if(!el || !editor) return; let jml=(editor.value||"").split("\n").length; let pos=editor.selectionStart||0; let baris=(editor.value||"").slice(0,pos).split("\n").length; el.textContent="Baris "+baris+" / "+jml; }
 function saveEditor(){ if(App.activeFile && editor) App.files[App.activeFile]=editor.value; }
+
 let timerSimpan; let timerUndo; let timerCek;
 function onKetik(){
   saveEditor(); updateInfo();
@@ -109,14 +127,51 @@ function onKetik(){
   clearTimeout(timerSimpan); timerSimpan = setTimeout(()=>{ simpanDB(); }, 500);
   clearTimeout(timerCek); timerCek = setTimeout(()=>{ cekSyntaxOtomatis(); }, 1000);
 }
-function addFile(){ if(Object.keys(App.files).length>=20){ alert("Sudah 20 file, hapus dulu satu"); return; } let name=prompt("Nama file baru (contoh: player.js, musuh.css):"); if(!name) return; name=name.trim(); if(!name.includes(".")){ alert("Harus ada titiknya, contoh: player.js"); return; } if(App.files[name]){ alert("File sudah ada"); return; } App.files[name]=""; App.activeFile=name; renderTabs(); simpanDB(); }
-function manageFile(name){ let pilih=prompt("File: "+name+"\nKetik: GANTI / HAPUS / batal"); if(!pilih) return; pilih=pilih.toLowerCase().trim(); if(pilih==="hapus"){ if(Object.keys(App.files).length<=1){ alert("Minimal 1 file"); return; } if(!confirm("Hapus "+name+"?")) return; fileTerhapusTerakhir={nama:name, isi:App.files[name]}; delete App.files[name]; App.activeFile=Object.keys(App.files)[0]; renderTabs(); simpanDB(); } if(pilih==="ganti"){ let baru=prompt("Nama baru untuk "+name); if(!baru||!baru.includes(".")){ alert("Harus ada titiknya"); return; } if(App.files[baru]){ alert("Nama sudah dipakai"); return; } App.files[baru]=App.files[name]; delete App.files[name]; if(App.activeFile===name) App.activeFile=baru; renderTabs(); simpanDB(); } }
-function kembalikanFileTerhapus(){ if(!fileTerhapusTerakhir){ alert("Tidak ada file yang baru dihapus"); return; } if(App.files[fileTerhapusTerakhir.nama]){ alert("File itu sudah ada lagi"); return; } App.files[fileTerhapusTerakhir.nama]=fileTerhapusTerakhir.isi; App.activeFile=fileTerhapusTerakhir.nama; fileTerhapusTerakhir=null; renderTabs(); simpanDB(); }
+
+// PERBAIKAN 2: Cek nama file pakai "in", bukan pakai nilai
+// Dulu: if(App.files[nama]) -> file kosong dianggap belum ada, jadi bisa buat nama sama berkali-kali
+// Sekarang: if(nama in App.files) -> file kosong pun ketahuan sudah ada
+function addFile(){
+  if(Object.keys(App.files).length>=20){ alert("Sudah 20 file, hapus dulu satu"); return; }
+  let name=prompt("Nama file baru (contoh: player.js, musuh.css):");
+  if(!name) return; name=name.trim();
+  if(!name.includes(".")){ alert("Harus ada titiknya, contoh: player.js"); return; }
+  if(name in App.files){ alert("File "+name+" sudah ada, ganti namanya dulu"); return; }
+  App.files[name]=""; App.activeFile=name; renderTabs(); simpanDB();
+}
+function manageFile(name){
+  let pilih=prompt("File: "+name+"\nKetik: GANTI / HAPUS / batal");
+  if(!pilih) return; pilih=pilih.toLowerCase().trim();
+  if(pilih==="hapus"){
+    if(Object.keys(App.files).length<=1){ alert("Minimal 1 file"); return; }
+    if(!confirm("Hapus "+name+"?")) return;
+    fileTerhapusTerakhir={nama:name, isi:App.files[name]};
+    delete App.files[name]; App.activeFile=Object.keys(App.files)[0]; renderTabs(); simpanDB();
+  }
+  if(pilih==="ganti"){
+    let baru=prompt("Nama baru untuk "+name);
+    if(!baru||!baru.includes(".")){ alert("Harus ada titiknya"); return; }
+    // PERBAIKAN 2 juga di sini
+    if(baru in App.files){ alert("Nama "+baru+" sudah dipakai"); return; }
+    App.files[baru]=App.files[name]; delete App.files[name];
+    if(App.activeFile===name) App.activeFile=baru; renderTabs(); simpanDB();
+  }
+}
+function kembalikanFileTerhapus(){
+  if(!fileTerhapusTerakhir){ alert("Tidak ada file yang baru dihapus"); return; }
+  if(fileTerhapusTerakhir.nama in App.files){ alert("File itu sudah ada lagi"); return; }
+  App.files[fileTerhapusTerakhir.nama]=fileTerhapusTerakhir.isi; App.activeFile=fileTerhapusTerakhir.nama; fileTerhapusTerakhir=null; renderTabs(); simpanDB();
+}
 function cariDiFile(){ let kata=prompt("Cari kata apa di file "+App.activeFile+"?"); if(!kata) return; let teks=editor.value||""; let idx=teks.toLowerCase().indexOf(kata.toLowerCase()); if(idx===-1){ alert("Tidak ketemu: "+kata); return; } editor.focus(); editor.selectionStart=idx; editor.selectionEnd=idx+kata.length; }
 function salinSemuaFile(){ saveEditor(); simpanDB(); let terisi = getFileTerisi(); let semua=terisi.map(n=>"=== "+n+" ===\n"+App.files[n]).join("\n\n"); navigator.clipboard.writeText(semua).then(()=>alert("Semua "+terisi.length+" file terisi disalin")); }
 function salinKode(){ saveEditor(); simpanDB(); navigator.clipboard.writeText(editor.value).then(()=>alert("Disalin: "+App.activeFile)); }
 function download(){ saveEditor(); simpanDB(); let blob=new Blob([editor.value],{type:"text/plain"}); let a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=App.activeFile; a.click(); }
 function bersihkan(){ simpanUndo(); if(!confirm("Hapus isi file "+App.activeFile+"?")) return; App.files[App.activeFile]=""; editor.value=""; renderTabs(); simpanDB(); }
+
+// ---------- Jalankan ----------
+// Cara kerja jalan sekaligus (8-10 file):
+// index.html jadi kapten, semua .css digabung jadi 1, semua .js digabung jadi 1, lalu dimasukkan ke dalam index.html
+// Jadi tekan Jalankan di index.html saja, semua ikut jalan
 function jalankan(){
   saveEditor(); simpanDB();
   sembunyikanErrorPreview();
@@ -134,7 +189,9 @@ function jalankan(){
   }
   if(App.proyekMode==="1"){ if(App.activeFile.endsWith(".py")) return jalankanPython(); if(App.activeFile.endsWith(".lua")) return jalankanLua(); if(App.activeFile.endsWith(".js")) return jalankanJS1File(); if(outputEl) outputEl.textContent="Mode 1 File tidak bisa ditampilkan sebagai web."; tampilLayar('hasil'); return; }
   if(App.activeFile.endsWith(".py")) return jalankanPython(); if(App.activeFile.endsWith(".lua")) return jalankanLua();
-  let html=App.files["index.html"]||"<h1>Belum ada index.html</h1>"; let css=Object.keys(App.files).filter(n=>n.endsWith(".css")).map(n=>App.files[n]).join("\n"); let js=Object.keys(App.files).filter(n=>n.endsWith(".js")).map(n=>App.files[n]).join("\n");
+  let html=App.files["index.html"]||"<h1>Belum ada index.html</h1>";
+  let css=Object.keys(App.files).filter(n=>n.endsWith(".css")).map(n=>App.files[n]).join("\n");
+  let js=Object.keys(App.files).filter(n=>n.endsWith(".js")).map(n=>App.files[n]).join("\n");
   let gabung = html.replace(/<script[^>]*src=["'][^"']+["'][^>]*><\/script>/gi, "");
   if(gabung.includes("</head>")) gabung=gabung.replace("</head>","<style>"+css+"</style></head>"); else gabung="<style>"+css+"</style>"+gabung;
   let jsAman = "<script>\nwindow.onerror=function(m){parent.postMessage({type:'err',msg:String(m)},'*')};\n" + js + "\n</script>";
@@ -160,20 +217,11 @@ async function jalankanPython(){
     }
     pythonWorker.onmessage = function(e){
       let data = e.data || {};
-      if(data.tipe === "status"){
-        tampilLoadingPython(true, data.teks, data.persen);
-      } else if(data.tipe === "selesai"){
-        tampilLoadingPython(false);
-        if(outputEl) outputEl.textContent = data.hasil;
-      } else if(data.tipe === "error"){
-        tampilLoadingPython(false);
-        tampilkanError("Error Python: " + data.pesan);
-      }
+      if(data.tipe === "status"){ tampilLoadingPython(true, data.teks, data.persen); }
+      else if(data.tipe === "selesai"){ tampilLoadingPython(false); if(outputEl) outputEl.textContent = data.hasil; }
+      else if(data.tipe === "error"){ tampilLoadingPython(false); tampilkanError("Error Python: " + data.pesan); }
     };
-    pythonWorker.onerror = function(err){
-      tampilLoadingPython(false);
-      tampilkanError("Error Worker Python: " + (err.message || "Worker gagal jalan. Pastikan file worker.js ada di GitHub dan buka lewat https, bukan file://"));
-    };
+    pythonWorker.onerror = function(err){ tampilLoadingPython(false); tampilkanError("Error Worker Python: " + (err.message || "Worker gagal jalan. Pastikan file worker.js ada di GitHub dan buka lewat https, bukan file://")); };
   }
   pythonWorker.postMessage({ tipe: "python", kode: code });
 }
@@ -181,42 +229,25 @@ function jalankanLua(){ saveEditor(); simpanDB(); if(!window.fengari){ tampilkan
 function gantiProyek(mode){ App.proyekMode=mode; document.getElementById("btn1File")?.classList.toggle("aktif",mode==="1"); document.getElementById("btn5File")?.classList.toggle("aktif",mode==="5"); let t1=document.getElementById("tabs1"); let ft=document.getElementById("fileTabs"); if(t1) t1.style.display=mode==="1"?"flex":"none"; if(ft) ft.style.display=mode==="1"?"none":"flex"; let ip=document.getElementById("infoProyek"); if(ip) ip.textContent="Proyek: "+(mode==="1"?"1 File":"File Dinamis"); }
 let ukuranFont=14; function ubahUkuran(d){ ukuranFont=Math.max(10,Math.min(22,ukuranFont+d)); if(editor) editor.style.fontSize=ukuranFont+"px"; }
 function layarPenuh(){ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
+
+// ---------- Install PWA ----------
 let deferredPrompt = null;
 let sudahInstall = false;
 window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault();
-  deferredPrompt = e;
+  e.preventDefault(); deferredPrompt = e;
   let btns = document.querySelectorAll("button");
-  btns.forEach(b => {
-    if(b.textContent.includes("Install")){
-      b.textContent = "⬇ Install Koding Kamu";
-      b.style.background = "#111";
-      b.style.color = "#fff";
-      b.style.fontWeight = "800";
-    }
-  });
+  btns.forEach(b => { if(b.textContent.includes("Install")){ b.textContent = "⬇ Install Koding Kamu"; b.style.background = "#111"; b.style.color = "#fff"; b.style.fontWeight = "800"; } });
 });
 window.addEventListener("appinstalled", () => { deferredPrompt = null; sudahInstall = true; });
 async function installPWA(){
-  if(sudahInstall || window.matchMedia("(display-mode: standalone)").matches){
-    alert("Koding Kamu sudah ter-install di HP kamu. Cek di menu HP / Layar Utama.");
-    return;
-  }
-  if(deferredPrompt){
-    deferredPrompt.prompt();
-    let pilihan = await deferredPrompt.userChoice;
-    if(pilihan.outcome === "accepted"){ alert("Terima kasih! Koding Kamu sedang di-install..."); }
-    else { alert("Install dibatalkan. Kamu bisa coba lagi dari Pengaturan > Install."); }
-    deferredPrompt = null;
-    return;
-  }
+  if(sudahInstall || window.matchMedia("(display-mode: standalone)").matches){ alert("Koding Kamu sudah ter-install di HP kamu. Cek di menu HP / Layar Utama."); return; }
+  if(deferredPrompt){ deferredPrompt.prompt(); let pilihan = await deferredPrompt.userChoice; if(pilihan.outcome === "accepted"){ alert("Terima kasih! Koding Kamu sedang di-install..."); } else { alert("Install dibatalkan. Kamu bisa coba lagi dari Pengaturan > Install."); } deferredPrompt = null; return; }
   let isIPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
-  if(isIPhone){
-    alert("Di iPhone: Tekan tombol Bagikan (kotak + panah ke atas) > Tambahkan ke Layar Utama > Tambah");
-  } else {
-    alert("Belum bisa Install otomatis.\n\nCoba:\n1. Refresh halaman ini dulu, tunggu 5 detik\n2. Di Chrome: titik 3 (kanan atas) > Install aplikasi / Tambahkan ke Layar Utama\n\nPastikan buka lewat https (GitHub Pages), bukan file://");
-  }
+  if(isIPhone){ alert("Di iPhone: Tekan tombol Bagikan (kotak + panah ke atas) > Tambahkan ke Layar Utama > Tambah"); }
+  else { alert("Belum bisa Install otomatis.\n\nCoba:\n1. Refresh halaman ini dulu, tunggu 5 detik\n2. Di Chrome: titik 3 (kanan atas) > Install aplikasi / Tambahkan ke Layar Utama\n\nPastikan buka lewat https (GitHub Pages), bukan file://"); }
 }
+
+// ---------- Template ----------
 function pakaiTemplate5(jenis){
   if(!confirm("Ganti semua file di proyek ini dengan template "+jenis+"?")) return;
   if(jenis==="ular"){ App.files={ "index.html":"<!DOCTYPE html><html><head><meta charset='utf-8'><link rel='stylesheet' href='style.css'></head><body><h2>Game Ular</h2><canvas id='c' width='300' height='300'></canvas><p id='skor'>Skor: 0</p><button id='btnMulai'>Mulai</button></body></html>", "style.css":"body{font-family:sans-serif;text-align:center}canvas{border:2px solid #333;background:#fff}", "script.js":"let c=document.getElementById('c');let x=c.getContext('2d');let ular=[{x:5,y:5}];let arah={x:1,y:0};let makan={x:8,y:8};let skor=0;let jalan=false;document.getElementById('btnMulai').onclick=function(){if(jalan)return;jalan=true;setInterval(gambar,150)};function gambar(){let kepala={x:ular[0].x+arah.x,y:ular[0].y+arah.y};ular.unshift(kepala);if(kepala.x===makan.x&&kepala.y===makan.y){skor++;document.getElementById('skor').textContent='Skor: '+skor;makan={x:Math.floor(Math.random()*15),y:Math.floor(Math.random()*15)}}else ular.pop();x.clearRect(0,0,300,300);x.fillStyle='red';x.fillRect(makan.x*20,makan.y*20,20,20);x.fillStyle='green';ular.forEach(p=>x.fillRect(p.x*20,p.y*20,20,20))}document.addEventListener('keydown',e=>{if(e.key==='ArrowUp')arah={x:0,y:-1};if(e.key==='ArrowDown')arah={x:0,y:1};if(e.key==='ArrowLeft')arah={x:-1,y:0};if(e.key==='ArrowRight')arah={x:1,y:0}})", "data.json":'{"nama":"Game Ular"}', "README.md":"# Game Ular" }; }
@@ -225,14 +256,17 @@ function pakaiTemplate5(jenis){
   App.activeFile="index.html"; renderTabs(); simpanDB(); jalankan();
 }
 (function(){ let s=document.getElementById("symbols"); if(!s) return; ["<",">","{","}","(",")","[","]",";","=","\"","'","/","_","-"].forEach(ch=>{ let b=document.createElement("button"); b.textContent=ch; b.addEventListener("click", ()=>{ simpanUndo(); let pos=editor.selectionStart; editor.value=editor.value.slice(0,pos)+ch+editor.value.slice(pos); editor.focus(); editor.selectionStart=editor.selectionEnd=pos+1; saveEditor(); simpanDB(); }); s.appendChild(b); }); })();
+
+// ---------- Mulai Aplikasi ----------
 (async()=>{
   let jatahBox = document.getElementById("jatahBox");
   if(jatahBox) jatahBox.textContent="Hari ini sudah tanya: "+getJatah().hitung+" / 50 kali";
   let id=new URLSearchParams(location.search).get("lihat");
   if(id){
-    try{ let r=await fetch(getBackend()+"/lihat/"+id); let d=await r.json(); if(d.files){ buatProyekBaru("Dari Link " + id); App.files = d.files; App.activeFile = Object.keys(App.files)[0]; renderTabs(); simpanDB(); } else if(d.code){ editor.value=d.code; App.files[App.activeFile]=d.code; renderTabs(); simpanDB(); } else { let lama=await muatDB(); if(lama){ App.files=lama; let fa=await muatFileAktifDB(); if(fa && App.files[fa]) App.activeFile=fa; } renderTabs(); } }catch(e){ renderTabs(); }
+    try{ let r=await fetch(getBackend()+"/lihat/"+id); let d=await r.json(); if(d.files){ buatProyekBaru("Dari Link " + id); App.files = JSON.parse(JSON.stringify(d.files)); App.activeFile = Object.keys(App.files)[0]; renderTabs(); simpanDB(); } else if(d.code){ editor.value=d.code; App.files[App.activeFile]=d.code; renderTabs(); simpanDB(); } else { let lama=await muatDB(); if(lama){ App.files=lama; let fa=await muatFileAktifDB(); if(fa && App.files[fa]) App.activeFile=fa; } renderTabs(); } }catch(e){ renderTabs(); }
   } else {
-    if(App.proyek.length){ let p = App.proyek.find(x=>x.id===App.idProyekAktif) || App.proyek[0]; App.idProyekAktif = p.id; App.files = p.files; App.activeFile = p.fileAktif && p.files[p.fileAktif] ? p.fileAktif : Object.keys(App.files)[0]; }
+    // PERBAIKAN: pakai fotokopi, bukan kertas yang sama, biar proyek tidak ketimpa
+    if(App.proyek.length){ let p = App.proyek.find(x=>x.id===App.idProyekAktif) || App.proyek[0]; App.idProyekAktif = p.id; App.files = JSON.parse(JSON.stringify(p.files)); App.activeFile = p.fileAktif && p.files[p.fileAktif] ? p.fileAktif : Object.keys(App.files)[0]; }
     else { let lama = await muatDB(); if(lama && Object.keys(lama).length){ App.files = lama; let fa = await muatFileAktifDB(); if(fa && App.files[fa]) App.activeFile = fa; } let idBaru = "p_" + Date.now(); App.proyek.push({id:idBaru, nama:"Proyek Pertama", tanggal:new Date().toISOString(), files: JSON.parse(JSON.stringify(App.files)), fileAktif: App.activeFile}); App.idProyekAktif = idBaru; simpanDaftarProyek(); }
     renderTabs();
   }
