@@ -82,7 +82,6 @@ function betulkanTypoDulu(){
     for(let kata of semuaKata){
       if(sudah.has(kata)) continue;
       sudah.add(kata);
-      // BARU - Tanya ke kamus.js, bukan cek daftar sendiri
       if(ituOrangBaik(kata)) continue;
       if(namaKamu.has(kata)) continue;
       let idxKata = kode.indexOf(kata);
@@ -100,7 +99,6 @@ function betulkanTypoDulu(){
         cadangan = cariKataDekat(kata, App.activeFile);
       }
       if(!cadangan || cadangan === kata) continue;
-      // BARU - Kalau cadangan itu orang baik, jangan paksa ubah
       if(ituOrangBaik(cadangan)) continue;
       if(!dariKempes && cadangan[0].toLowerCase() !== kata[0].toLowerCase()) continue;
       if(!dariKempes && Math.abs(cadangan.length - kata.length) > 1) continue;
@@ -141,7 +139,9 @@ function betulkanTypoDulu(){
   kode = kembalikanTeksDanKomentar(kode, lindung.simpan);
   return { diubah, kode };
 }
-function betulkanOtomatis(){
+
+// ============ BARU: </> PERBAIKI SYNTAX - DI HP SAJA, TANPA AI ============
+function perbaikiSyntax(){
   let editor = document.getElementById("codeBos");
   let outputEl = document.getElementById("output");
   if(!editor) return;
@@ -193,10 +193,12 @@ function betulkanOtomatis(){
   if(hasilBaru.aman){
     if(outputEl) outputEl.textContent = "✅ Berhasil diperbaiki beneran (tanpa AI, tanpa makan jatah):\n" + diubah.join("\n") + teksSkor + "\n\nSilakan JALANKAN lagi.";
   } else {
-    if(outputEl) outputEl.textContent = "Sudah diperbaiki ini:\n" + diubah.join("\n") + teksSkor + "\n\nTapi masih ada error lain di Baris " + hasilBaru.baris + ": " + hasilBaru.pesan + "\nIni bukan typo gampang, coba Perbaiki File Ini di menu Lainnya.";
+    if(outputEl) outputEl.textContent = "Sudah diperbaiki ini:\n" + diubah.join("\n") + teksSkor + "\n\nTapi masih ada error lain di Baris " + hasilBaru.baris + ": " + hasilBaru.pesan + "\nIni bukan typo gampang, coba ✨ Perbaiki Kode.";
   }
   if(typeof tampilLayar === "function") tampilLayar('hasil');
 }
+// Alias lama biar kode lama tidak error - panggil perbaikiSyntax
+function betulkanOtomatis(){ return perbaikiSyntax(); }
 function regexKata(kata){
   return new RegExp("\\b" + kata.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "g");
 }
@@ -234,7 +236,6 @@ function cekSyntax(){
   if(typeof cariKataDekat === "function" && typeof kataBetul === "function"){
     let semuaKata = kode.match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) || [];
     for(let kata of semuaKata){
-      // BARU - Tanya ke kamus.js, bukan cek daftar sendiri
       if(ituOrangBaik(kata)) continue;
       let kataKempes = kata.toLowerCase().replace(/(.)\1+/g, "$1");
       if(kataKempes !== kata.toLowerCase() && kataBetul(kataKempes, namaFile)){
