@@ -16,19 +16,17 @@ function simpanDaftarProyek(){
 
 // Simpan proyek yang sedang dibuka ke dalam daftar
 function simpanProyekAktif(){
+  if(!App || !App.files) return;
   if(!App.idProyekAktif) return;
   let editor = document.getElementById("codeBos");
   if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
   let p = App.proyek.find(x => x.id === App.idProyekAktif);
-  // Ini sudah betul dari dulu: pakai fotokopi
   if(p){ p.files = JSON.parse(JSON.stringify(App.files)); p.fileAktif = App.activeFile; p.tanggal = new Date().toISOString(); simpanDaftarProyek(); }
 }
 
-// PERBAIKAN: Tolak nama proyek yang sama + pakai fotokopi
 function buatProyekBaru(nama){
   if(!nama){ nama = prompt("Nama proyek baru, contoh: Toko Online, Game Ular"); if(!nama) return; nama = nama.trim(); }
   if(App.proyek.length >= MAX_PROYEK){ alert("Sudah "+MAX_PROYEK+" proyek, hapus 1 dulu"); return; }
-  // PERBAIKAN BARU: kalau nama sudah ada, jangan buat lagi
   if(App.proyek.some(p => p.nama.toLowerCase() === nama.toLowerCase())){
     alert("Proyek " + nama + " sudah ada, ganti namanya dulu");
     return;
@@ -37,9 +35,6 @@ function buatProyekBaru(nama){
   let id = "p_" + Date.now();
   let baru = { id: id, nama: nama, tanggal: new Date().toISOString(), files: { "index.html": "<h1>"+nama+"</h1>\n<p>Mulai buat dengan tombol Buatkan di bawah</p>", "style.css": "body{font-family:sans-serif;padding:20px;}", "script.js": "console.log('jalan');" }, fileAktif: "index.html" };
   App.proyek.push(baru); App.idProyekAktif = id;
-  // PERBAIKAN BARU: fotokopi, bukan kertas yang sama
-  // Dulu: App.files = baru.files -> 2 nama, 1 kertas, jadi ketimpa
-  // Sekarang: fotokopi, jadi 2 kertas beda
   App.files = JSON.parse(JSON.stringify(baru.files));
   App.activeFile = "index.html";
   simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB();
@@ -48,7 +43,6 @@ function buatProyekBaru(nama){
   tampilLayar('hasil');
 }
 
-// PERBAIKAN: Buka proyek pakai fotokopi juga
 function bukaProyek(id){
   if(id === App.idProyekAktif) return; simpanProyekAktif();
   let p = App.proyek.find(x => x.id === id); if(!p) return;
@@ -66,7 +60,6 @@ function bukaProyek(id){
 function renderDaftarProyek(){
   let box = document.getElementById("daftarProyek"); if(!box) return; box.innerHTML = "";
   App.proyek.forEach(p => {
-    // PERBAIKAN: hitung total file, bukan cuma yang terisi, biar kelihatan jumlah sebenarnya
     let jml = Object.keys(p.files || {}).length;
     let jmlTerisi = Object.keys(p.files || {}).filter(k => p.files[k] && p.files[k].trim() !== "").length;
     let b = document.createElement("button");
@@ -98,7 +91,6 @@ function pulihkanBackup(file){
         if(!confirm("Ganti semua proyek dengan backup ini? "+data.daftarProyek.length+" proyek")) return;
         App.proyek = data.daftarProyek; App.idProyekAktif = data.proyekAktif || App.proyek[0]?.id || "";
         let p = App.proyek.find(x=>x.id===App.idProyekAktif) || App.proyek[0];
-        // PERBAIKAN: fotokopi juga di sini
         if(p){ App.files = JSON.parse(JSON.stringify(p.files)); App.activeFile = p.fileAktif; }
       } else if(data.files){
         if(!confirm("Ganti proyek ini dengan backup lama?")) return;
@@ -110,10 +102,9 @@ function pulihkanBackup(file){
   }; reader.readAsText(file);
 }
 async function simpanBackupVersi(){ try{ let editor = document.getElementById("codeBos"); if(editor && App.activeFile) App.files[App.activeFile] = editor.value; simpanProyekAktif(); let db = await bukaDB(); let lama = await new Promise((res)=>{ let tx = db.transaction("files","readonly"); let req = tx.objectStore("files").get("backup_versi"); req.onsuccess = ()=>res(req.result || []); req.onerror = ()=>res([]); }); lama.push({ tanggal: new Date().toISOString(), fileAktif: App.activeFile, files: JSON.parse(JSON.stringify(App.files)) }); if(lama.length > 5) lama = lama.slice(-5); let tx2 = db.transaction("files","readwrite"); tx2.objectStore("files").put(lama, "backup_versi"); }catch(e){} }
-async function pulihkanVersiTerakhir(){ try{ let db = await bukaDB(); let versi = await new Promise((res)=>{ let tx = db.transaction("files","readonly"); let req = tx.objectStore("files").get("backup_versi"); req.onsuccess = ()=>res(req.result || []); req.onerror = ()=>res([]); }); if(!versi.length){ alert("Belum ada backup versi"); return; } let terakhir = versi[versi.length-1]; if(!confirm("Pulihkan ke versi " + new Date(terakhir.tanggal).toLocaleString() + "?")) return; App.files = JSON.parse(JSON.stringify(terakhir.files)); App.activeFile = terakhir.fileAktif && App.files[terakhir.fileAktif] ? terakhir.fileAktif : Object.keys(App.files)[0]; renderTabs(); simpanDB(); }catch(e){ alert("Gagal pulihkan versi"); } }
+// BARU - Pulihkan versi sekarang juga simpan ke daftar proyek, biar hasil Perbaiki tidak hilang
+async function pulihkanVersiTerakhir(){ try{ let db = await bukaDB(); let versi = await new Promise((res)=>{ let tx = db.transaction("files","readonly"); let req = tx.objectStore("files").get("backup_versi"); req.onsuccess = ()=>res(req.result || []); req.onerror = ()=>res([]); }); if(!versi.length){ alert("Belum ada backup versi"); return; } let terakhir = versi[versi.length-1]; if(!confirm("Pulihkan ke versi " + new Date(terakhir.tanggal).toLocaleString() + "?")) return; App.files = JSON.parse(JSON.stringify(terakhir.files)); App.activeFile = terakhir.fileAktif && App.files[terakhir.fileAktif] ? terakhir.fileAktif : Object.keys(App.files)[0]; simpanProyekAktif(); simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB(); let outputEl = document.getElementById("output"); if(outputEl) outputEl.textContent = "Dipulihkan ke versi " + new Date(terakhir.tanggal).toLocaleString(); tampilLayar('hasil'); }catch(e){ alert("Gagal pulihkan versi"); } }
 
 // ---------- Simpan Otomatis ----------
-// Cek tiap 5 menit, kalau isi berubah, simpan versi cadangan
 setInterval(()=>{ let isiSekarang = JSON.stringify(App.files||{}); if(isiSekarang !== isiTerakhirBackup){ isiTerakhirBackup = isiSekarang; simpanBackupVersi(); } }, 5 * 60 * 1000);
-// Simpan proyek aktif tiap 5 detik
 setInterval(()=>{ simpanProyekAktif(); }, 5000);
