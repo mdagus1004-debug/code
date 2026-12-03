@@ -2,136 +2,214 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Koding Kamu - 10 File</title>
-<meta name="theme-color" content="#111827">
-<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
-<script src="https://unpkg.com/fengari-web/dist/fengari-web.js"></script>
-<link rel="stylesheet" href="style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Koding Kamu</title>
 <style>
-body{padding-bottom:145px}
-.toolbar-rapi{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.toolbar-rapi button{flex:1;padding:10px 6px;border-radius:10px;border:0;font-weight:700;cursor:pointer}
-details.menu{flex:1}
-details.menu summary{list-style:none;padding:10px 6px;border-radius:10px;background:#F3F4F6;text-align:center;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
-details.menu .isi{margin-top:6px;display:flex;flex-direction:column;gap:6px}
-details.menu .isi button{width:100%;padding:10px;background:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px;text-align:left;display:flex;align-items:center;gap:8px;font-weight:600}
-.bar-kecil{display:flex;gap:6px;margin:8px 0}
-.ic{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ic-big{width:20px;height:20px}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:#f8f8f8;color:#111;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.dark{background:#111;color:#fff}
+body.dark .top,body.dark .bottom,body.dark .menu-box{background:#1a1a1a;border-color:#333}
+body.dark input,body.dark .file-tab{background:#222;color:#fff;border-color:#333}
 
-/* BAR BAWAH NO.2 - BERSIH */
-.bar-bawah{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E5E7EB;padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));z-index:999;box-shadow:0 -4px 20px rgba(0,0,0,.08)}
-.bar-bawah .ketik{display:flex;gap:8px}
-.bar-bawah input{flex:1;padding:13px 14px;border-radius:22px;border:1px solid #E5E7EB;outline:none;font-size:15px;background:#F9FAFB}
-.bar-bawah input:focus{background:#fff;border-color:#111827}
-.bar-bawah .btn-buatkan{background:#111827;color:#fff;border:0;border-radius:22px;padding:0 16px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
-.bar-bawah .btn-jalan-besar{width:100%;margin-top:8px;padding:14px;border-radius:14px;border:0;background:#111827;color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
-.bar-bawah .btn-jalan-besar:active{transform:scale(.98)}
-.template button{display:flex;align-items:center;gap:6px}
+/* TOP */
+.top{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#fff;border-bottom:1px solid #eee}
+.logo{font-weight:800;font-size:18px}
+.top-menus{display:flex;gap:6px}
+.top-btn{border:1px solid #ddd;background:#fff;padding:7px 10px;border-radius:999px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px}
+.top-btn.active{background:#111;color:#fff;border-color:#111}
+.menu-box{display:none;background:#fff;border-bottom:1px solid #eee;padding:10px 12px;gap:6px;flex-wrap:wrap}
+.menu-box.show{display:flex}
+.menu-box button{border:1px solid #ddd;background:#fff;padding:8px 10px;border-radius:999px;font-size:12px;cursor:pointer}
+.menu-box button:active{background:#111;color:#fff}
+
+/* MODE CEPAT */
+.modes{display:flex;gap:6px;padding:8px 12px}
+.modes button{flex:1;border:1px solid #ddd;background:#fff;padding:8px;border-radius:999px;font-size:12px}
+.modes button.active{background:#111;color:#fff}
+
+/* DISKUSI */
+.diskusi-head{display:flex;justify-content:space-between;align-items:center;padding:0 12px 8px;font-size:13px;font-weight:600}
+.diskusi-head button{border:1px solid #ddd;background:#fff;padding:5px 10px;border-radius:999px;font-size:12px}
+.diskusi{display:none;margin:0 12px 8px;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px;max-height:140px;overflow:auto}
+.diskusi.show{display:block}
+.chat{font-size:13px;padding:6px 8px;background:#f1f1f1;border-radius:10px;margin-bottom:6px}
+.chat.me{background:#111;color:#fff;margin-left:20%}
+
+/* FILE - DINAMIS */
+.files{padding:0 12px 8px}
+.files-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:6px}
+.files-head button{border:1px solid #ddd;background:#fff;padding:5px 10px;border-radius:999px;font-size:12px}
+.file-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.file-tab{white-space:nowrap;border:1px solid #ddd;background:#fff;padding:7px 10px;border-radius:999px;font-size:12px;cursor:pointer}
+.file-tab.active{background:#111;color:#fff;border-color:#111}
+.file-tab.empty{display:none}
+
+/* EDITOR + PREVIEW */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;padding:0 12px 8px;gap:8px}
+textarea{flex:1;width:100%;border:1px solid #eee;border-radius:12px;padding:12px;font-family:monospace;font-size:13px;resize:none;outline:none;background:#fff}
+iframe{flex:1;width:100%;border:1px solid #eee;border-radius:12px;background:#fff}
+.preview-label{font-size:12px;color:#888}
+
+/* BOTTOM */
+.bottom{background:#fff;border-top:1px solid #eee;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.ask-row{display:flex;gap:8px;margin-bottom:8px}
+.ask-row input{flex:1;border:1px solid #ddd;border-radius:999px;padding:11px 14px;outline:none;font-size:14px;background:#f8f8f8}
+.ask-row button{border:none;background:#111;color:#fff;padding:0 16px;border-radius:999px;font-size:13px;font-weight:700}
+.run-btn{width:100%;border:none;background:#111;color:#fff;padding:14px;border-radius:999px;font-size:15px;font-weight:800;letter-spacing:1px}
+.run-btn:active{transform:scale(.98)}
+.hint{font-size:11px;color:#888;text-align:center;margin-top:6px}
 </style>
 </head>
 <body>
-<h2>Koding Kamu <span class="badge">10 File</span></h2>
 
-<!-- ATAS - ICON GARIS -->
-<div class="toolbar-rapi">
-  <details class="menu"><summary><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14.7 12l-2.7-2.7 2.7-3z"/></svg>Alat</summary><div class="isi">
-    <button onclick="betulkanPerFile()"><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14.7 12l-2.7-2.7 2.7-3z"/></svg>Perbaiki File Ini</button>
-    <button onclick="betulkanSemua()"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Perbaiki Semua</button>
-    <button onclick="jelaskanKode()"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Jelaskan dengan Bahasa Manusia</button>
-    <button onclick="cariDiFile()"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>Cari</button>
-    <button onclick="salinKode()"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Salin</button>
-    <button onclick="salinSemuaFile()"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Salin Semua</button>
-    <button onclick="kembalikanFileTerhapus()"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Kembalikan File</button>
-  </div></details>
-  <details class="menu"><summary><svg class="ic" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Simpan</summary><div class="isi">
-    <button onclick="bagikan()"><svg class="ic" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Bagikan Link</button>
-    <button onclick="unduhBackup()"><svg class="ic" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Backup</button>
-    <button onclick="pulihkanVersiTerakhir()"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Pulihkan 5 Menit Lalu</button>
-    <button onclick="download()"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>Unduh</button>
-    <button onclick="bersihkan()" style="color:#DC2626"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Hapus</button>
-    <button onclick="hapusSimpanan()" style="color:#DC2626"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Hapus Simpanan HP</button>
-  </div></details>
-  <details class="menu"><summary><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Pengaturan</summary><div class="isi">
-    <button onclick="gantiMode()"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Mode</button>
-    <button onclick="ubahUkuran(1)"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>A+ Besar</button>
-    <button onclick="ubahUkuran(-1)"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>A- Kecil</button>
-    <button onclick="layarPenuh()"><svg class="ic" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>Layar Penuh</button>
-    <button onclick="installPWA()"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>Install</button>
-  </div></details>
-</div>
-
+<!-- TOP -->
 <div class="top">
-<input id="renderUrl" value="https://coding-bos-backend.onrender.com" style="display:none">
-</div>
-
-<div class="pilihan-model" id="pilihanModel">
-<button onclick="pilihModel(this,'hemat')" class="aktif">Hemat</button>
-<button onclick="pilihModel(this,'cepat')">Cepat</button>
-<button onclick="pilihModel(this,'pintar')">Pintar</button>
-</div>
-
-<div id="jatahBox">Hari ini sudah tanya: 0 kali</div>
-
-<div class="proyek-bar">
-<button id="btn1File" onclick="gantiProyek('1')">1 File - Robot</button>
-<button id="btn5File" class="aktif" onclick="gantiProyek('5')">10 File - Web Lengkap</button>
-</div>
-
-<div class="diskusi-head" onclick="toggleDiskusi()"><b>Diskusi</b><span id="diskusiPanah">Buka</span></div>
-<div id="diskusiWrap" style="display:none">
-<div class="diskusi-info"><span id="diskusiInfo">Mode: Hemat | Diskusi: 0/5 | Hari ini: 0 tanya</span><button onclick="baruDiskusi()">Baru</button></div>
-<div class="diskusi-box" id="diskusiBox"></div>
-<div class="diskusi-input"><input id="diskusiInput" placeholder="Diskusi: tanya tentang 10 file ini..."><button onclick="kirimDiskusi()">Kirim</button></div>
-</div>
-
-<div class="label-kecil">Template 10 File:</div>
-<div class="template">
-<button onclick="pakaiTemplate5('tugas')">Daftar Tugas - 10 File</button>
-<button onclick="pakaiTemplate5('kalkulator')">Kalkulator - 10 File</button>
-</div>
-
-<div class="label-kecil">File Kamu (maks 10, tekan lama tab untuk Ganti / Hapus):</div>
-<div class="tabs" id="fileTabs"></div>
-
-<div class="tabs" id="tabs1" style="display:none">
-<button onclick="tukarFile('index.html')">HTML</button>
-<button onclick="tukarFile('script.js')">JS</button>
-<button onclick="tukarFile('style.css')">CSS</button>
-</div>
-
-<div class="info"><span id="infoBaris">Berkas: index.html</span><span id="infoProyek">Proyek: 10 File</span><span id="nomorBaris">Baris 1 / 1</span></div>
-<div id="symbols"></div>
-<textarea id="codeBos" spellcheck="false" oninput="onKetik()" onkeyup="updateNomorBaris()" onclick="updateNomorBaris()"></textarea>
-
-<div class="btn-row" id="stopRow" style="display:none"><button onclick="stopGemini()" class="btn-stop">Stop - Batalkan</button></div>
-
-<div class="bar-kecil">
-  <label style="flex:1;text-align:center;padding:8px;border:1px solid #E5E7EB;border-radius:8px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">
-  <svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 8l5-5 5 5"/><path d="M12 3v12"/></svg>
-  Pulihkan File
-  <input type="file" accept=".json" onchange="pulihkanBackup(this.files[0])" style="display:none">
-  </label>
-</div>
-
-<div id="linkBox"><b>Link Kamu Sudah Jadi</b><br><span class="link-sub">Kirim link ini ke teman kamu:</span><input id="linkHasil" readonly><button onclick="salinLink()">Salin Link</button></div>
-
-<div class="riwayat"><b>Riwayat:</b><div id="riwayatList">Belum ada riwayat.</div></div>
-<div id="indoBox"></div>
-<div id="output">Hasil akan muncul di sini. Pilih template 10 File di atas, tekan Jalankan.</div>
-<div id="previewWrap"><h4>Aplikasi Kamu - 10 File Gabung Jadi 1:</h4><iframe id="preview"></iframe></div>
-<small>10 File • Diskusi 5 Chat • Hemat / Cepat / Pintar</small>
-
-<!-- BAR BAWAH NO.2 - ICON GARIS -->
-<div class="bar-bawah">
-  <div class="ketik">
-    <input id="chatInput" placeholder="Tanya Gemini: Buatkan daftar tugas...">
-    <button class="btn-buatkan" onclick="chatAI()"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>Buatkan</button>
+  <div class="logo">Koding Kamu</div>
+  <div class="top-menus">
+    <button class="top-btn" onclick="toggleMenu('alat')">⌕ Alat</button>
+    <button class="top-btn" onclick="toggleMenu('simpan')">▭ Simpan</button>
+    <button class="top-btn" onclick="toggleMenu('pengaturan')">⚙ Pengaturan</button>
   </div>
-  <button class="btn-jalan-besar" onclick="jalankan()"><svg class="ic ic-big" viewBox="0 0 24 24"><path d="M5 3l14 9-14 9z" fill="currentColor" stroke="none"/></svg>JALANKAN</button>
 </div>
 
-<script src="app.js"></script>
+<!-- MENU ALAT -->
+<div id="menu-alat" class="menu-box">
+  <button onclick="perbaikiKode()">Perbaiki</button>
+  <button onclick="jelaskanKode()">Jelaskan</button>
+  <button onclick="cariKode()">Cari</button>
+  <button onclick="salinKode()">Salin</button>
+  <button onclick="bersihkanKode()">Bersihkan</button>
+</div>
+
+<!-- MENU SIMPAN -->
+<div id="menu-simpan" class="menu-box">
+  <button onclick="bagikan()">Bagikan</button>
+  <button onclick="backup()">Backup</button>
+  <button onclick="unduh()">Unduh</button>
+  <button onclick="pulihkan()">Pulihkan 5 Menit Lalu</button>
+  <button onclick="hapusSemua()">Hapus</button>
+</div>
+
+<!-- MENU PENGATURAN -->
+<div id="menu-pengaturan" class="menu-box">
+  <button onclick="gantiMode()">Mode Terang / Gelap</button>
+  <button onclick="ubahFont(1)">A+</button>
+  <button onclick="ubahFont(-1)">A-</button>
+  <button onclick="layarPenuh()">Layar Penuh</button>
+  <button onclick="installApp()">Install</button>
+</div>
+
+<!-- MODE CEPAT -->
+<div class="modes">
+  <button id="mode-hemat" onclick="setModeCepat('hemat')">Hemat</button>
+  <button id="mode-cepat" class="active" onclick="setModeCepat('cepat')">Cepat</button>
+  <button id="mode-pintar" onclick="setModeCepat('pintar')">Pintar</button>
+</div>
+
+<!-- DISKUSI -->
+<div class="diskusi-head">
+  <span>Diskusi <span id="diskusi-count">(0/5)</span></span>
+  <button onclick="toggleDiskusi()">Buka / Tutup</button>
+</div>
+<div id="diskusi" class="diskusi"></div>
+
+<!-- FILE DINAMIS - TIDAK DIPATOK 10 LAGI -->
+<div class="files">
+  <div class="files-head">
+    <span>File Kamu <span id="file-count">(3)</span></span>
+    <button onclick="tambahFile()">+ Tambah File</button>
+  </div>
+  <div id="file-tabs" class="file-tabs"></div>
+</div>
+
+<!-- EDITOR + PREVIEW -->
+<div class="main">
+  <textarea id="editor" placeholder="Kode kamu di sini..."></textarea>
+  <div class="preview-label">Preview:</div>
+  <iframe id="preview"></iframe>
+</div>
+
+<!-- BOTTOM -->
+<div class="bottom">
+  <div class="ask-row">
+    <input id="prompt" placeholder="Tanya Gemini... contoh: buatkan daftar tugas">
+    <button onclick="buatkan()">Buatkan</button>
+  </div>
+  <button class="run-btn" onclick="jalankan()">▶ JALANKAN</button>
+  <div class="hint">File hanya muncul kalau terisi. Tidak ada lagi file kosong.</div>
+</div>
+
+<script>
+let files = {
+  "index.html": "<h1>Daftar Tugas</h1><ul><li>Belajar</li><li>Ngoding</li></ul>",
+  "style.css": "body{font-family:sans-serif;padding:20px}",
+  "app.js": "console.log('jalan')"
+};
+let fileAktif = "index.html";
+let modeGelap = false;
+
+function renderFiles(){
+  const tabs = document.getElementById('file-tabs');
+  tabs.innerHTML = '';
+  // HANYA TAMPILKAN FILE YANG TERISI - INI KUNCINYA FILE DINAMIS
+  const namaFile = Object.keys(files).filter(n => files[n] && files[n].trim() !== '');
+  document.getElementById('file-count').innerText = `(${namaFile.length})`;
+  namaFile.forEach(nama => {
+    const b = document.createElement('button');
+    b.className = 'file-tab' + (nama===fileAktif ? ' active' : '');
+    b.innerText = nama;
+    b.onclick = () => { fileAktif = nama; document.getElementById('editor').value = files[nama]; renderFiles(); };
+    tabs.appendChild(b);
+  });
+  document.getElementById('editor').value = files[fileAktif] || '';
+}
+
+function tambahFile(){
+  const nama = prompt('Nama file baru, contoh: tentang.html');
+  if(!nama) return;
+  if(files[nama]){ alert('File sudah ada'); return; }
+  files[nama] = '<!-- file baru -->';
+  fileAktif = nama;
+  renderFiles();
+}
+
+function toggleMenu(nama){
+  ['alat','simpan','pengaturan'].forEach(m=>{
+    document.getElementById('menu-'+m).classList.toggle('show', m===nama && !document.getElementById('menu-'+m).classList.contains('show'));
+  });
+}
+function toggleDiskusi(){ document.getElementById('diskusi').classList.toggle('show'); }
+function gantiMode(){ modeGelap = !modeGelap; document.body.classList.toggle('dark', modeGelap); }
+function setModeCepat(m){
+  ['hemat','cepat','pintar'].forEach(x=>document.getElementById('mode-'+x).classList.toggle('active', x===m));
+}
+function jalankan(){
+  // Simpan dulu file yang sedang diedit
+  files[fileAktif] = document.getElementById('editor').value;
+  renderFiles();
+  const html = files['index.html'] || '';
+  const css = files['style.css'] || '';
+  const js = files['app.js'] || '';
+  const gabung = html.replace('</head>', `<style>${css}</style></head>`).replace('</body>', `<script>${js}<\/script></body>`);
+  document.getElementById('preview').srcdoc = gabung;
+}
+function buatkan(){ alert('Hubungkan ke Gemini di app.js kamu yang lama'); }
+function perbaikiKode(){ alert('Perbaiki - sambung ke app.js'); }
+function jelaskanKode(){ alert('Jelaskan - sambung ke app.js'); }
+function cariKode(){ alert('Cari - sambung ke app.js'); }
+function salinKode(){ navigator.clipboard.writeText(document.getElementById('editor').value); alert('Disalin'); }
+function bersihkanKode(){ document.getElementById('editor').value=''; }
+function bagikan(){ alert('Bagikan'); }
+function backup(){ localStorage.setItem('backup-koding', JSON.stringify(files)); alert('Backup tersimpan'); }
+function unduh(){ alert('Unduh - sambung ke app.js'); }
+function pulihkan(){ const b = localStorage.getItem('backup-koding'); if(b){ files = JSON.parse(b); renderFiles(); alert('Dipulihkan'); } }
+function hapusSemua(){ if(confirm('Hapus semua?')){ files={}; renderFiles(); } }
+function ubahFont(d){ const e=document.getElementById('editor'); e.style.fontSize=(parseInt(getComputedStyle(e).fontSize)+d)+'px'; }
+function layarPenuh(){ document.documentElement.requestFullscreen?.(); }
+function installApp(){ alert('Install PWA - pakai yang di app.js lama'); }
+
+renderFiles();
+jalankan();
+</script>
 </body>
 </html>
