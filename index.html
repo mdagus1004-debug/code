@@ -217,7 +217,7 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <div id="diskusiBox"></div>
 <button id="btnKeBawah">↓ Chat Baru</button>
 <div class="diskusi-input">
-<input id="diskusiInput" placeholder="Tanya tentang kode ini...">
+<input id="diskusiInput" placeholder="Tanya tentang kode ini..." enterkeyhint="send">
 <button id="btnKirimDiskusi">Kirim</button>
 <button id="btnBaruDiskusi">Baru</button>
 </div>
@@ -248,7 +248,7 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 </div>
 <div class="bottom">
 <div class="ask-row">
-<input id="chatInput" placeholder="Tanya Koding Kamu...">
+<input id="chatInput" placeholder="Tanya Koding Kamu... Enter = Buatkan" enterkeyhint="send">
 <button id="btnChatAI">Buatkan</button>
 <button id="btnTutupKeyboard" style="background:#FDFBF7;color:#4A463F;border:1px solid #E0D9CE">⌄</button>
 </div>
@@ -291,7 +291,7 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <div style="text-align:center;font-size:11px;color:#9A938A;margin-top:4px" id="keteranganModel">GPT-OSS 120B • Groq • Cepat</div>
 </div>
 <div id="stopRow"><button id="btnStopAI">■ Berhenti</button></div>
-<div class="hint">Ketik, cek error, betulkan, jalankan.</div>
+<div class="hint">Enter = Kirim / Buatkan • Shift + Enter = baris baru • Ketik, cek error, betulkan, jalankan.</div>
 </div>
 <script>
 let diskusiDiBawah = true;
@@ -402,6 +402,17 @@ let errTerakhir = (typeof errorTerakhir !== "undefined" && errorTerakhir) ? erro
 if(inp) inp.value = "Tolong jelaskan error ini: " + (cek.pesan || errTerakhir || "di kode saya");
 if(inp) inp.focus();
 }
+// BARU: Enter jalan di laptop + HP, untuk chat & diskusi
+function pasangEnter(id, fungsi){
+  let el = document.getElementById(id);
+  if(!el) return;
+  el.addEventListener("keydown", function(e){
+    if(e.key === "Enter" && !e.shiftKey){
+      e.preventDefault();
+      if(typeof fungsi === "function") fungsi();
+    }
+  });
+}
 function pasangSemuaTombol(){
 let pasang = function(id, fn){
 let el = document.getElementById(id);
@@ -468,6 +479,9 @@ pasang("btnModelBikin", function(e){ if(typeof pilihModel === "function") pilihM
 pasang("btnModelPintar", function(e){ if(typeof pilihModel === "function") pilihModel(e.currentTarget,'pintar'); });
 pasang("btnModelGambar", function(e){ if(typeof pilihModel === "function") pilihModel(e.currentTarget,'gambar'); });
 pasang("btnStopAI", function(){ if(typeof stopAI === "function") stopAI(); });
+// ENTER - ini yang tadi tidak ada
+pasangEnter("chatInput", function(){ if(typeof chatAI === "function") chatAI(); });
+pasangEnter("diskusiInput", function(){ if(typeof kirimDiskusi === "function") kirimDiskusi(); });
 let inputBackup = document.getElementById("inputPulihkanBackup");
 if(inputBackup) inputBackup.addEventListener("change", function(){ if(this.files[0] && typeof pulihkanBackup === "function") pulihkanBackup(this.files[0]); });
 let inputGaleri = document.getElementById("inputGaleri");
@@ -479,7 +493,11 @@ if(codeBos){
 codeBos.addEventListener("input", function(){ if(typeof onKetik === "function") onKetik(); });
 codeBos.addEventListener("keyup", function(){ if(typeof updateNomorBaris === "function") updateNomorBaris(); });
 codeBos.addEventListener("click", function(){ if(typeof updateNomorBaris === "function") updateNomorBaris(); });
-codeBos.addEventListener("keydown", function(e){ if(typeof autoTutupKurung === "function") autoTutupKurung(e); });
+codeBos.addEventListener("keydown", function(e){
+  // Enter di editor harus tetap bikin baris baru, jangan ditahan
+  if(e.key === "Enter"){ return; }
+  if(typeof autoTutupKurung === "function") autoTutupKurung(e);
+});
 }
 }
 if(document.readyState === "loading"){
