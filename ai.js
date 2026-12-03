@@ -32,6 +32,14 @@ function perintahTukang(teks){
   "5) Kalau harus menjelaskan, maksimal 1 kalimat saja. " +
   "Permintaan saya: " + teks;
 }
+
+// ============ BARU: 2 PROMPT, 2 FUNGSI DISKUSI ============
+// PROMPT 1: JELASKAN - boleh panjang lebar
+const PROMPT_JELASKAN = "Kamu adalah guru koding. Jelaskan dengan panjang lebar, bahasa Indonesia sederhana. Jelaskan: apa yang salah, kenapa salah, di baris berapa, cara betulkannya. Boleh cerita panjang. JANGAN kasih kode lengkap, contoh kecil saja.";
+
+// PROMPT 2: BUAT KODE - kode saja, tanpa cerita
+const PROMPT_BUAT_KODE = "Kamu adalah mesin pembuat kode. ATURAN WAJIB: 1) Jawab HANYA dengan kode lengkap, 1 blok kode saja. 2) DILARANG menjelaskan, DILARANG cerita, DILARANG bilang 'berikut', 'sudah diperbaiki'. 3) DILARANG potong kode. Kirim sampai habis walau ratusan baris. 4) Jangan ada kata-kata di luar kode.";
+
 function ambilKodeDariTeks(teks){
   if(!teks) return "";
   let m = teks.match(/```(?:\w+)?\n([\s\S]*?)```/);
@@ -42,9 +50,7 @@ function tampilkanHasilAI(judul, teksPanjang){
   let outputEl = document.getElementById("output");
   if(!outputEl) return;
   hasilAIterakhir = ambilKodeDariTeks(teksPanjang || "");
-  // tampilkan pendek saja, bukan ceramah panjang
   outputEl.textContent = "✅ " + judul + "\n\nFile sudah siap.\nTinggal tekan tombol di bawah.";
-  // buat tombol pakai & salin
   let lama = document.getElementById("tombolHasilAI");
   if(lama) lama.remove();
   let wrap = document.createElement("div");
@@ -73,11 +79,9 @@ async function chatAI(){
   if(!tambahJatah()) return; saveEditor(); simpanDB();
   if(outputEl) outputEl.textContent="Koding Kamu sedang membuat... tunggu...";
   tampilLayar('hasil');
-  // pas bikin baru, tetap bebas kreatif, tidak dikunci jadi tukang
   let data=await panggilBackend("/buat",{permintaan:p, files:App.files, file:App.activeFile, model:modelPilih, proyek:App.proyekMode||"5", history:diskusiHistory, gambar:gambarTerpilih});
   if(data.error){ tampilkanError(data.error); return; }
   if(data.files){ App.files={...App.files,...data.files}; Object.keys(App.files).forEach(k=>{ if(!App.files[k] || !App.files[k].trim()) delete App.files[k]; }); if(!Object.keys(App.files).length) App.files={"index.html":"<h1>Halo</h1>"}; App.activeFile=Object.keys(App.files)[0]; renderTabs(); simpanDB(); }
-  // hasil bikin baru ditampilkan pendek saja
   if(data.files){
     tampilkanHasilAI("Selesai dibuat! " + Object.keys(data.files).join(", "), data.hasil||"");
   } else {
@@ -100,7 +104,6 @@ async function betulkanPerFile(){
   let data=await panggilBackend("/betulkan",{files:App.files, fileAktif:App.activeFile, model:modelPilih, proyek:App.proyekMode||"5", gambar:gambarTerpilih, instruksi: perintahTukang("Betulkan file " + App.activeFile + " saja. Error: " + (cek.pesan||"tidak nyambung antar file"))});
   if(data.error){ tampilkanError(data.error); return; }
   if(data.files && data.files[App.activeFile]){ App.files=data.files; editor.value=App.files[App.activeFile]; renderTabs(); simpanDB(); }
-  // jangan tampilkan ceramah panjang dari backend
   tampilkanHasilAI("Selesai! " + App.activeFile + " dibetulkan.", data.hasil||"");
   tampilLayar('hasil');
 }
@@ -191,11 +194,33 @@ async function jalankanDiHP(){
 function toggleDiskusi(){ tampilLayar('diskusi'); }
 function baruDiskusi(){ diskusiHistory=[]; let diskusiBox = document.getElementById("diskusiBox"); if(diskusiBox) diskusiBox.innerHTML=""; updateDiskusiInfo(); }
 function updateDiskusiInfo(){ let diskusiInfo = document.getElementById("diskusiInfo"); if(diskusiInfo) diskusiInfo.textContent=`Mode: ${modelPilih} | Diskusi: ${diskusiHistory.length/2|0}/5 | Mode bebas`; }
-async function kirimDiskusi(){
-  let inp=document.getElementById("diskusiInput"); let teks=inp?.value.trim(); if(!teks) return; saveEditor(); simpanDB(); tambahBubble(teks,"me"); inp.value=""; diskusiHistory.push({role:"user",text:teks}); tambahBubble("Mengetik...","ai");
-  let data=await panggilBackend("/buat",{modeDiskusi:true, history:diskusiHistory, files:App.files, model:modelPilih, gambar:gambarTerpilih});
-  let box=document.querySelector(".bubble.ai:last-child"); if(box) box.remove(); let jawab=data.hasil||data.error||"Tidak ada jawaban"; tambahBubble(jawab,"ai"); diskusiHistory.push({role:"model",text:jawab}); if(diskusiHistory.length>10) diskusiHistory=diskusiHistory.slice(-10); updateDiskusiInfo();
+
+// ============ DISKUSI: 2 FUNGSI ============
+// FUNGSI BANTU: yang kirim ke backend, dipakai berdua
+async function kirimDiskusiDenganMode(mode){
+  let inp = document.getElementById("diskusiInput");
+  let teks = inp?.value.trim(); if(!teks) return;
+  saveEditor(); simpanDB();
+  tambahBubble(teks,"me"); inp.value="";
+  diskusiHistory.push({role:"user", text:teks});
+  tambahBubble("Mengetik...","ai");
+  // Pilih prompt sesuai tombol yang ditekan
+  let instruksi = (mode === "jelaskan") ? PROMPT_JELASKAN : PROMPT_BUAT_KODE;
+  let data = await panggilBackend("/buat",{modeDiskusi:true, mode:mode, instruksi:instruksi, permintaan:teks, history:diskusiHistory, files:App.files, model:modelPilih, gambar:gambarTerpilih});
+  let box = document.querySelector(".bubble.ai:last-child"); if(box) box.remove();
+  let jawab = data.hasil||data.error||"Tidak ada jawaban";
+  tambahBubble(jawab,"ai");
+  diskusiHistory.push({role:"model", text:jawab});
+  if(diskusiHistory.length>10) diskusiHistory=diskusiHistory.slice(-10);
+  updateDiskusiInfo();
 }
+// FUNGSI 1: JELASKAN - untuk tombol Jelaskan, boleh panjang
+async function kirimDiskusiJelaskan(){ return kirimDiskusiDenganMode("jelaskan"); }
+// FUNGSI 2: BUAT KODE - untuk tombol Buat Kode, kode saja
+async function kirimDiskusiBuatKode(){ return kirimDiskusiDenganMode("buat"); }
+// FUNGSI LAMA: biar tombol lama tidak error, arahkan ke Buat Kode
+async function kirimDiskusi(){ return kirimDiskusiBuatKode(); }
+
 function tambahBubble(teks,siapa){ let diskusiBox = document.getElementById("diskusiBox"); if(!diskusiBox) return; let d=document.createElement("div"); d.className="bubble "+siapa; d.textContent=teks; diskusiBox.appendChild(d); diskusiBox.scrollTop=diskusiBox.scrollHeight; }
 function tambahRiwayat(teks){ let list=document.getElementById("riwayatList"); if(!list) return; if(list.textContent.includes("Belum ada")) list.innerHTML=""; let d=document.createElement("div"); d.textContent=teks.slice(0,60); let chatInput = document.getElementById("chatInput"); d.addEventListener("click", ()=>{ if(chatInput) chatInput.value=teks; }); list.prepend(d); }
 async function bagikan(){ saveEditor(); simpanDB(); let editor = document.getElementById("codeBos"); let data=await panggilBackend("/simpan",{code:editor.value, files:App.files, proyek:App.proyekMode||"5"}); if(data.id){ let link=location.origin+location.pathname+"?lihat="+data.id; let box=document.getElementById("linkBox"); if(box) box.style.display="block"; let inp=document.getElementById("linkHasil"); if(inp) inp.value=link; tampilLayar('hasil'); } else alert("Gagal bagikan"); }
