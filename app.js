@@ -35,6 +35,39 @@ if(editor){
     setTimeout(()=>{ editor.scrollIntoView({block:"center", behavior:"smooth"}); }, 300);
   });
 }
+// --- PINDAH LAYAR: KODE <-> PREVIEW FULL ---
+function tampilLayar(mana){
+  let kode = document.getElementById("layarKode");
+  let prev = document.getElementById("layarPreview");
+  let tabK = document.getElementById("tabKode");
+  let tabP = document.getElementById("tabPreview");
+  if(mana === "preview"){
+    if(kode) kode.style.display = "none";
+    if(prev) prev.style.display = "block";
+    if(tabK) tabK.classList.remove("aktif");
+    if(tabP) tabP.classList.add("aktif");
+    window.scrollTo(0,0);
+  } else {
+    if(kode) kode.style.display = "block";
+    if(prev) prev.style.display = "none";
+    if(tabK) tabK.classList.add("aktif");
+    if(tabP) tabP.classList.remove("aktif");
+    window.scrollTo(0,0);
+  }
+}
+function jalankanLagi(){
+  jalankan();
+}
+function tampilkanError(teks){
+  if(outputEl){ outputEl.style.display = "block"; outputEl.textContent = teks; }
+  let baru = document.getElementById("kotakErrorPreview");
+  if(baru){ baru.style.display = "block"; baru.textContent = "⚠️ ERROR: " + teks + "\n\nTekan Balik ke Kode untuk betulkan."; }
+  tampilLayar('preview');
+}
+function sembunyikanErrorPreview(){
+  let baru = document.getElementById("kotakErrorPreview");
+  if(baru) baru.style.display = "none";
+}
 // --- GAMBAR: GALERI + KAMERA ---
 function pilihGambar(file, sumber){
   if(!file) return;
@@ -63,6 +96,8 @@ function pilihGambar(file, sumber){
       btns.forEach(b=>b.classList.remove("aktif"));
       if(btns[3]) btns[3].classList.add("aktif");
       modelPilih = "gambar";
+      let ket = document.getElementById("keteranganModel");
+      if(ket) ket.textContent = "Super VL • OpenRouter • Baca Gambar";
       updateDiskusiInfo();
     };
     img.src = e.target.result;
@@ -159,6 +194,7 @@ function cariDiFile(){ let kata=prompt("Cari kata apa di file "+activeFile+"?");
 function salinSemuaFile(){ saveEditor(); simpanDB(); let terisi = getFileTerisi(); let semua=terisi.map(n=>"=== "+n+" ===\n"+FILES[n]).join("\n\n"); navigator.clipboard.writeText(semua).then(()=>alert("Semua "+terisi.length+" file terisi disalin")); }
 function jalankan(){
   saveEditor(); simpanDB();
+  sembunyikanErrorPreview();
   if(proyekMode==="1"){ if(activeFile.endsWith(".py")) return jalankanPython(); if(activeFile.endsWith(".lua")) return jalankanLua(); if(activeFile.endsWith(".js")) return jalankanJS1File(); if(outputEl) outputEl.textContent="Mode 1 File ("+activeFile+"): tidak bisa ditampilkan sebagai web. Ganti ke file .py / .js / .lua atau pindah ke Mode File Dinamis."; return; }
   if(activeFile.endsWith(".py")) return jalankanPython(); if(activeFile.endsWith(".lua")) return jalankanLua();
   let html=FILES["index.html"]||"<h1>Belum ada index.html</h1>"; let css=Object.keys(FILES).filter(n=>n.endsWith(".css")).map(n=>FILES[n]).join("\n"); let js=Object.keys(FILES).filter(n=>n.endsWith(".js")).map(n=>FILES[n]).join("\n");
@@ -167,11 +203,12 @@ function jalankan(){
   let jsAman = "<script>\nwindow.onerror=function(m){parent.postMessage({type:'err',msg:String(m)},'*')};\n" + js + "\n</script>";
   if(gabung.includes("</body>")) gabung=gabung.replace("</body>", jsAman + "</body>"); else gabung += jsAman;
   if(previewEl) previewEl.srcdoc=gabung; if(previewWrap) previewWrap.style.display="block"; if(outputEl) outputEl.textContent="Jalankan Web berhasil. File terisi: "+getFileTerisi().join(", ");
+  tampilLayar('preview');
 }
-window.addEventListener("message", (e)=>{ if(e.data && e.data.type === 'err' && outputEl){ outputEl.textContent = "Error di Preview: " + e.data.msg + "\nCek file script.js kamu."; } });
-function jalankanJS1File(){ try{ let logs=[]; let lamaLog=console.log; console.log=(...a)=>logs.push(a.join(" ")); let hasil=eval(editor.value); console.log=lamaLog; if(outputEl) outputEl.textContent=(logs.join("\n")+"\n"+(hasil!==undefined?"Hasil: "+hasil:"")).trim()||"Jalan, tapi tidak ada print."; }catch(e){ if(outputEl) outputEl.textContent="Error JS: "+e.message; } }
-async function jalankanPython(){ saveEditor(); simpanDB(); let code=editor.value||""; if(code.includes("input(")){ if(outputEl) outputEl.textContent="Error: input() tidak bisa di web. Ganti dengan nilai langsung, contoh: nama = \"Budi\""; return; } if(code.includes("import pygame")||code.includes("import turtle")||code.includes("import tkinter")){ if(outputEl) outputEl.textContent="Error: pygame / turtle / tkinter tidak bisa di web. Pakai <canvas> + JavaScript untuk game."; return; } if(!window.loadPyodide){ if(outputEl) outputEl.textContent="Error: Pyodide belum dimuat di index.html. Tambahkan script Pyodide dulu."; return; } if(outputEl) outputEl.textContent="Memuat Python... tunggu sebentar (pertama kali agak lama)..."; try{ if(!pyodideSiap) pyodideSiap=window.loadPyodide(); let py=await pyodideSiap; let out=[]; py.setStdout({batched:(s)=>out.push(s)}); py.setStderr({batched:(s)=>out.push("Error: "+s)}); await py.runPythonAsync(code); if(outputEl) outputEl.textContent=out.join("")||"(Berjalan, tapi tidak ada print)"; }catch(e){ if(outputEl) outputEl.textContent="Error Python: "+e.message; } }
-function jalankanLua(){ saveEditor(); simpanDB(); if(!window.fengari){ if(outputEl) outputEl.textContent="Error: Fengari belum dimuat di index.html."; return; } try{ let out=[]; let L=fengari.luaL_newstate(); fengari.luaL_openlibs(L); fengari.lua_pushcfunction(L,(L2)=>{ let n=fengari.lua_gettop(L2); let arr=[]; for(let i=1;i<=n;i++) arr.push(fengari.lua_tojsstring(L2,i)); out.push(arr.join(" ")); return 0; }); fengari.lua_setglobal(L,"print"); let status=fengari.luaL_dostring(L, fengari.to_luastring(editor.value||"")); if(status!==0){ let err=fengari.lua_tojsstring(L,-1); if(outputEl) outputEl.textContent="Error Lua: "+err; return; } if(outputEl) outputEl.textContent=out.join("\n")||"(Berjalan, tapi tidak ada print)"; }catch(e){ if(outputEl) outputEl.textContent="Error Lua: "+e.message; } }
+window.addEventListener("message", (e)=>{ if(e.data && e.data.type === 'err'){ tampilkanError("Error di Preview: " + e.data.msg + "\nCek file script.js kamu."); } });
+function jalankanJS1File(){ try{ let logs=[]; let lamaLog=console.log; console.log=(...a)=>logs.push(a.join(" ")); let hasil=eval(editor.value); console.log=lamaLog; if(outputEl) outputEl.textContent=(logs.join("\n")+"\n"+(hasil!==undefined?"Hasil: "+hasil:"")).trim()||"Jalan, tapi tidak ada print."; }catch(e){ tampilkanError("Error JS: "+e.message); } }
+async function jalankanPython(){ saveEditor(); simpanDB(); let code=editor.value||""; if(code.includes("input(")){ tampilkanError("Error: input() tidak bisa di web. Ganti dengan nilai langsung, contoh: nama = \"Budi\""); return; } if(code.includes("import pygame")||code.includes("import turtle")||code.includes("import tkinter")){ tampilkanError("Error: pygame / turtle / tkinter tidak bisa di web. Pakai <canvas> + JavaScript untuk game."); return; } if(!window.loadPyodide){ tampilkanError("Error: Pyodide belum dimuat di index.html. Tambahkan script Pyodide dulu."); return; } if(outputEl) outputEl.textContent="Memuat Python... tunggu sebentar (pertama kali agak lama)..."; try{ if(!pyodideSiap) pyodideSiap=window.loadPyodide(); let py=await pyodideSiap; let out=[]; py.setStdout({batched:(s)=>out.push(s)}); py.setStderr({batched:(s)=>out.push("Error: "+s)}); await py.runPythonAsync(code); if(outputEl) outputEl.textContent=out.join("")||"(Berjalan, tapi tidak ada print)"; }catch(e){ tampilkanError("Error Python: "+e.message); } }
+function jalankanLua(){ saveEditor(); simpanDB(); if(!window.fengari){ tampilkanError("Error: Fengari belum dimuat di index.html."); return; } try{ let out=[]; let L=fengari.luaL_newstate(); fengari.luaL_openlibs(L); fengari.lua_pushcfunction(L,(L2)=>{ let n=fengari.lua_gettop(L2); let arr=[]; for(let i=1;i<=n;i++) arr.push(fengari.lua_tojsstring(L2,i)); out.push(arr.join(" ")); return 0; }); fengari.lua_setglobal(L,"print"); let status=fengari.luaL_dostring(L, fengari.to_luastring(editor.value||"")); if(status!==0){ let err=fengari.lua_tojsstring(L,-1); tampilkanError("Error Lua: "+err); return; } if(outputEl) outputEl.textContent=out.join("\n")||"(Berjalan, tapi tidak ada print)"; }catch(e){ tampilkanError("Error Lua: "+e.message); } }
 async function panggilBackend(path, body){
   abortCtrl=new AbortController(); let stopRow=document.getElementById("stopRow"); if(stopRow) stopRow.style.display="flex";
   try{ let res=await fetch(getBackend()+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:abortCtrl.signal}); return await res.json(); }catch(e){ if(e.name==="AbortError") return {error:"Dibatalkan"}; return {error:"Backend tidak bisa dihubungi. Cek Render sudah hidup?"}; }finally{ if(stopRow) stopRow.style.display="none"; }
@@ -183,7 +220,7 @@ async function chatAI(){
   if(!tambahJatah()) return; saveEditor(); simpanDB();
   if(outputEl) outputEl.textContent="Koding Kamu sedang membuat... tunggu...";
   let data=await panggilBackend("/buat",{permintaan:p, files:FILES, file:activeFile, model:modelPilih, proyek:proyekMode, history:diskusiHistory, gambar:gambarTerpilih});
-  if(data.error){ if(outputEl) outputEl.textContent=data.error; return; }
+  if(data.error){ tampilkanError(data.error); return; }
   if(data.files){ FILES={...FILES,...data.files}; Object.keys(FILES).forEach(k=>{ if(!FILES[k] || !FILES[k].trim()) delete FILES[k]; }); if(!Object.keys(FILES).length) FILES={"index.html":"<h1>Halo</h1>"}; activeFile=Object.keys(FILES)[0]; renderTabs(); simpanDB(); }
   if(outputEl) outputEl.textContent=(data.hasil||"Selesai dibuat.") + (data.model ? " | Model: " + data.model : "");
   tambahRiwayat(p);
@@ -192,7 +229,7 @@ function betulkan(){ betulkanPerFile(); }
 async function betulkanPerFile(){
   if(!tambahJatah()) return; saveEditor(); simpanDB(); if(outputEl) outputEl.textContent="Memperbaiki "+activeFile+"...";
   let data=await panggilBackend("/betulkan",{files:FILES, fileAktif:activeFile, model:modelPilih, proyek:proyekMode, gambar:gambarTerpilih});
-  if(data.error){ if(outputEl) outputEl.textContent=data.error; return; }
+  if(data.error){ tampilkanError(data.error); return; }
   if(data.files && data.files[activeFile]){ FILES=data.files; editor.value=FILES[activeFile]; renderTabs(); simpanDB(); }
   if(outputEl) outputEl.textContent=data.hasil||("Selesai! "+activeFile+" dibetulkan");
 }
@@ -223,7 +260,20 @@ function pakaiTemplate5(jenis){
   if(jenis==="kalkulator"){ FILES={ "index.html":"<!DOCTYPE html><html><head><link rel='stylesheet' href='style.css'></head><body><h2>Kalkulator</h2><input id='a' type='number' placeholder='Angka 1'><input id='b' type='number' placeholder='Angka 2'><br><button id='btnTambah'>+</button><button id='btnKurang'>-</button><button id='btnKali'>x</button><button id='btnBagi'>:</button><p id='hasil'>Hasil: -</p></body></html>", "style.css":"body{font-family:sans-serif;text-align:center;padding:20px}input{padding:10px;margin:4px}button{padding:10px 16px;margin:4px}", "script.js":"function hitung(op){let a=Number(document.getElementById('a').value);let b=Number(document.getElementById('b').value);let h=0;if(op==='+')h=a+b;if(op==='-')h=a-b;if(op==='*')h=a*b;if(op==='/')h=a/b;document.getElementById('hasil').textContent='Hasil: '+h}document.getElementById('btnTambah').onclick=function(){hitung('+')};document.getElementById('btnKurang').onclick=function(){hitung('-')};document.getElementById('btnKali').onclick=function(){hitung('*')};document.getElementById('btnBagi').onclick=function(){hitung('/')};", "data.json":'{}', "README.md":"# Kalkulator" }; }
   activeFile="index.html"; renderTabs(); simpanDB(); jalankan();
 }
-function pilihModel(btn,mode){ modelPilih=mode; document.querySelectorAll("#pilihanModel button").forEach(b=>b.classList.remove("aktif")); if(btn) btn.classList.add("aktif"); updateDiskusiInfo(); }
+function pilihModel(btn,mode){
+  modelPilih=mode;
+  document.querySelectorAll("#pilihanModel button").forEach(b=>b.classList.remove("aktif"));
+  if(btn) btn.classList.add("aktif");
+  let ket = {
+    cepat: "GPT-OSS 120B • Groq • Cepat",
+    bikin: "Particle-1 • OpenRouter • Bikin Kode",
+    pintar: "Nemotron Ultra 550B • OpenRouter • Pintar",
+    gambar: "Super VL • OpenRouter • Baca Gambar"
+  };
+  let elKet = document.getElementById("keteranganModel");
+  if(elKet && ket[mode]) elKet.textContent = ket[mode];
+  updateDiskusiInfo();
+}
 function gantiProyek(mode){ proyekMode=mode; document.getElementById("btn1File")?.classList.toggle("aktif",mode==="1"); document.getElementById("btn5File")?.classList.toggle("aktif",mode==="5"); let t1=document.getElementById("tabs1"); let ft=document.getElementById("fileTabs"); if(t1) t1.style.display=mode==="1"?"flex":"none"; if(ft) ft.style.display=mode==="1"?"none":"flex"; let ip=document.getElementById("infoProyek"); if(ip) ip.textContent="Proyek: "+(mode==="1"?"1 File":"File Dinamis"); }
 function gantiMode(){ document.body.classList.toggle("light"); localStorage.setItem("modeTerang", document.body.classList.contains("light")?"1":"0"); }
 let ukuranFont=14; function ubahUkuran(d){ ukuranFont=Math.max(10,Math.min(22,ukuranFont+d)); if(editor) editor.style.fontSize=ukuranFont+"px"; }
