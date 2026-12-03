@@ -75,14 +75,21 @@ body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
 #riwayatList div{padding:6px 0;border-bottom:1px solid #f0f0f0}
 body.mode-preview .modes,body.mode-preview #proyekBar,body.mode-preview .files,body.mode-preview #templateBar{display:none!important}
 body.mode-diskusi .modes,body.mode-diskusi #proyekBar,body.mode-diskusi .files,body.mode-diskusi #templateBar{display:none!important}
-body.mode-hasil .modes,body.mode-hasil #proyekBar,body.mode-hasil .files,body.mode-hasil #templateBar{display:none!important}
+/* BAWAH IKUT TAB - PERBAIKAN 3 */
+body.mode-diskusi .bottom{display:none!important}
+body.mode-preview .bottom .ask-row{display:none!important}
+body.mode-preview #pilihanModel{display:none!important}
+body.mode-preview #keteranganModel{display:none!important}
+body.mode-preview .hint{display:none!important}
+body.mode-hasil .bottom .run-btn{display:none!important}
+body.mode-hasil .bottom .hint{display:none!important}
 #gambarWrap{display:none;margin:0 12px 8px;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px;align-items:center;gap:8px;max-width:calc(100vw - 24px);flex-shrink:0}
 #gambarPreview{width:60px;height:60px;object-fit:cover;border-radius:8px;flex-shrink:0}
 #gambarNama{font-size:12px;flex:1;min-width:0;word-break:break-word}
 .bottom{background:#fff;border-top:1px solid #eee;padding:10px 12px calc(10px + env(safe-area-inset-bottom));flex-shrink:0;max-width:100vw;overflow-x:hidden;width:100%}
-.ask-row{display:flex;gap:8px;margin-bottom:8px;max-width:100%}
-#chatInput{flex:1;min-width:0;border:1px solid #ddd;border-radius:999px;padding:11px 14px;outline:none;font-size:16px;background:#f8f8f8;max-width:100%}
-.ask-row button{border:none;background:#111;color:#fff;padding:0 16px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.ask-row{display:flex;gap:6px;margin-bottom:8px;max-width:100%}
+#chatInput{flex:1;min-width:0;border:1px solid #ddd;border-radius:999px;padding:11px 12px;outline:none;font-size:15px;background:#f8f8f8;max-width:100%}
+.ask-row button{border:none;background:#111;color:#fff;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0}
 .run-btn{width:100%;max-width:100%;border:none;background:#111;color:#fff;padding:14px;border-radius:999px;font-size:15px;font-weight:800;letter-spacing:1px}
 .run-btn:active{transform:scale(.98)}
 #stopRow{display:none;justify-content:center;margin-top:6px}
@@ -105,7 +112,7 @@ body.mode-hasil .modes,body.mode-hasil #proyekBar,body.mode-hasil .files,body.mo
 }
 @media (max-width:767px){
   html,body{overflow-y:auto!important;height:auto!important}
-  body{display:block;min-height:100dvh;padding-top:52px;padding-bottom:235px}
+  body{display:block;min-height:100dvh;padding-top:52px;padding-bottom:0}
   .top{position:fixed!important;top:0;left:0;right:0;z-index:50;background:#fff}
   .menu-box{position:fixed!important;top:52px;left:0;right:0;z-index:49}
   .scrollArea{display:block;overflow:visible;flex:none}
@@ -117,9 +124,9 @@ body.mode-hasil .modes,body.mode-hasil #proyekBar,body.mode-hasil .files,body.mo
   #diskusiWrap{min-height:340px}
   #diskusiBox{min-height:220px;max-height:340px}
   #layarHasil{min-height:380px}
-  .bottom{position:fixed!important;bottom:0;left:0;right:0;z-index:50;box-shadow:0 -4px 16px rgba(0,0,0,0.08)}
+  .bottom{position:sticky!important;bottom:0;left:0;right:0;z-index:50;box-shadow:0 -4px 16px rgba(0,0,0,0.08)}
   #pilihanModel button{flex:1 1 45%}
-  #gambarWrap{position:fixed!important;bottom:235px;left:12px;right:12px;z-index:49;margin:0}
+  #gambarWrap{position:sticky!important;bottom:0;left:12px;right:12px;z-index:49;margin:0 12px 8px}
 }
 </style>
 </head>
@@ -214,11 +221,11 @@ body.mode-hasil .modes,body.mode-hasil #proyekBar,body.mode-hasil .files,body.mo
     </div>
   </div>
   <div id="layarHasil">
-    <div class="hasil-judul">📄 Hasil — Penjelasan, Buatkan, Betulkan & Riwayat</div>
+    <div class="hasil-judul">📄 Hasil</div>
     <div id="output">Siap. Pilih proyek, pilih file, tekan JALANKAN atau Jelaskan.</div>
     <div id="indoBox"></div>
     <div id="linkBox"><b>Link Bagikan:</b><input id="linkHasil" readonly><button onclick="salinLink()">Salin Link</button></div>
-    <div id="riwayatList">Belum ada riwayat. Tanya dulu di bawah.</div>
+    <div id="riwayatList">Belum ada riwayat. Hasil Buatkan / Jelaskan akan muncul di sini.</div>
   </div>
 </div>
 <div id="gambarWrap">
@@ -234,7 +241,7 @@ body.mode-hasil .modes,body.mode-hasil #proyekBar,body.mode-hasil .files,body.mo
     <input type="file" id="inputKamera" accept="image/*" capture="environment" style="display:none" onchange="pilihGambar(this.files[0],'Kamera')">
   </div>
   <div class="ask-row">
-    <input id="chatInput" placeholder="Tanya Koding Kamu... contoh: buatkan daftar tugas">
+    <input id="chatInput" placeholder="Tanya Koding Kamu...">
     <button onclick="chatAI()">Buatkan</button>
   </div>
   <button class="run-btn" onclick="jalankan()">▶ JALANKAN</button>
