@@ -1,6 +1,6 @@
 // === ERROR.JS - LENGKAP, HANYA PAKAI KAMUS.JS SAJA ===
 
-// === PERBAIKI TYPO DULU - PAKAI KAMUS.JS + PERATURAN KE-4 ===
+// === PERBAIKI TYPO DULU - PAKAI KAMUS.JS + PERATURAN KE-4 + KE-5 ===
 function betulkanTypoDulu(){
   let editor = document.getElementById("codeBos");
   if(!editor) return { diubah: [], kode: "" };
@@ -21,14 +21,13 @@ function betulkanTypoDulu(){
   }
 
   // HITUNG BERAPA KALI KATA MUNCUL - PELINDUNG VARIABEL MIRIP
-  // Kalau muncul 2 kali atau lebih, anggap itu nama variabel kamu, jangan sentuh.
   let hitungKata = {};
   let semuaKataHitung = kode.match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) || [];
   for(let k of semuaKataHitung){
     hitungKata[k] = (hitungKata[k] || 0) + 1;
   }
 
-  // Perbaiki pakai KAMUS.JS - ikut 4 peraturan keras
+  // Perbaiki pakai KAMUS.JS - ikut 4 peraturan keras + peraturan 5 huruf ganda
   if(typeof KAMUS_BETUL !== "undefined" && typeof cariKataDekat === "function"){
     let semuaKata = kode.match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) || [];
     let sudah = new Set();
@@ -40,9 +39,8 @@ function betulkanTypoDulu(){
       // Peraturan 3: Kalau ini nama variabel kamu, LEWATI. Jangan sentuh.
       if(namaKamu.has(kata)) continue;
 
-       // PELINDUNG VARIABEL MIRIP: Kalau muncul 2x atau lebih, LEWATI.
+      // PELINDUNG VARIABEL MIRIP: Kalau muncul 2x atau lebih, LEWATI.
       // KECUALI kalau itu huruf ganda, contoh: documentttttt -> document
-      // Itu jelas bukan nama variabel, itu jari ketahan.
       let kataKempesAwal = kata.toLowerCase().replace(/(.)\1+/g, "$1");
       let ituHurufGandaTypo = kataKempesAwal !== kata.toLowerCase() && typeof kataBetul === "function" && kataBetul(kataKempesAwal, window.activeFile);
       if(!ituHurufGandaTypo && hitungKata[kata] >= 2) continue;
@@ -50,14 +48,32 @@ function betulkanTypoDulu(){
       // Kalau kata ini sudah benar di kamus, LEWATI
       if(typeof kataBetul === "function" && kataBetul(kata, window.activeFile)) continue;
 
-      let cadangan = cariKataDekat(kata, window.activeFile);
+      // === PERATURAN 5: Kalau dikempeskan jadi kata benar, langsung pakai itu ===
+      // Tidak usah andalkan cariKataDekat, karena beda panjangnya kejauhan
+      // Contoh: buttonnnn -> button, documentttttt -> document, buttttton -> button
+      let cadangan = null;
+      let dariKempes = false;
+      if(ituHurufGandaTypo){
+        cadangan = kataKempesAwal;
+        dariKempes = true;
+      } else {
+        cadangan = cariKataDekat(kata, window.activeFile);
+      }
       if(!cadangan || cadangan === kata) continue;
 
-      // Peraturan 1: Huruf pertama HARUS SAMA
-      if(cadangan[0].toLowerCase() !== kata[0].toLowerCase()) continue;
+      // Peraturan 1: Huruf pertama HARUS SAMA (kecuali dari kempes, sudah pasti sama setelah dikempeskan)
+      if(!dariKempes && cadangan[0].toLowerCase() !== kata[0].toLowerCase()) continue;
 
       // Peraturan 2: Panjang HARUS beda maksimal 1 saja
-      if(Math.abs(cadangan.length - kata.length) > 1) continue;
+      // KECUALI huruf ganda, boleh beda jauh
+      if(!dariKempes && Math.abs(cadangan.length - kata.length) > 1) continue;
+
+      // Kalau dari kempes, langsung lolos, tidak usah hitung beda huruf lagi
+      if(dariKempes){
+        kode = kode.replace(regexKata(kata), cadangan);
+        diubah.push(kata + " → " + cadangan + " (huruf ganda)");
+        continue;
+      }
 
       // Hitung beda huruf
       let beda = 0;
@@ -69,15 +85,11 @@ function betulkanTypoDulu(){
       // === PERATURAN KE-4: HURUF TERTUKAR / HURUF HILANG ===
       if(beda > 2){
         let lolos = false;
-        // Cek A: Hurufnya sama semua, hanya tertukar tempat?
-        // Contoh: fucntion vs function
         let urutKata = kata.toLowerCase().split("").sort().join("");
         let urutCadangan = cadangan.toLowerCase().split("").sort().join("");
         if(urutKata === urutCadangan){
           lolos = true;
         }
-        // Cek B: Hanya hilang 1 huruf?
-        // Contoh: functon vs function
         if(!lolos){
           let panjang = cadangan.length > kata.length ? cadangan : kata;
           let pendek = cadangan.length > kata.length ? kata : cadangan;
@@ -144,7 +156,6 @@ function betulkanOtomatis(){
   if(typeof simpanDB === "function") simpanDB();
 
   // === HITUNG SKOR - CARA B ===
-  // B = Dari yang ditemukan, berapa yang berhasil diperbaiki
   let jumlahTypo = hasilTypo.diubah.length;
   let jumlahTotalPerbaikan = diubah.length;
   let hasilBaru = cekSyntaxOtomatis();
@@ -183,8 +194,6 @@ function hitungKurung(kode, buka, tutup){
 }
 
 // === CEK SYNTAX - KERJAAN ERROR.JS JUGA ===
-
-// Cek lengkap, dipakai waktu tekan JALANKAN
 function cekSyntax(){
   let editor = document.getElementById("codeBos");
   let kode = editor ? editor.value || "" : "";
@@ -219,6 +228,16 @@ function cekSyntax(){
   if(typeof cariKataDekat === "function" && typeof kataBetul === "function"){
     let semuaKata = kode.match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) || [];
     for(let kata of semuaKata){
+      // Cek huruf ganda dulu: buttonnnn -> button, documentttttt -> document
+      let kataKempes = kata.toLowerCase().replace(/(.)\1+/g, "$1");
+      if(kataKempes !== kata.toLowerCase() && kataBetul(kataKempes, namaFile)){
+        let nomorBaris = 1;
+        let barisKode = kode.split("\n");
+        for(let i=0;i<barisKode.length;i++){
+          if(barisKode[i].includes(kata)){ nomorBaris = i+1; break; }
+        }
+        return { aman:false, baris: nomorBaris, kolom: 1, kataSalah: kata, kataBetul: kataKempes, pesan: "Huruf ganda, maksud kamu " + kataKempes + "?", contohSalah: kata, contohBetul: kataKempes };
+      }
       if(kataBetul(kata, namaFile)) continue;
       let betul = cariKataDekat(kata, namaFile);
       if(betul && betul !== kata){
@@ -256,7 +275,6 @@ function tampilkanStatusSyntax(hasil){
 }
 
 // === TES LOKAL - SUDAH DIPISAH, HANYA DI ERROR.JS ===
-// Tanpa AI, tanpa Render, tanpa internet. Hanya tes script lokal.
 function tesSemuaLokal(){
   let editor = document.getElementById("codeBos");
   let outputEl = document.getElementById("output");
@@ -273,7 +291,6 @@ function tesSemuaLokal(){
     hasil.push((ok ? "✅ " : "❌ ") + nama);
   }
 
-  // Tahan pindah layar selama tes, biar tidak kedip-kedip
   let tampilAsli = window.tampilLayar;
   window.tampilLayar = function(){};
 
@@ -314,11 +331,22 @@ function tesSemuaLokal(){
     let sesudah = (typeof undoStack !== "undefined" ? undoStack.length : 0);
     cek("Undo tersimpan", sesudah > sebelum ? "ada" : "", "ada");
 
+    // TES 7: Huruf ganda documentttttt
+    window.activeFile = "script.js";
+    editor.value = "documentttttt.getElementById('x')";
+    let t7 = betulkanTypoDulu();
+    cek("Huruf ganda documentttttt -> document", t7.kode, "document.getElementById");
+
+    // TES 8: Huruf ganda buttonnnn + muncul 2x
+    window.activeFile = "index.html";
+    editor.value = "<buttonnnn>1</buttonnnn>";
+    let t8 = betulkanTypoDulu();
+    cek("Huruf ganda buttonnnn -> button walau 2x", t8.kode, "<button>");
+
   }catch(e){
     hasil.push("❌ ERROR TES: " + e.message);
   }
 
-  // Kembalikan semua seperti semula
   window.tampilLayar = tampilAsli;
   window.activeFile = fileAsli;
   editor.value = kodeAsli;
