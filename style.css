@@ -59,3 +59,40 @@ body.light .btn-fix,body.light .btn-down,body.light .btn-copy,body.light .btn-sh
 #linkBox button{background:var(--biru);color:#fff;border:none;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer;width:100%}
 .link-sub{color:#9CA3AF;font-size:12px}
 small{color:#9CA3AF;display:block;text-align:center;margin-top:8px;font-size:11px}
+
+/* === TAMBAHAN 10 FILE - SUDAH DITAMBAH === */
+#fileTabs{
+  display:flex;
+  gap:5px;
+  margin-bottom:6px;
+  overflow-x:auto;
+  padding-bottom:4px;
+  flex-wrap:nowrap;
+  scrollbar-width:thin;
+}
+#fileTabs::-webkit-scrollbar{height:4px}
+#fileTabs::-webkit-scrollbar-thumb{background:#374151;border-radius:10px}
+#fileTabs .tab{
+  flex:0 0 auto;
+  padding:8px 12px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--card);
+  color:var(--abu2);
+  cursor:pointer;
+  font-size:12px;
+  min-width:70px;
+  white-space:nowrap;
+}
+#fileTabs .tab.active,
+#fileTabs .tab.aktif{
+  background:var(--biru);
+  color:#fff;
+  border-color:var(--biru);
+}
+#fileTabs .tab.add{
+  background:transparent;
+  color:var(--biru);
+  border:1px dashed var(--biru);
+  font-weight:700;
+}
