@@ -155,7 +155,6 @@ body.dark .diskusi-input button:last-child{background:#222;color:#eee;border-col
   <button onclick="ubahUkuran(1)">A+</button>
   <button onclick="ubahUkuran(-1)">A-</button>
   <button onclick="layarPenuh()">Layar Penuh</button>
-  <!-- BARU 2 - Kasih ID biar app.js bisa ubah jadi hitam tebal -->
   <button id="btnInstall" onclick="installPWA()">Install</button>
   <input id="renderUrl" value="https://code-5kb0.onrender.com" placeholder="URL Backend Render">
 </div>
@@ -246,6 +245,26 @@ body.dark .diskusi-input button:last-child{background:#222;color:#eee;border-col
     <button onclick="chatAI()">Buatkan</button>
   </div>
   <button class="run-btn" onclick="jalankan()">▶ JALANKAN</button>
+  <!-- BARU - JALANKAN 2 TEMPAT + TERJEMAHAN VERSI HP CAMPURAN -->
+  <div style="display:flex;gap:6px;margin-top:8px;">
+    <button onclick="jalankanDiHP()" style="flex:1;border:1px solid #ddd;background:#fff;padding:11px;border-radius:999px;font-size:12px;font-weight:700;">▶ Jalankan di HP</button>
+    <button onclick="jalankanDiRender()" style="flex:1;border:1px solid #ddd;background:#fff;padding:11px;border-radius:999px;font-size:12px;font-weight:700;">☁️ Jalankan di Render</button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+    <button onclick="terjemahkanKe('javascript')" style="padding:12px;border-radius:12px;background:#16a34a;color:white;border:none;font-size:16px;font-weight:bold;">🔄 Ke JS - Biar Jalan di HP</button>
+    <button onclick="terjemahkanKe('python')" style="padding:12px;border-radius:12px;background:#2563eb;color:white;border:none;font-size:16px;font-weight:bold;">🐍 Ke Python - Buat Belajar / Render</button>
+    <div style="display:flex;gap:6px;">
+      <select id="pilihTerjemah" style="flex:1;padding:11px;border-radius:12px;font-size:15px;border:1px solid #ddd;background:#fff;">
+        <option value="php">Ke PHP - Jalan di Render</option>
+        <option value="cpp">Ke C++ - Jalan di Render</option>
+        <option value="java">Ke Java - Jalan di Render</option>
+        <option value="go">Ke Go - Jalan di Render</option>
+        <option value="lua">Ke Lua - Jalan di Render</option>
+        <option value="ruby">Ke Ruby - Jalan di Render</option>
+      </select>
+      <button onclick="terjemahkanDariDropdown()" style="padding:11px 14px;border-radius:12px;background:#7c3aed;color:white;border:none;font-size:15px;">Terjemahkan</button>
+    </div>
+  </div>
   <div id="stopRow"><button onclick="stopAI()">■ Berhenti</button></div>
   <div id="pilihanModel">
     <button onclick="pilihModel(this,'cepat')" class="aktif">GPT-OSS</button>
@@ -312,11 +331,8 @@ function tampilLoadingPython(tampil, teks, persen){
   if(teks && teksEl) teksEl.textContent = teks;
   if(persen !== undefined && bar) bar.style.width = persen + "%";
 }
-// jalankanLagi & tampilkanError sudah pindah ke app.js, jangan duplikat di sini
-// Daftarkan service worker untuk PWA (kalau file sw.js ada, kalau tidak ada tidak error)
 if('serviceWorker' in navigator){
   window.addEventListener('load', function(){
-    // BARU 3 - Pakai ?v=2 biar kalau update sw.js, HP langsung update, tidak nyangkut cache lama
     navigator.serviceWorker.register('sw.js?v=2').catch(function(){});
   });
 }
