@@ -3,7 +3,7 @@ function rapikanKode(){
   if(!editor) return;
   if(typeof simpanUndo === "function") simpanUndo();
   let kode = editor.value || "";
-  let namaFile = window.activeFile || "";
+  let namaFile = App.activeFile || "";
   let baris = kode.split("\n");
   let hasil = [];
   let indent = 0;
