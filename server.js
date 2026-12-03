@@ -1,5 +1,5 @@
 // Backend Koding Kamu - 4 MODEL: Groq + OpenRouter + Gambar Galeri/Kamera
-// VERSI FINAL - Pakai Sendiri, Buka di GitHub + Render + HP
+// VERSI FINAL - Pakai Sendiri, Buka di GitHub + Render + HP - TANPA MAX_TOKENS, TANPA JATAH
 const express = require('express');
 const cors = require('cors');
 const { exec } = require('child_process');
@@ -9,14 +9,11 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static(__dirname, { index: 'index.html', maxAge: 0, setHeaders: (res, filePath) => { if (filePath.endsWith('index.html') || filePath.endsWith('app.js')) { res.set('Cache-Control', 'no-cache, no-store, must-revalidate'); } } }));
-// PERBAIKI - Tambah /.env biar kunci tidak bocor
 app.get(['/server.js', '/simpanan.json', '/package.json', '/.env', '/.git'], (req, res) => res.status(403).send('Tidak boleh'));
 
 const GROQ_KEY = process.env.GROQ_API_KEY;
 const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY;
 
-// 1=GPT-OSS, 2=Particle, 3=Nemotron Ultra, 4=Super VL
-// Kunci cepat/bikin/pintar/gambar JANGAN diganti, karena app.js pakai kunci ini
 const MODEL_MAP = {
   cepat: { provider: 'groq', model: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B' },
   bikin: { provider: 'openrouter', model: 'particle/particle-1', label: 'Particle-1' },
@@ -34,12 +31,11 @@ let SIMPANAN = {};
 const FILE_SIMPANAN = './simpanan.json';
 try { if (fs.existsSync(FILE_SIMPANAN)) { SIMPANAN = JSON.parse(fs.readFileSync(FILE_SIMPANAN, 'utf8') || '{}'); } } catch(e) { SIMPANAN = {}; }
 function simpanKeFile(){ try { fs.writeFileSync(FILE_SIMPANAN, JSON.stringify(SIMPANAN)); } catch(e) {} }
-function potongFiles(files) { if (!files || typeof files !== 'object') return ''; return Object.keys(files).map(k => `=== ${k} ===\n${String(files[k] || '').slice(0, 1500)}`).join('\n\n'); }
-function potongCode(code) { return String(code || '').slice(0, 5000); }
+function potongFiles(files) { if (!files || typeof files !== 'object') return ''; return Object.keys(files).map(k => `=== ${k} ===\n${String(files[k] || '').slice(0, 8000)}`).join('\n\n'); }
+function potongCode(code) { return String(code || '').slice(0, 20000); }
 function bersihkanCode(teks){ if(!teks) return ''; let m = teks.match(/```[a-z]*\n?([\s\S]*?)```/i); if(m) return m[1].trim(); return teks.trim(); }
 function buangFileKosong(files){ if(!files) return {}; let bersih = {}; Object.keys(files).forEach(k => { let isi = String(files[k] || '').trim(); if(isi !== '' && isi !== '{}' && isi !== '# Proyek Saya') bersih[k] = files[k]; }); return bersih; }
 
-// Panggil 1 model lewat OpenAI-compatible API
 async function cobaSatuModel(info, messages, gambar){
   let url, key;
   if(info.provider === 'groq'){ url = 'https://api.groq.com/openai/v1/chat/completions'; key = GROQ_KEY; }
@@ -53,10 +49,9 @@ async function cobaSatuModel(info, messages, gambar){
   }
   try {
     console.log('MENCOBA:', info.label, info.model);
-    // BARU - Timeout 60 detik, biar HP tidak nunggu 2 menit kalau Groq lambat
     let controller = new AbortController();
     let timer = setTimeout(()=>controller.abort(), 60000);
-    let res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key, 'HTTP-Referer': 'https://koding-kamu.onrender.com', 'X-Title': 'Koding Kamu' }, body: JSON.stringify({ model: info.model, messages: msgs, temperature: 0.3, max_tokens: 4000 }), signal: controller.signal });
+    let res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key, 'HTTP-Referer': 'https://koding-kamu.onrender.com', 'X-Title': 'Koding Kamu' }, body: JSON.stringify({ model: info.model, messages: msgs, temperature: 0.3 }), signal: controller.signal });
     clearTimeout(timer);
     let data = await res.json();
     if(data.error){ console.log('GAGAL:', info.model, data.error.message); return { gagal: data.error.message }; }
@@ -67,7 +62,6 @@ async function cobaSatuModel(info, messages, gambar){
 }
 
 async function tanyaAI(messages, kategori, gambar){
-  // BARU - Kalau ada gambar, paksa ke Super VL dulu, jangan dibuang diam-diam
   if(gambar && kategori !== 'gambar') kategori = 'gambar';
   let grupAwal = MODEL_MAP[kategori] ? kategori : 'cepat';
   let urutan = URUTAN_FALLBACK[grupAwal];
@@ -122,7 +116,6 @@ function toMessages(history){
 }
 
 app.get('/health', (req, res) => res.send('Hidup. Backend Koding Kamu 4 Model berjalan.'));
-// PERBAIKI - Hapus app.get('/', ...) yang duplikat, karena express.static di atas sudah layani index.html
 app.post('/buat', async (req, res) => {
   let gambar = req.body.gambar || null;
   if (req.body.modeDiskusi) {
@@ -152,7 +145,7 @@ app.post('/betulkan', async (req, res) => {
   let gambar = req.body.gambar || null;
   if (req.body.fileAktif && req.body.files) {
     let nama = req.body.fileAktif; let isi = req.body.files[nama] || ""; let namaLain = Object.keys(req.body.files).filter(n => n !== nama).join(", ");
-    let prompt = `Betulkan file ${nama} ini saja sampai bisa berjalan. File lain yang ada (hanya konteks nama, jangan diubah): ${namaLain}. Balas HANYA dengan JSON: {"${nama}": "kode yang sudah dibetulkan", "penjelasan": "apa yang salah"}. Jangan pakai \`\`\` di dalam JSON.\n\nKode:\n${isi.slice(0, 5000)}`;
+    let prompt = `Betulkan file ${nama} ini saja sampai bisa berjalan. File lain yang ada (hanya konteks nama, jangan diubah): ${namaLain}. Balas HANYA dengan JSON: {"${nama}": "kode yang sudah dibetulkan", "penjelasan": "apa yang salah"}. Jangan pakai \`\`\` di dalam JSON.\n\nKode:\n${isi.slice(0, 20000)}`;
     let r = await tanyaAI([{ role: 'user', content: prompt }], req.body.model, gambar);
     if (r.hasil) { let parsed = parseFile(r.hasil); if (parsed && parsed.files && parsed.files[nama]) { let filesBaru = buangFileKosong({ ...req.body.files, [nama]: parsed.files[nama] }); return res.json({ hasil: parsed.penjelasan || 'Diperbaiki.', files: filesBaru, model: r.model }); } return res.json({ hasil: r.hasil, model: r.model }); }
     return res.json(r);
@@ -171,13 +164,12 @@ app.post('/jelaskan', async (req, res) => {
   let r = await tanyaAI([{ role: 'user', content: `Jelaskan code File Dinamis ini dengan Bahasa Indonesia sangat sederhana seperti ke anak umur 10 tahun. Jelaskan per file apa fungsinya, pakai contoh mainan / makanan. Hanya jelaskan file yang terisi, jangan bahas file kosong. Jangan beri code baru, hanya jelaskan.\n\n${isi}` }], req.body.model, req.body.gambar || null);
   res.json(r);
 });
-// BARU - TERJEMAHKAN BAHASA, misal Python -> JS biar bisa jalan di HP
 app.post('/terjemahkan', async (req, res) => {
   let { code, dari, ke } = req.body;
   if(!code) return res.json({ error: 'Code kosong' });
   dari = dari || 'python';
   ke = ke || 'javascript';
-  let prompt = `Terjemahkan code ${dari} ini ke ${ke}, sampai bisa berjalan. Jangan ubah logikanya. Berikan code lengkap dalam \`\`\` dan penjelasan singkat Bahasa Indonesia apa yang berubah.\n\nCode ${dari}:\n${String(code).slice(0,5000)}`;
+  let prompt = `Terjemahkan code ${dari} ini ke ${ke}, sampai bisa berjalan. Jangan ubah logikanya. Berikan code lengkap dalam \`\`\` dan penjelasan singkat Bahasa Indonesia apa yang berubah.\n\nCode ${dari}:\n${String(code).slice(0,20000)}`;
   let r = await tanyaAI([{ role: 'user', content: prompt }], req.body.model || 'cepat', null);
   if(r.hasil){
     let codeBersih = bersihkanCode(r.hasil);
@@ -188,7 +180,6 @@ app.post('/terjemahkan', async (req, res) => {
 });
 app.post('/simpan', (req, res) => { let id = Math.random().toString(36).slice(2, 8); SIMPANAN[id] = { code: req.body.code, bahasa: req.body.bahasa, files: req.body.files || null, proyek: req.body.proyek || '5', waktu: new Date().toISOString() }; simpanKeFile(); res.json({ id: id }); });
 app.get('/lihat/:id', (req, res) => { let data = SIMPANAN[req.params.id]; if (!data) return res.json({ error: 'Link tidak ketemu. Mungkin Render baru restart. Tekan Bagikan lagi.' }); res.json(data); });
-// BARU - JALANKAN DI RENDER, 11 BAHASA, BUAT HP YANG TIDAK BISA JALANKAN PHP / C++ / JAVA / GO
 app.post('/jalankan', (req, res) => {
   let { code, bahasa, input } = req.body; if (!code || !code.trim()) return res.json({ hasil: 'Code masih kosong.' });
   bahasa = String(bahasa || 'python').toLowerCase();
