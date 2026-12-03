@@ -1,275 +1,321 @@
-// === APP.JS KODING KAMU - UPGRADE PERBAIKAN ERROR ===
-let FILES = {
-  "index.html": "<h1>Halo</h1>\n<p>Pilih template di atas, lalu Jalankan</p>",
-  "style.css": "body{font-family:sans-serif;padding:20px;}",
-  "script.js": "console.log('jalan');",
-  "data.json": "{}",
-  "README.md": "# Proyek Saya"
-};
-let activeFile = "index.html";
-let proyekMode = "5";
-let modelPilih = "cepat";
-let diskusiHistory = [];
-let abortCtrl = null;
-let gambarTerpilih = null;
-let namaGambarTerpilih = "";
-const MAX_FILE = 20;
-const MAX_JATAH = 50;
-const MAX_PROYEK = 30;
-let fileTerhapusTerakhir = null;
-let pyodideSiap = null;
-let errorTerakhir = null;
-const tabsEl = document.getElementById("fileTabs");
-const editor = document.getElementById("codeBos");
-const chatInput = document.getElementById("chatInput");
-const outputEl = document.getElementById("output");
-const previewEl = document.getElementById("preview");
-const previewWrap = document.getElementById("previewWrap");
-const infoBaris = document.getElementById("infoBaris");
-const jatahBox = document.getElementById("jatahBox");
-const diskusiBox = document.getElementById("diskusiBox");
-const diskusiInfo = document.getElementById("diskusiInfo");
-if(localStorage.getItem("modeGelap")==="1") document.body.classList.add("dark");
-function gantiMode(){
-  let gelap = document.body.classList.toggle("dark");
-  document.body.classList.remove("light");
-  localStorage.setItem("modeGelap", gelap ? "1" : "0");
-  localStorage.setItem("modeTerang", gelap ? "0" : "1");
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-visual">
+<title>Koding Kamu</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html,body{overflow-x:hidden!important;max-width:100vw!important;width:100%}
+body{background:#f8f8f8;color:#111;min-height:100dvh;display:flex;flex-direction:column}
+body.light{background:#fff}
+body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
+.top{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#fff;border-bottom:1px solid #eee;flex-shrink:0;max-width:100vw}
+.logo{font-weight:800;font-size:18px;white-space:nowrap}
+.top-menus{display:flex;gap:6px;flex-shrink:0}
+.top-btn{border:1px solid #ddd;background:#fff;padding:7px 10px;border-radius:999px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.top-btn.active{background:#111;color:#fff;border-color:#111}
+.menu-box{display:none;background:#fff;border-bottom:1px solid #eee;padding:10px 12px;gap:6px;flex-wrap:wrap;max-width:100vw;flex-shrink:0}
+.menu-box.show{display:flex}
+.menu-box button,.menu-box input,.menu-box label{border:1px solid #ddd;background:#fff;padding:8px 10px;border-radius:999px;font-size:12px;cursor:pointer;max-width:100%}
+.menu-box input{cursor:text;flex:1;min-width:0}
+.scrollArea{flex:1;min-height:0;display:flex;flex-direction:column}
+.modes{display:flex;gap:6px;padding:8px 12px;max-width:100vw;flex-shrink:0}
+.modes button{flex:1;min-width:0;border:1px solid #ddd;background:#fff;padding:8px;border-radius:999px;font-size:12px;white-space:nowrap}
+.modes button.active,.modes button.aktif{background:#111;color:#fff}
+.proyek-bar{padding:0 12px 8px;flex-shrink:0}
+.proyek-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #eee;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer;text-align:left}
+.proyek-toggle span:last-child{font-weight:400;color:#888;font-size:12px}
+.proyek-wrap{display:none;padding:8px 0 0}
+.proyek-wrap.show{display:block}
+#daftarProyek{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;max-width:100%}
+.files{padding:0 12px 8px;max-width:100vw;flex-shrink:0}
+.files-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:6px}
+#fileTabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;max-width:100%}
+.tab{white-space:nowrap;border:1px solid #ddd;background:#fff;padding:7px 10px;border-radius:999px;font-size:12px;cursor:pointer;flex-shrink:0}
+.tab.active{background:#111;color:#fff;border-color:#111}
+.tab.add{border-style:dashed}
+.template-bar{padding:0 12px 8px;flex-shrink:0}
+.template-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #eee;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.template-toggle span:last-child{font-weight:400;color:#888;font-size:12px}
+.template-row{display:none;gap:6px;justify-content:center;padding:8px 0 0;flex-wrap:wrap;max-width:100vw}
+.template-row.show{display:flex}
+.template-row button{border:1px solid #ddd;background:#fff;padding:7px 10px;border-radius:999px;font-size:12px;white-space:nowrap}
+.layar-tabs{display:flex;gap:6px;padding:0 12px 8px;max-width:100vw;flex-shrink:0}
+.layar-tabs button{flex:1;min-width:0;border:1px solid #ddd;background:#fff;padding:10px 4px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.layar-tabs button.aktif{background:#111;color:#fff}
+#layarKode{flex:1;min-height:0;display:flex;flex-direction:column}
+.main{display:flex;flex-direction:column;flex:1;min-height:0;padding:0 12px 8px;gap:8px;max-width:100vw}
+#undoRow{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap}
+#undoRow button{border:1px solid #ddd;background:#fff;padding:8px 10px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;flex:1;white-space:nowrap}
+#undoRow button:disabled{opacity:0.4}
+#statusSyntax{font-size:12px;font-weight:600;padding:8px 10px;border-radius:10px;background:#f1f1f1;flex-shrink:0}
+#statusSyntax.ok{background:#e6fbe6;color:#0a7a0a}
+#statusSyntax.err{background:#ffe0e0;color:#c00}
+#symbols{display:flex;gap:4px;overflow-x:auto;max-width:100%;flex-shrink:0}
+#symbols button{border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:8px;font-family:monospace;flex-shrink:0}
+#codeBos{width:100%;max-width:100%;flex:1;min-height:280px;height:auto;border:1px solid #eee;border-radius:12px;padding:12px;font-family:monospace;font-size:14px;resize:none;outline:none;background:#fff}
+#codeBos.error{border:2px solid #e00;background:#fff5f5}
+#infoBaris,#nomorBaris,#jatahBox,#infoProyek,#diskusiInfo{font-size:11px;color:#888}
+#layarPreview{flex:1;min-height:0;display:none;flex-direction:column;padding:0 12px 8px}
+#previewWrap{flex:1;min-height:0;display:flex;flex-direction:column}
+#preview{width:100%;max-width:100%;flex:1;min-height:280px;height:auto;border:1px solid #eee;border-radius:12px;background:#fff}
+#kotakErrorPreview{display:none;background:#ffe0e0;color:#c00;padding:10px;border-radius:10px;margin-bottom:8px;font-size:13px;white-space:pre-wrap;word-break:break-word;flex-shrink:0}
+#layarDiskusi{flex:1;min-height:0;display:none;flex-direction:column;padding:0 12px 8px}
+.diskusi-judul{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #eee;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;flex-shrink:0;margin-bottom:8px}
+.diskusi-judul span:last-child{font-weight:400;color:#888;font-size:12px}
+#diskusiWrap{flex:1;min-height:0;display:flex!important;flex-direction:column;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px}
+#diskusiBox{flex:1;min-height:0;overflow-y:auto;margin-bottom:8px}
+.bubble{font-size:13px;padding:8px 10px;background:#f1f1f1;border-radius:10px;margin-bottom:8px;white-space:pre-wrap;word-break:break-word;line-height:1.5}
+.bubble.me{background:#111;color:#fff;margin-left:15%}
+.diskusi-input{display:flex;gap:6px;max-width:100%;flex-shrink:0;padding-top:8px;border-top:1px solid #f0f0f0}
+.diskusi-input input{flex:1;min-width:0;border:1px solid #ddd;border-radius:999px;padding:10px 12px;outline:none;font-size:16px}
+.diskusi-input button{border:none;background:#111;color:#fff;padding:10px 14px;border-radius:999px;font-size:12px;white-space:nowrap;flex-shrink:0}
+.diskusi-input button:last-child{background:#fff;color:#111;border:1px solid #ddd}
+#layarHasil{flex:1;min-height:0;display:none;flex-direction:column;padding:0 12px 8px;gap:8px}
+.hasil-judul{background:#fff;border:1px solid #eee;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;flex-shrink:0}
+#output{font-size:13px;background:#fff;border:1px solid #eee;border-radius:12px;padding:12px;white-space:pre-wrap;word-break:break-word;max-width:100%;line-height:1.6}
+#indoBox{display:none;font-size:14px;background:#fffbe6;border:1px solid #ffe58f;border-radius:12px;padding:12px;white-space:pre-wrap;word-break:break-word;max-width:100%;line-height:1.7}
+#linkBox{display:none;background:#fff;border:1px solid #eee;border-radius:12px;padding:12px;max-width:100%}
+#linkBox input{width:100%;max-width:100%;border:1px solid #ddd;border-radius:999px;padding:8px;margin:6px 0;font-size:16px}
+#riwayatList{font-size:12px;color:#555;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px 12px;word-break:break-word;flex-shrink:0}
+#riwayatList div{padding:6px 0;border-bottom:1px solid #f0f0f0}
+#tombolErrorHasil{display:none;gap:6px;flex-wrap:wrap}
+#tombolErrorHasil button{border:1px solid #ddd;background:#fff;padding:8px 12px;border-radius:999px;font-size:12px;font-weight:700}
+body.mode-preview .modes,body.mode-preview #proyekBar,body.mode-preview .files,body.mode-preview #templateBar{display:none!important}
+body.mode-diskusi .modes,body.mode-diskusi #proyekBar,body.mode-diskusi .files,body.mode-diskusi #templateBar{display:none!important}
+body.mode-diskusi .bottom{display:none!important}
+body.mode-preview .bottom .ask-row{display:none!important}
+body.mode-preview #pilihanModel{display:none!important}
+body.mode-preview #keteranganModel{display:none!important}
+body.mode-preview .hint{display:none!important}
+body.mode-hasil .bottom .run-btn{display:none!important}
+body.mode-hasil .bottom .hint{display:none!important}
+#gambarWrap{display:none;margin:0 12px 8px;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px;align-items:center;gap:8px;max-width:calc(100vw - 24px);flex-shrink:0}
+#gambarPreview{width:60px;height:60px;object-fit:cover;border-radius:8px;flex-shrink:0}
+#gambarNama{font-size:12px;flex:1;min-width:0;word-break:break-word}
+.bottom{background:#fff;border-top:1px solid #eee;padding:10px 12px calc(10px + env(safe-area-inset-bottom));flex-shrink:0;max-width:100vw;overflow-x:hidden;width:100%}
+.ask-row{display:flex;gap:6px;margin-bottom:8px;max-width:100%}
+#chatInput{flex:1;min-width:0;border:1px solid #ddd;border-radius:999px;padding:11px 12px;outline:none;font-size:15px;background:#f8f8f8;max-width:100%}
+.ask-row button{border:none;background:#111;color:#fff;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.run-btn{width:100%;max-width:100%;border:none;background:#111;color:#fff;padding:14px;border-radius:999px;font-size:15px;font-weight:800;letter-spacing:1px}
+.run-btn:active{transform:scale(.98)}
+#stopRow{display:none;justify-content:center;margin-top:6px}
+#stopRow button{border:1px solid #ddd;background:#fff;padding:6px 12px;border-radius:999px}
+.hint{font-size:11px;color:#888;text-align:center;margin-top:6px}
+#pilihanModel{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;max-width:100%}
+#pilihanModel button{flex:1 1 40%;min-width:0;border:1px solid #ddd;background:#fff;padding:9px 2px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+#pilihanModel button.aktif{background:#111;color:#fff}
+body.dark{background:#111;color:#eee}
+body.dark .top,body.dark .bottom,body.dark .menu-box{background:#1a1a1a;border-color:#333}
+body.dark .top-btn,body.dark .menu-box button,body.dark .menu-box input,body.dark .menu-box label,body.dark .modes button,body.dark .tab,body.dark .proyek-toggle,body.dark .template-toggle,body.dark .template-row button,body.dark .layar-tabs button,body.dark #symbols button,body.dark #undoRow button,body.dark #pilihanModel button,body.dark #stopRow button,body.dark #tombolErrorHasil button{background:#222;color:#eee;border-color:#444}
+body.dark .modes button.aktif,body.dark .tab.active,body.dark .layar-tabs button.aktif,body.dark #pilihanModel button.aktif{background:#fff;color:#111;border-color:#fff}
+body.dark #codeBos{background:#1e1e1e;color:#eee;border-color:#333}
+body.dark #codeBos.error{background:#3a1a1a;border-color:#e00}
+body.dark #statusSyntax{background:#222;color:#eee}
+body.dark #statusSyntax.ok{background:#1e3a1e;color:#7dff7d}
+body.dark #statusSyntax.err{background:#3a1a1a;color:#ff8080}
+body.dark #output,body.dark .hasil-judul,body.dark #linkBox,body.dark #riwayatList,body.dark .diskusi-judul,body.dark #diskusiWrap{background:#1a1a1a;color:#eee;border-color:#333}
+body.dark #indoBox{background:#2a2300;color:#ffe58f;border-color:#555}
+body.dark #chatInput{background:#222;color:#eee;border-color:#444}
+body.dark .diskusi-input input{background:#222;color:#eee;border-color:#444}
+body.dark .bubble{background:#2a2a2a;color:#eee}
+body.dark .bubble.me{background:#fff;color:#111}
+body.dark #gambarWrap{background:#1a1a1a;border-color:#333}
+body.dark .run-btn{background:#fff;color:#111}
+body.dark .ask-row button,body.dark .diskusi-input button{background:#fff;color:#111}
+body.dark .diskusi-input button:last-child{background:#222;color:#eee;border-color:#444}
+@media (min-width:768px){
+  body{max-width:900px;margin:0 auto;border-left:1px solid #eee;border-right:1px solid #eee;height:100dvh;overflow:hidden}
+  .scrollArea{overflow-y:auto}
+  #codeBos,#preview{min-height:420px;font-size:15px}
+  .bottom{max-width:900px;margin:0 auto;width:100%}
+  #pilihanModel button{flex:1;font-size:12px}
 }
-let undoStack = [];
-let redoStack = [];
-let sedangUndoRedo = false;
-function simpanUndo(){
-  if(sedangUndoRedo) return;
-  if(!editor) return;
-  let isi = editor.value;
-  if(undoStack.length && undoStack[undoStack.length-1] === isi) return;
-  undoStack.push(isi);
-  if(undoStack.length > 50) undoStack.shift();
-  redoStack = [];
-  updateTombolUndo();
+@media (min-width:1100px){
+  body{max-width:1100px}
+  #codeBos,#preview{min-height:480px}
+  .bottom{max-width:1100px}
 }
-function updateTombolUndo(){
-  let u = document.getElementById("btnUndo");
-  let r = document.getElementById("btnRedo");
-  if(u) u.disabled = undoStack.length === 0;
-  if(r) r.disabled = redoStack.length === 0;
+@media (max-width:767px){
+  html,body{overflow-y:auto!important;height:auto!important}
+  body{display:block;min-height:100dvh;padding-top:52px;padding-bottom:0}
+  .top{position:fixed!important;top:0;left:0;right:0;z-index:50;background:#fff}
+  body.dark .top{background:#1a1a1a!important}
+  .menu-box{position:fixed!important;top:52px;left:0;right:0;z-index:49}
+  .scrollArea{display:block;overflow:visible;flex:none}
+  #layarKode{display:block}
+  .main{display:block}
+  #codeBos{min-height:280px;height:280px;flex:none}
+  #preview{min-height:280px;height:280px}
+  #layarDiskusi{min-height:380px}
+  #diskusiWrap{min-height:340px}
+  #diskusiBox{min-height:220px;max-height:340px}
+  #layarHasil{min-height:380px}
+  .bottom{position:sticky!important;bottom:0;left:0;right:0;z-index:50;box-shadow:0 -4px 16px rgba(0,0,0,0.08)}
+  #pilihanModel button{flex:1 1 45%}
+  #gambarWrap{position:sticky!important;bottom:0;left:12px;right:12px;z-index:49;margin:0 12px 8px}
 }
-function undoEditor(){
-  if(!editor || !undoStack.length) return;
-  redoStack.push(editor.value);
-  let sebelumnya = undoStack.pop();
-  sedangUndoRedo = true;
-  editor.value = sebelumnya;
-  saveEditor(); updateInfo(); updateTombolUndo(); cekSyntaxOtomatis();
-  setTimeout(()=>{ sedangUndoRedo = false; }, 50);
-}
-function redoEditor(){
-  if(!editor || !redoStack.length) return;
-  undoStack.push(editor.value);
-  let sesudah = redoStack.pop();
-  sedangUndoRedo = true;
-  editor.value = sesudah;
-  saveEditor(); updateInfo(); updateTombolUndo(); cekSyntaxOtomatis();
-  setTimeout(()=>{ sedangUndoRedo = false; }, 50);
-}
-// === BARU: AUTO TUTUP KURUNG ===
-function autoTutupKurung(e){
-  if(!editor) return;
-  let pasangan = {"(":")","{":"}","[":"]",'"':'"',"'":"'"};
-  let tutup = pasangan[e.key];
-  if(!tutup) return;
-  e.preventDefault();
-  simpanUndo();
-  let pos = editor.selectionStart;
-  let akhir = editor.selectionEnd;
-  editor.value = editor.value.slice(0,pos) + e.key + tutup + editor.value.slice(akhir);
-  editor.selectionStart = editor.selectionEnd = pos + 1;
-  saveEditor(); updateInfo();
-}
-// === BARU: CEK SYNTAX + JELASKAN HURUF YANG SALAH ===
-const TYPO = { "funtion":"function","fuction":"function","funciton":"function","consol":"console","consoel":"console","documen":"document","documnet":"document","getElementById":"getElementById","getElementByid":"getElementById","alret":"alert","aleart":"alert","retrun":"return","retun":"return","pritn":"print","prnt":"print","improt":"import","fromm":"from","ture":"true","flase":"false","nul":"null","undfined":"undefined","lenght":"length","lenth":"length","innerHTLM":"innerHTML","innerHtml":"innerHTML" };
-function cariTypo(kode){
-  for(let salah in TYPO){
-    let idx = kode.indexOf(salah);
-    if(idx !== -1){
-      let sebelum = kode.slice(0, idx).split("\n");
-      return { baris: sebelum.length, kolom: sebelum[sebelum.length-1].length + 1, kataSalah: salah, kataBetul: TYPO[salah] };
-    }
-  }
-  return null;
-}
-function hitungKurung(kode, buka, tutup){
-  let b = 0, t = 0;
-  for(let c of kode){ if(c===buka) b++; if(c===tutup) t++; }
-  return b - t;
-}
-function cekSyntax(){
-  if(!editor) return { aman:true };
-  let kode = editor.value || "";
-  let barisArr = kode.split("\n");
-  if(activeFile.endsWith(".js")){
-    let typo = cariTypo(kode);
-    if(typo) return { aman:false, baris:typo.baris, kolom:typo.kolom, kataSalah:typo.kataSalah, kataBetul:typo.kataBetul, pesan:"Kamu tulis "+typo.kataSalah+", yang betul "+typo.kataBetul, contohSalah:typo.kataSalah, contohBetul:typo.kataBetul };
-    try{ new Function(kode); }catch(e){
-      let m = e.message || "";
-      let baris = 1;
-      let mm = m.match(/line (\d+)/i);
-      if(mm) baris = parseInt(mm[1]);
-      let kata = barisArr[baris-1] ? barisArr[baris-1].trim().slice(0,30) : "";
-      let pesan = "Ada yang salah di cara tulis kode JavaScript.";
-      if(m.includes("Unexpected token")) pesan = "Ada tanda yang salah atau kurang, misal kurang kurung atau koma.";
-      if(m.includes("is not defined")) pesan = "Ada nama yang belum dibuat. Cek nama variabel / fungsi.";
-      if(m.includes("Unexpected end")) pesan = "Ada kurung yang belum ditutup.";
-      return { aman:false, baris, kolom:1, kataSalah:kata, kataBetul:"", pesan, contohSalah:kata, contohBetul:"" };
-    }
-    let kurangKurung = hitungKurung(kode,"{","}");
-    if(kurangKurung > 0) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:"}", kataBetul:"}", pesan:"Kurang "+kurangKurung+" tanda tutup } . Kurung buka lebih banyak dari tutup.", contohSalah:"{ tanpa }", contohBetul:"{ ... }" };
-    if(kurangKurung < 0) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:"}", kataBetul:"", pesan:"Kelebihan tanda tutup } . Ada } yang tidak ada pasangannya.", contohSalah:"} berlebih", contohBetul:"hapus } yang berlebih" };
-    let kurangBuka = hitungKurung(kode,"(",")");
-    if(kurangBuka > 0) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:")", kataBetul:")", pesan:"Kurang "+kurangBuka+" tanda tutup ) .", contohSalah:"( tanpa )", contohBetul:"( ... )" };
-    if(kurangBuka < 0) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:")", kataBetul:"", pesan:"Kelebihan tanda tutup ) .", contohSalah:") berlebih", contohBetul:"hapus ) yang berlebih" };
-  }
-  if(activeFile.endsWith(".html")){
-    let typo = cariTypo(kode);
-    if(typo) return { aman:false, baris:typo.baris, kolom:typo.kolom, kataSalah:typo.kataSalah, kataBetul:typo.kataBetul, pesan:"Kamu tulis "+typo.kataSalah+", yang betul "+typo.kataBetul, contohSalah:typo.kataSalah, contohBetul:typo.kataBetul };
-    let buka = (kode.match(/<div/g)||[]).length, tutup = (kode.match(/<\/div>/g)||[]).length;
-    if(buka > tutup) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:"</div>", kataBetul:"</div>", pesan:"Kurang "+(buka-tutup)+" penutup </div>. Setiap <div> harus ada </div>.", contohSalah:"<div> tanpa </div>", contohBetul:"<div> ... </div>" };
-    if(buka < tutup) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:"</div>", kataBetul:"", pesan:"Kelebihan penutup </div>.", contohSalah:"</div> berlebih", contohBetul:"hapus </div> yang berlebih" };
-  }
-  if(activeFile.endsWith(".css")){
-    let kurang = hitungKurung(kode,"{","}");
-    if(kurang > 0) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:"}", kataBetul:"}", pesan:"Kurang "+kurang+" tanda tutup } di CSS.", contohSalah:"body{ ... tanpa }", contohBetul:"body{ ... }" };
-    if(kurang < 0) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:"}", kataBetul:"", pesan:"Kelebihan tanda tutup } di CSS.", contohSalah:"} berlebih", contohBetul:"hapus } yang berlebih" };
-  }
-  if(activeFile.endsWith(".py")){
-    let typo = cariTypo(kode);
-    if(typo) return { aman:false, baris:typo.baris, kolom:typo.kolom, kataSalah:typo.kataSalah, kataBetul:typo.kataBetul, pesan:"Kamu tulis "+typo.kataSalah+", yang betul "+typo.kataBetul, contohSalah:typo.kataSalah, contohBetul:typo.kataBetul };
-    for(let i=0;i<barisArr.length;i++){
-      let b = barisArr[i];
-      if(b.trim().startsWith("def ") && !b.trim().endsWith(":")) return { aman:false, baris:i+1, kolom:b.length+1, kataSalah:":", kataBetul:":", pesan:"Di Python, setelah def harus ada titik dua : di akhir.", contohSalah:"def halo()", contohBetul:"def halo():" };
-      if(b.trim().startsWith("if ") && !b.trim().endsWith(":")) return { aman:false, baris:i+1, kolom:b.length+1, kataSalah:":", kataBetul:":", pesan:"Di Python, setelah if harus ada titik dua : di akhir.", contohSalah:"if x > 1", contohBetul:"if x > 1:" };
-      if(b.trim().startsWith("for ") && !b.trim().endsWith(":")) return { aman:false, baris:i+1, kolom:b.length+1, kataSalah:":", kataBetul:":", pesan:"Di Python, setelah for harus ada titik dua : di akhir.", contohSalah:"for i in range(5)", contohBetul:"for i in range(5):" };
-    }
-    let kurang = hitungKurung(kode,"(",")");
-    if(kurang > 0) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:")", kataBetul:")", pesan:"Kurang "+kurang+" tanda tutup ) di Python.", contohSalah:"print( tanpa )", contohBetul:"print( ... )" };
-  }
-  if(activeFile.endsWith(".json")){
-    try{ JSON.parse(kode); }catch(e){
-      return { aman:false, baris:1, kolom:1, kataSalah:"JSON", kataBetul:"", pesan:"JSON tidak valid. Cek koma dan tanda petik. Pesan asli: "+e.message, contohSalah:"{ nama: Budi }", contohBetul:'{ "nama": "Budi" }' };
-    }
-  }
-  return { aman:true };
-}
-function tampilkanStatusSyntax(hasil){
-  let el = document.getElementById("statusSyntax");
-  let tombol = document.getElementById("tombolErrorHasil");
-  if(!el) return;
-  if(hasil.aman){
-    el.className = "ok"; el.id = "statusSyntax";
-    el.textContent = "✅ Aman — belum ada error di " + activeFile;
-    if(editor) editor.classList.remove("error");
-    if(tombol) tombol.style.display = "none";
-    errorTerakhir = null;
-  } else {
-    el.className = "err"; el.id = "statusSyntax";
-    el.textContent = "❌ Baris " + hasil.baris + " salah — kata: " + hasil.kataSalah;
-    if(editor) editor.classList.add("error");
-    if(tombol) tombol.style.display = "flex";
-    errorTerakhir = { ...hasil, file: activeFile };
-  }
-}
-function cekSyntaxOtomatis(){
-  let hasil = cekSyntax();
-  tampilkanStatusSyntax(hasil);
-  return hasil;
-}
-function cekSyntaxManual(){
-  let hasil = cekSyntaxOtomatis();
-  if(hasil.aman){
-    if(outputEl) outputEl.textContent = "✅ Aman! Tidak ada error di " + activeFile + ". Silakan JALANKAN.";
-    tampilLayar('hasil');
-  } else {
-    let teks = "❌ Salah di " + activeFile + ", Baris " + hasil.baris + ", Kolom " + hasil.kolom + "\n\nKata yang salah: " + hasil.kataSalah + (hasil.kataBetul ? "\nYang betul: " + hasil.kataBetul : "") + "\n\nArtinya: " + hasil.pesan + "\n\nContoh salah: " + hasil.contohSalah + "\nContoh betul: " + hasil.contohBetul;
-    if(outputEl) outputEl.textContent = teks;
-    let indo = document.getElementById("indoBox");
-    if(indo){ indo.style.display = "block"; indo.textContent = teks; }
-    tampilLayar('hasil');
-  }
-}
-// === BARU: BETULKAN OTOMATIS LOKAL - TIDAK PAKAI AI, TIDAK MAKAN JATAH ===
-function betulkanOtomatis(){
-  if(!editor) return;
-  simpanUndo();
-  let kode = editor.value || "";
-  let diubah = [];
-  for(let salah in TYPO){
-    if(kode.includes(salah)){
-      kode = kode.split(salah).join(TYPO[salah]);
-      diubah.push(salah + " → " + TYPO[salah]);
-    }
-  }
-  if(activeFile.endsWith(".py")){
-    let lines = kode.split("\n");
-    let baru = lines.map(l=>{
-      if(l.trim().startsWith("def ") && !l.trim().endsWith(":")) { diubah.push("tambah : di def"); return l + ":"; }
-      if(l.trim().startsWith("if ") && !l.trim().endsWith(":")) { diubah.push("tambah : di if"); return l + ":"; }
-      if(l.trim().startsWith("for ") && !l.trim().endsWith(":")) { diubah.push("tambah : di for"); return l + ":"; }
-      return l;
-    });
-    kode = baru.join("\n");
-  }
-  let kurangKurung = hitungKurung(kode,"{","}");
-  if(kurangKurung > 0){ kode += "\n" + "}".repeat(kurangKurung); diubah.push("tambah " + kurangKurung + " tanda }"); }
-  let kurangBuka = hitungKurung(kode,"(",")");
-  if(kurangBuka > 0){ kode += ")".repeat(kurangBuka); diubah.push("tambah " + kurangBuka + " tanda )"); }
-  if(activeFile.endsWith(".html")){
-    let buka = (kode.match(/<div/g)||[]).length, tutup = (kode.match(/<\/div>/g)||[]).length;
-    if(buka > tutup){ kode += "\n" + "</div>".repeat(buka-tutup); diubah.push("tambah " + (buka-tutup) + " penutup </div>"); }
-  }
-  if(!diubah.length){
-    if(outputEl) outputEl.textContent = "Tidak ada error gampang yang bisa dibetulkan otomatis di " + activeFile + ". Coba pencet Perbaiki File Ini untuk error yang susah.";
-    tampilLayar('hasil');
-    return;
-  }
-  editor.value = kode;
-  saveEditor(); renderTabs(); simpanDB(); cekSyntaxOtomatis();
-  if(outputEl) outputEl.textContent = "✅ Berhasil dibetulkan otomatis (tanpa AI, tanpa makan jatah):\n" + diubah.join("\n") + "\n\nSilakan JALANKAN lagi.";
-  tampilLayar('hasil');
-}
-function jelaskanError(){
-  if(!errorTerakhir){
-    let hasil = cekSyntax();
-    if(hasil.aman){
-      if(outputEl) outputEl.textContent = "Tidak ada error di " + activeFile + ". Tidak ada yang perlu dijelaskan.";
-      tampilLayar('hasil');
-      return;
-    }
-    errorTerakhir = { ...hasil, file: activeFile };
-  }
-  let e = errorTerakhir;
-  let teks = "💡 Penjelasan Error\n\nFile: " + e.file + "\nBaris: " + e.baris + ", Kolom: " + e.kolom + "\nKata yang salah: " + e.kataSalah + (e.kataBetul ? "\nYang betul: " + e.kataBetul : "") + "\n\nKenapa salah?\n" + e.pesan + "\n\nContoh SALAH:\n" + e.contohSalah + "\n\nContoh BETUL:\n" + e.contohBetul + "\n\nCara betulkan: ganti kata yang salah dengan yang betul, atau pencet 🩹 Betulkan Otomatis.";
-  let indo = document.getElementById("indoBox");
-  if(indo){ indo.style.display = "block"; indo.textContent = teks; }
-  if(outputEl) outputEl.textContent = teks;
-  tampilLayar('hasil');
-}
-function tanyaDiskusiError(){
-  if(!errorTerakhir){
-    let hasil = cekSyntax();
-    if(hasil.aman){ alert("Tidak ada error untuk ditanyakan."); return; }
-    errorTerakhir = { ...hasil, file: activeFile };
-  }
-  let e = errorTerakhir;
-  let pertanyaan = "Kenapa di " + e.file + ", Baris " + e.baris + ", kata " + e.kataSalah + " ini error? " + e.pesan + " Tolong jelaskan dengan contoh yang betul.";
-  tampilLayar('diskusi');
-  let inp = document.getElementById("diskusiInput");
-  if(inp){ inp.value = pertanyaan; inp.focus(); }
-}
-if(editor){
-  editor.addEventListener("focus", ()=>{
-    setTimeout(()=>{ editor.scrollIntoView({block:"center", behavior:"smooth"}); }, 300);
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="logo">Koding Kamu</div>
+  <div class="top-menus">
+    <button class="top-btn" onclick="toggleMenu('alat')">⌕ Alat</button>
+    <button class="top-btn" onclick="toggleMenu('simpan')">▭ Simpan</button>
+    <button class="top-btn" onclick="toggleMenu('pengaturan')">⚙ Pengaturan</button>
+  </div>
+</div>
+<div id="menu-alat" class="menu-box">
+  <button onclick="betulkan()">Perbaiki File Ini</button>
+  <button onclick="betulkanSemua()">Perbaiki Semua</button>
+  <button onclick="jelaskanKode()">Jelaskan</button>
+  <button onclick="jelaskanError()">Jelaskan Error Ini</button>
+  <button onclick="cariDiFile()">Cari</button>
+  <button onclick="salinKode()">Salin File Ini</button>
+  <button onclick="salinSemuaFile()">Salin Semua</button>
+  <button onclick="bersihkan()">Bersihkan File</button>
+  <button onclick="kembalikanFileTerhapus()">Kembalikan File</button>
+</div>
+<div id="menu-simpan" class="menu-box">
+  <button onclick="bagikan()">Bagikan</button>
+  <button onclick="unduhBackup()">Backup Semua Proyek</button>
+  <button onclick="download()">Unduh File Ini</button>
+  <button onclick="pulihkanVersiTerakhir()">Pulihkan 5 Menit Lalu</button>
+  <button onclick="hapusSimpanan()">Hapus Semua</button>
+  <label>📂 Pulihkan Backup <input type="file" accept=".json" style="display:none" onchange="pulihkanBackup(this.files[0])"></label>
+</div>
+<div id="menu-pengaturan" class="menu-box">
+  <button onclick="gantiMode()">🌙 Mode Siang / Malam</button>
+  <button onclick="ubahUkuran(1)">A+</button>
+  <button onclick="ubahUkuran(-1)">A-</button>
+  <button onclick="layarPenuh()">Layar Penuh</button>
+  <button onclick="installPWA()">Install</button>
+  <input id="renderUrl" value="https://code-5kb0.onrender.com" placeholder="URL Backend Render">
+</div>
+<div class="scrollArea">
+  <div class="modes">
+    <button id="btn1File" onclick="gantiProyek('1')">1 File</button>
+    <button id="btn5File" class="aktif" onclick="gantiProyek('5')">File Dinamis</button>
+  </div>
+  <div style="padding:0 12px 8px;max-width:100vw;overflow:hidden;flex-shrink:0"><span id="infoProyek">Proyek: File Dinamis</span> • <span id="jatahBox"></span></div>
+  <div class="proyek-bar" id="proyekBar">
+    <button class="proyek-toggle" onclick="toggleProyekBar()"><span>📁 Proyek Kamu</span><span id="proyekPanah">▾ Buka</span></button>
+    <div class="proyek-wrap" id="proyekWrap">
+      <div style="font-size:12px;color:#888;margin-bottom:6px">Tekan untuk pindah, tahan untuk hapus / ganti nama</div>
+      <div id="daftarProyek"></div>
+    </div>
+  </div>
+  <div class="files">
+    <div class="files-head"><span>File Kamu</span><span id="infoBaris"></span></div>
+    <div id="fileTabs"></div>
+    <div id="tabs1" style="display:none;font-size:12px;color:#888;margin-top:4px">Mode 1 File aktif - edit 1 file di bawah</div>
+  </div>
+  <div class="template-bar" id="templateBar">
+    <button class="template-toggle" onclick="toggleTemplateBar()"><span>✨ Template / Proyek Baru</span><span id="templatePanah">▾ Buka</span></button>
+    <div class="template-row" id="templateRow">
+      <button onclick="pakaiTemplate5('tugas')">Template Tugas</button>
+      <button onclick="pakaiTemplate5('kalkulator')">Template Kalkulator</button>
+      <button onclick="pakaiTemplate5('ular')">Template Ular</button>
+      <button onclick="buatProyekBaru()">+ Proyek Baru</button>
+    </div>
+  </div>
+  <div class="layar-tabs">
+    <button id="tabKode" class="aktif" onclick="tampilLayar('kode')">✏️ Kode</button>
+    <button id="tabPreview" onclick="tampilLayar('preview')">👀 Preview</button>
+    <button id="tabDiskusi" onclick="tampilLayar('diskusi')">💬 Diskusi</button>
+    <button id="tabHasil" onclick="tampilLayar('hasil')">📄 Hasil</button>
+  </div>
+  <div id="layarKode">
+    <div class="main">
+      <div id="undoRow">
+        <button id="btnUndo" onclick="undoEditor()">↩ Undo</button>
+        <button id="btnRedo" onclick="redoEditor()">↪ Redo</button>
+        <button onclick="cekSyntaxManual()">🔍 Cek Syntax</button>
+        <button onclick="betulkanOtomatis()">🩹 Betulkan Otomatis</button>
+      </div>
+      <div id="statusSyntax">✅ Aman — belum ada error</div>
+      <div id="symbols"></div>
+      <div style="display:flex;justify-content:space-between;flex-shrink:0"><span id="nomorBaris"></span><span style="font-size:11px;color:#888">Ketik di bawah, lalu JALANKAN</span></div>
+      <textarea id="codeBos" placeholder="Kode kamu di sini..." oninput="onKetik()" onkeyup="updateNomorBaris()" onclick="updateNomorBaris()" onkeydown="autoTutupKurung(event)"></textarea>
+    </div>
+  </div>
+  <div id="layarPreview">
+    <div id="kotakErrorPreview"></div>
+    <div id="previewWrap"><iframe id="preview"></iframe></div>
+  </div>
+  <div id="layarDiskusi">
+    <div class="diskusi-judul"><span>💬 Diskusi tentang kode ini <span id="diskusiInfo"></span></span><span id="infoFileDiskusi">File yang dibuka</span></div>
+    <div id="diskusiWrap">
+      <div id="diskusiBox"></div>
+      <div class="diskusi-input">
+        <input id="diskusiInput" placeholder="Tanya tentang kode ini...">
+        <button onclick="kirimDiskusi()">Kirim</button>
+        <button onclick="baruDiskusi()">Baru</button>
+      </div>
+    </div>
+  </div>
+  <div id="layarHasil">
+    <div class="hasil-judul">📄 Hasil</div>
+    <div id="output">Siap. Pilih proyek, pilih file, tekan JALANKAN atau Jelaskan.</div>
+    <div id="tombolErrorHasil">
+      <button onclick="betulkanOtomatis()">🩹 Betulkan Otomatis</button>
+      <button onclick="jelaskanError()">💡 Jelaskan Error Ini</button>
+      <button onclick="tanyaDiskusiError()">💬 Tanya di Diskusi</button>
+    </div>
+    <div id="indoBox"></div>
+    <div id="linkBox"><b>Link Bagikan:</b><input id="linkHasil" readonly><button onclick="salinLink()">Salin Link</button></div>
+    <div id="riwayatList">Belum ada riwayat. Hasil Buatkan / Jelaskan akan muncul di sini.</div>
+  </div>
+</div>
+<div id="gambarWrap">
+  <img id="gambarPreview" src="">
+  <span id="gambarNama">Gambar terpilih</span>
+  <button onclick="hapusGambar()" style="border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:999px;flex-shrink:0">✕ Buang</button>
+</div>
+<div class="bottom">
+  <div style="display:flex;gap:6px;margin-bottom:8px;max-width:100%">
+    <button onclick="document.getElementById('inputGaleri').click()" style="flex:1;min-width:0;border:1px solid #ddd;background:#fff;padding:9px;border-radius:999px;font-size:12px;white-space:nowrap">🖼️ Galeri</button>
+    <button onclick="document.getElementById('inputKamera').click()" style="flex:1;min-width:0;border:1px solid #ddd;background:#fff;padding:9px;border-radius:999px;font-size:12px;white-space:nowrap">📷 Kamera</button>
+    <input type="file" id="inputGaleri" accept="image/*" style="display:none" onchange="pilihGambar(this.files[0],'Galeri')">
+    <input type="file" id="inputKamera" accept="image/*" capture="environment" style="display:none" onchange="pilihGambar(this.files[0],'Kamera')">
+  </div>
+  <div class="ask-row">
+    <input id="chatInput" placeholder="Tanya Koding Kamu...">
+    <button onclick="chatAI()">Buatkan</button>
+  </div>
+  <button class="run-btn" onclick="jalankan()">▶ JALANKAN</button>
+  <div id="stopRow"><button onclick="stopAI()">■ Berhenti</button></div>
+  <div id="pilihanModel">
+    <button onclick="pilihModel(this,'cepat')" class="aktif">GPT-OSS</button>
+    <button onclick="pilihModel(this,'bikin')">Particle</button>
+    <button onclick="pilihModel(this,'pintar')">Nemotron Ultra</button>
+    <button onclick="pilihModel(this,'gambar')">Super VL</button>
+  </div>
+  <div style="text-align:center;font-size:11px;color:#888;margin-top:4px" id="keteranganModel">GPT-OSS 120B • Groq • Cepat</div>
+  <div class="hint">File hanya muncul kalau terisi. Proyek tidak ketimpa lagi.</div>
+</div>
+<script>
+function toggleMenu(nama){
+  ['alat','simpan','pengaturan'].forEach(m=>{
+    let el = document.getElementById('menu-'+m);
+    let sudahBuka = el.classList.contains('show');
+    el.classList.remove('show');
+    if(m===nama && !sudahBuka) el.classList.add('show');
   });
+}
+function toggleProyekBar(){
+  let el = document.getElementById('proyekWrap');
+  let panah = document.getElementById('proyekPanah');
+  let buka = el.classList.toggle('show');
+  if(panah) panah.textContent = buka ? '▴ Tutup' : '▾ Buka';
+}
+function toggleTemplateBar(){
+  let el = document.getElementById('templateRow');
+  let panah = document.getElementById('templatePanah');
+  let buka = el.classList.toggle('show');
+  if(panah) panah.textContent = buka ? '▴ Tutup' : '▾ Buka';
 }
 function tampilLayar(mana){
   let kode = document.getElementById("layarKode");
@@ -285,7 +331,10 @@ function tampilLayar(mana){
   if(disk) disk.style.display = "none";
   if(hasil) hasil.style.display = "none";
   document.body.classList.remove('mode-preview','mode-diskusi','mode-hasil');
-  [tabK, tabP, tabD, tabH].forEach(t => t && t.classList.remove("aktif"));
+  if(tabK) tabK.classList.remove("aktif");
+  if(tabP) tabP.classList.remove("aktif");
+  if(tabD) tabD.classList.remove("aktif");
+  if(tabH) tabH.classList.remove("aktif");
   if(mana === "preview"){
     if(prev) prev.style.display = "flex";
     document.body.classList.add('mode-preview');
@@ -306,277 +355,70 @@ function tampilLayar(mana){
   }
   let sa = document.querySelector('.scrollArea'); if(sa) sa.scrollTop = 0;
 }
-function jalankanLagi(){ jalankan(); tampilLayar('preview'); }
+function jalankanLagi(){
+  if(typeof jalankan === "function") jalankan();
+  tampilLayar('preview');
+}
 function tampilkanError(teks){
-  if(outputEl){ outputEl.style.display = "block"; outputEl.textContent = teks; }
+  let lama = document.getElementById("output");
+  if(lama){ lama.style.display = "block"; lama.textContent = teks; }
   let baru = document.getElementById("kotakErrorPreview");
   if(baru){ baru.style.display = "block"; baru.textContent = "⚠️ ERROR: " + teks + "\n\nTekan Kode untuk betulkan."; }
-  let tombol = document.getElementById("tombolErrorHasil");
-  if(tombol) tombol.style.display = "flex";
   tampilLayar('preview');
 }
-function sembunyikanErrorPreview(){
-  let baru = document.getElementById("kotakErrorPreview");
-  if(baru) baru.style.display = "none";
-}
-function pilihGambar(file, sumber){
-  if(!file) return;
-  let reader = new FileReader();
-  reader.onload = function(e){
-    let img = new Image();
-    img.onload = function(){
-      let canvas = document.createElement("canvas");
-      let max = 1024;
-      let w = img.width, h = img.height;
-      if(w > max){ h = h * max / w; w = max; }
-      if(h > max){ w = w * max / h; h = max; }
-      canvas.width = w; canvas.height = h;
-      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-      gambarTerpilih = canvas.toDataURL("image/jpeg", 0.8);
-      namaGambarTerpilih = sumber + ": " + file.name;
-      let wrap = document.getElementById("gambarWrap");
-      let prev = document.getElementById("gambarPreview");
-      let nama = document.getElementById("gambarNama");
-      if(wrap) wrap.style.display = "flex";
-      if(prev) prev.src = gambarTerpilih;
-      if(nama) nama.textContent = namaGambarTerpilih;
-      if(outputEl) outputEl.textContent = "Gambar dari " + sumber + " sudah terpilih. Sekarang tulis pertanyaan, lalu tekan Buatkan. Model Gambar akan dipakai.";
-      tampilLayar('hasil');
-      let btns = document.querySelectorAll("#pilihanModel button");
-      btns.forEach(b=>b.classList.remove("aktif"));
-      if(btns[3]) btns[3].classList.add("aktif");
-      modelPilih = "gambar";
-      let ket = document.getElementById("keteranganModel");
-      if(ket) ket.textContent = "Super VL • OpenRouter • Baca Gambar";
-      updateDiskusiInfo();
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
-}
-function hapusGambar(){
-  gambarTerpilih = null; namaGambarTerpilih = "";
-  let wrap = document.getElementById("gambarWrap");
-  if(wrap) wrap.style.display = "none";
-  let g = document.getElementById("inputGaleri"); if(g) g.value = "";
-  let k = document.getElementById("inputKamera"); if(k) k.value = "";
-  if(outputEl) outputEl.textContent = "Gambar dibuang.";
-  tampilLayar('hasil');
-}
-let DAFTAR_PROYEK = [];
-try { DAFTAR_PROYEK = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ DAFTAR_PROYEK = []; }
-let ID_PROYEK_AKTIF = localStorage.getItem("id_proyek_aktif") || "";
-function simpanDaftarProyek(){
-  try{
-    localStorage.setItem("daftar_proyek", JSON.stringify(DAFTAR_PROYEK));
-    localStorage.setItem("id_proyek_aktif", ID_PROYEK_AKTIF);
-  }catch(e){ alert("Memori HP penuh, hapus 1 proyek lama dulu"); }
-}
-function simpanProyekAktif(){
-  if(!ID_PROYEK_AKTIF) return;
-  if(editor && activeFile) FILES[activeFile] = editor.value;
-  let p = DAFTAR_PROYEK.find(x => x.id === ID_PROYEK_AKTIF);
-  if(p){ p.files = JSON.parse(JSON.stringify(FILES)); p.fileAktif = activeFile; p.tanggal = new Date().toISOString(); simpanDaftarProyek(); }
-}
-function buatProyekBaru(nama){
-  if(!nama){ nama = prompt("Nama proyek baru, contoh: Toko Online, Game Ular"); if(!nama) return; nama = nama.trim(); }
-  if(DAFTAR_PROYEK.length >= MAX_PROYEK){ alert("Sudah "+MAX_PROYEK+" proyek, hapus 1 dulu"); return; }
-  simpanProyekAktif();
-  let id = "p_" + Date.now();
-  let baru = { id: id, nama: nama, tanggal: new Date().toISOString(), files: { "index.html": "<h1>"+nama+"</h1>\n<p>Mulai buat dengan tombol Buatkan di bawah</p>", "style.css": "body{font-family:sans-serif;padding:20px;}", "script.js": "console.log('jalan');" }, fileAktif: "index.html" };
-  DAFTAR_PROYEK.push(baru); ID_PROYEK_AKTIF = id; FILES = baru.files; activeFile = "index.html";
-  simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB();
-  if(outputEl) outputEl.textContent = "Proyek baru dibuat: " + nama + ". Sekarang kamu di proyek ini.";
-  tampilLayar('hasil');
-}
-function bukaProyek(id){
-  if(id === ID_PROYEK_AKTIF) return; simpanProyekAktif();
-  let p = DAFTAR_PROYEK.find(x => x.id === id); if(!p) return;
-  ID_PROYEK_AKTIF = id; FILES = p.files; activeFile = p.fileAktif && p.files[p.fileAktif] ? p.fileAktif : Object.keys(FILES)[0];
-  diskusiHistory = []; if(diskusiBox) diskusiBox.innerHTML = ""; updateDiskusiInfo(); simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB(); jalankan();
-  if(outputEl) outputEl.textContent = "Dibuka: " + p.nama;
-}
-function gantiNamaProyek(id){ let p = DAFTAR_PROYEK.find(x => x.id === id); if(!p) return; let baru = prompt("Nama baru untuk " + p.nama, p.nama); if(!baru) return; p.nama = baru.trim(); simpanDaftarProyek(); renderDaftarProyek(); }
-function hapusProyek(id){
-  let p = DAFTAR_PROYEK.find(x => x.id === id); if(!p) return;
-  if(!confirm("Hapus proyek " + p.nama + "? Tidak bisa dibatalkan.")) return;
-  DAFTAR_PROYEK = DAFTAR_PROYEK.filter(x => x.id !== id);
-  if(ID_PROYEK_AKTIF === id){
-    if(DAFTAR_PROYEK.length){ ID_PROYEK_AKTIF = DAFTAR_PROYEK[0].id; FILES = DAFTAR_PROYEK[0].files; activeFile = DAFTAR_PROYEK[0].fileAktif || Object.keys(FILES)[0]; }
-    else { ID_PROYEK_AKTIF = ""; FILES = {"index.html":"<h1>Halo</h1>"}; activeFile = "index.html"; }
+</script>
+<script src="app.js"></script>
+<script>
+function tampilLayar(mana){
+  let kode = document.getElementById("layarKode");
+  let prev = document.getElementById("layarPreview");
+  let disk = document.getElementById("layarDiskusi");
+  let hasil = document.getElementById("layarHasil");
+  let tabK = document.getElementById("tabKode");
+  let tabP = document.getElementById("tabPreview");
+  let tabD = document.getElementById("tabDiskusi");
+  let tabH = document.getElementById("tabHasil");
+  if(kode) kode.style.display = "none";
+  if(prev) prev.style.display = "none";
+  if(disk) disk.style.display = "none";
+  if(hasil) hasil.style.display = "none";
+  document.body.classList.remove('mode-preview','mode-diskusi','mode-hasil');
+  if(tabK) tabK.classList.remove("aktif");
+  if(tabP) tabP.classList.remove("aktif");
+  if(tabD) tabD.classList.remove("aktif");
+  if(tabH) tabH.classList.remove("aktif");
+  if(mana === "preview"){
+    if(prev) prev.style.display = "flex";
+    document.body.classList.add('mode-preview');
+    if(tabP) tabP.classList.add("aktif");
+  } else if(mana === "diskusi"){
+    if(disk) disk.style.display = "flex";
+    document.body.classList.add('mode-diskusi');
+    if(tabD) tabD.classList.add("aktif");
+    let w = document.getElementById("diskusiWrap"); if(w) w.style.display = "flex";
+    let b = document.getElementById("diskusiBox"); if(b) b.scrollTop = b.scrollHeight;
+  } else if(mana === "hasil"){
+    if(hasil) hasil.style.display = "flex";
+    document.body.classList.add('mode-hasil');
+    if(tabH) tabH.classList.add("aktif");
+  } else {
+    if(kode) kode.style.display = "flex";
+    if(tabK) tabK.classList.add("aktif");
   }
-  simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB();
-  if(outputEl) outputEl.textContent = "Proyek dihapus.";
-  tampilLayar('hasil');
-}
-function manageProyek(id){ let p = DAFTAR_PROYEK.find(x => x.id === id); if(!p) return; let pilih = prompt("Proyek: "+p.nama+"\nKetik: BUKA / GANTI / HAPUS / batal"); if(!pilih) return; pilih = pilih.toLowerCase().trim(); if(pilih === "buka") bukaProyek(id); if(pilih === "ganti") gantiNamaProyek(id); if(pilih === "hapus") hapusProyek(id); }
-function renderDaftarProyek(){
-  let box = document.getElementById("daftarProyek"); if(!box) return; box.innerHTML = "";
-  DAFTAR_PROYEK.forEach(p => {
-    let jml = Object.keys(p.files || {}).filter(k => p.files[k] && p.files[k].trim() !== "").length;
-    let b = document.createElement("button"); b.textContent = (p.id === ID_PROYEK_AKTIF ? "● " : "") + p.nama + " (" + jml + " file)"; b.className = p.id === ID_PROYEK_AKTIF ? "tab active" : "tab"; b.onclick = () => bukaProyek(p.id);
-    let timer; b.addEventListener("touchstart", ()=>{ timer = setTimeout(()=>manageProyek(p.id), 500); }, {passive:true}); b.addEventListener("touchend", ()=>clearTimeout(timer), {passive:true}); b.addEventListener("touchmove", ()=>clearTimeout(timer), {passive:true}); b.oncontextmenu = (e) => { e.preventDefault(); manageProyek(p.id); }; box.appendChild(b);
-  });
-  let tambah = document.createElement("button"); tambah.textContent = "+ Proyek Baru"; tambah.className = "tab add"; tambah.onclick = () => buatProyekBaru(); box.appendChild(tambah);
-}
-let DB = null; let DB_JANJI = null;
-function bukaDB(){ if(DB) return Promise.resolve(DB); if(DB_JANJI) return DB_JANJI; DB_JANJI = new Promise((res, rej)=>{ let req = indexedDB.open("KodingKamuDB", 1); req.onupgradeneeded = ()=>{ if(!req.result.objectStoreNames.contains("files")) req.result.createObjectStore("files"); }; req.onsuccess = ()=>{ DB = req.result; res(DB); }; req.onerror = ()=>rej(req.error); }); return DB_JANJI; }
-async function simpanDB(){ try{ if(editor && activeFile) FILES[activeFile] = editor.value; simpanProyekAktif(); let db = await bukaDB(); let tx = db.transaction("files","readwrite"); let store = tx.objectStore("files"); store.put(FILES, "proyek_terakhir"); store.put(activeFile, "file_aktif"); store.put(new Date().toISOString(), "terakhir_disimpan"); }catch(e){} }
-async function muatDB(){ try{ let db = await bukaDB(); return await new Promise((res)=>{ let tx = db.transaction("files","readonly"); let req = tx.objectStore("files").get("proyek_terakhir"); req.onsuccess = ()=>res(req.result || null); req.onerror = ()=>res(null); }); }catch(e){ return null; } }
-async function muatFileAktifDB(){ try{ let db = await bukaDB(); return await new Promise((res)=>{ let tx = db.transaction("files","readonly"); let req = tx.objectStore("files").get("file_aktif"); req.onsuccess = ()=>res(req.result || null); req.onerror = ()=>res(null); }); }catch(e){ return null; } }
-async function hapusSimpanan(){ if(!confirm("Hapus semua simpanan di HP ini? Semua proyek akan hilang.")) return; try{ let db = await bukaDB(); let tx = db.transaction("files","readwrite"); tx.objectStore("files").clear(); }catch(e){} DAFTAR_PROYEK = []; ID_PROYEK_AKTIF = ""; simpanDaftarProyek(); FILES = { "index.html": "<h1>Halo</h1>\n<p>Pilih template di atas, lalu Jalankan</p>", "style.css": "body{font-family:sans-serif;padding:20px;}", "script.js": "console.log('jalan');", "data.json": "{}", "README.md": "# Proyek Saya" }; activeFile = "index.html"; renderTabs(); renderDaftarProyek(); if(outputEl) outputEl.textContent = "Simpanan dihapus. Proyek baru."; tampilLayar('hasil'); }
-window.addEventListener("beforeunload", ()=>{ simpanDB(); });
-document.addEventListener("visibilitychange", ()=>{ if(document.hidden) simpanDB(); });
-function getBackend(){ return (document.getElementById("renderUrl")?.value || "https://code-5kb0.onrender.com").trim().replace(/\/$/,""); }
-function getJatah(){ let tgl = new Date().toDateString(); let d = JSON.parse(localStorage.getItem("jatah")||"{}"); if(d.tgl!==tgl) d={tgl,hitung:0}; return d; }
-function tambahJatah(){ let d=getJatah(); if(d.hitung>=MAX_JATAH){ if(jatahBox) jatahBox.textContent="Jatah hari ini habis (50). Coba lagi besok."; return false; } d.hitung++; localStorage.setItem("jatah",JSON.stringify(d)); if(jatahBox) jatahBox.textContent="Hari ini sudah tanya: "+d.hitung+" / "+MAX_JATAH+" kali"; return true; }
-if(jatahBox) jatahBox.textContent="Hari ini sudah tanya: "+getJatah().hitung+" / "+MAX_JATAH+" kali";
-function getFileTerisi(){ return Object.keys(FILES).filter(n => FILES[n] && FILES[n].trim() !== ""); }
-function renderTabs(){ if(!tabsEl) return; tabsEl.innerHTML=""; const daftar = getFileTerisi(); const tampil = daftar.length ? daftar : Object.keys(FILES); tampil.forEach(name=>{ let b=document.createElement("button"); b.textContent=name; b.className = name===activeFile ? "tab active" : "tab"; b.onclick=()=>{ saveEditor(); activeFile=name; editor.value=FILES[name]; updateInfo(); renderTabs(); simpanDB(); undoStack=[]; redoStack=[]; updateTombolUndo(); cekSyntaxOtomatis(); }; let timer; b.addEventListener("touchstart",()=>{ timer=setTimeout(()=>manageFile(name),500); }, {passive:true}); b.addEventListener("touchend",()=>clearTimeout(timer), {passive:true}); b.addEventListener("touchmove",()=>clearTimeout(timer), {passive:true}); b.oncontextmenu=(e)=>{ e.preventDefault(); manageFile(name); }; tabsEl.appendChild(b); }); let add=document.createElement("button"); add.textContent="+ File"; add.className="tab add"; add.onclick=addFile; tabsEl.appendChild(add); editor.value=FILES[activeFile]||""; updateInfo(); updateTombolUndo(); cekSyntaxOtomatis(); }
-function updateInfo(){ if(infoBaris) infoBaris.textContent="Berkas: "+activeFile+" ("+getFileTerisi().length+" file) • Tersimpan otomatis"; updateNomorBaris(); }
-function updateNomorBaris(){ let el=document.getElementById("nomorBaris"); if(!el || !editor) return; let jml=(editor.value||"").split("\n").length; let pos=editor.selectionStart||0; let baris=(editor.value||"").slice(0,pos).split("\n").length; el.textContent="Baris "+baris+" / "+jml; }
-function saveEditor(){ if(activeFile && editor) FILES[activeFile]=editor.value; }
-let timerSimpan; let timerUndo; let timerCek;
-function onKetik(){
-  saveEditor(); updateInfo();
-  clearTimeout(timerUndo); timerUndo = setTimeout(()=>{ simpanUndo(); }, 800);
-  clearTimeout(timerSimpan); timerSimpan = setTimeout(()=>{ simpanDB(); }, 500);
-  clearTimeout(timerCek); timerCek = setTimeout(()=>{ cekSyntaxOtomatis(); }, 1000);
-}
-function addFile(){ if(Object.keys(FILES).length>=MAX_FILE){ alert("Sudah "+MAX_FILE+" file, hapus dulu satu"); return; } let name=prompt("Nama file baru (contoh: player.js, musuh.css):"); if(!name) return; name=name.trim(); if(!name.includes(".")){ alert("Harus ada titiknya, contoh: player.js"); return; } if(FILES[name]){ alert("File sudah ada"); return; } FILES[name]=""; activeFile=name; renderTabs(); simpanDB(); }
-function manageFile(name){ let pilih=prompt("File: "+name+"\nKetik: GANTI / HAPUS / batal"); if(!pilih) return; pilih=pilih.toLowerCase().trim(); if(pilih==="hapus"){ if(Object.keys(FILES).length<=1){ alert("Minimal 1 file"); return; } if(!confirm("Hapus "+name+"?")) return; fileTerhapusTerakhir={nama:name, isi:FILES[name]}; delete FILES[name]; activeFile=Object.keys(FILES)[0]; renderTabs(); simpanDB(); if(outputEl) outputEl.textContent="Dihapus: "+name+". Tekan 'Kembalikan File' kalau salah hapus."; tampilLayar('hasil'); } if(pilih==="ganti"){ let baru=prompt("Nama baru untuk "+name); if(!baru||!baru.includes(".")){ alert("Harus ada titiknya"); return; } if(FILES[baru]){ alert("Nama sudah dipakai"); return; } FILES[baru]=FILES[name]; delete FILES[name]; if(activeFile===name) activeFile=baru; renderTabs(); simpanDB(); } }
-function tukarFile(nama){ if(FILES[nama]!==undefined){ saveEditor(); activeFile=nama; editor.value=FILES[nama]; renderTabs(); simpanDB(); } }
-function kembalikanFileTerhapus(){ if(!fileTerhapusTerakhir){ alert("Tidak ada file yang baru dihapus"); return; } if(FILES[fileTerhapusTerakhir.nama]){ alert("File itu sudah ada lagi"); return; } if(Object.keys(FILES).length>=MAX_FILE){ alert("Sudah "+MAX_FILE+" file"); return; } FILES[fileTerhapusTerakhir.nama]=fileTerhapusTerakhir.isi; activeFile=fileTerhapusTerakhir.nama; fileTerhapusTerakhir=null; renderTabs(); simpanDB(); if(outputEl) outputEl.textContent="File dikembalikan."; tampilLayar('hasil'); }
-function cariDiFile(){ let kata=prompt("Cari kata apa di file "+activeFile+"?"); if(!kata) return; let teks=editor.value||""; let idx=teks.toLowerCase().indexOf(kata.toLowerCase()); if(idx===-1){ alert("Tidak ketemu: "+kata); return; } editor.focus(); editor.selectionStart=idx; editor.selectionEnd=idx+kata.length; let baris=teks.slice(0,idx).split("\n").length; if(outputEl) outputEl.textContent="Ketemu '"+kata+"' di baris "+baris; tampilLayar('hasil'); }
-function salinSemuaFile(){ saveEditor(); simpanDB(); let terisi = getFileTerisi(); let semua=terisi.map(n=>"=== "+n+" ===\n"+FILES[n]).join("\n\n"); navigator.clipboard.writeText(semua).then(()=>alert("Semua "+terisi.length+" file terisi disalin")); }
-// UPGRADE: jalankan sekarang cek dulu sebelum jalan
-function jalankan(){
-  saveEditor(); simpanDB();
-  sembunyikanErrorPreview();
-  let cek = cekSyntax();
-  if(!cek.aman){
-    tampilkanStatusSyntax(cek);
-    let teks = "❌ Jangan jalan dulu, ada error!\n\nFile: " + activeFile + "\nBaris: " + cek.baris + ", Kolom: " + cek.kolom + "\nKata yang salah: " + cek.kataSalah + (cek.kataBetul ? "\nYang betul: " + cek.kataBetul : "") + "\n\nArtinya: " + cek.pesan + "\n\nContoh salah: " + cek.contohSalah + "\nContoh betul: " + cek.contohBetul + "\n\nPencet 🩹 Betulkan Otomatis di bawah untuk betulkan tanpa AI.";
-    if(outputEl) outputEl.textContent = teks;
-    let indo = document.getElementById("indoBox");
-    if(indo){ indo.style.display = "block"; indo.textContent = teks; }
-    let tombol = document.getElementById("tombolErrorHasil");
-    if(tombol) tombol.style.display = "flex";
-    tampilLayar('hasil');
-    return;
-  }
-  if(proyekMode==="1"){ if(activeFile.endsWith(".py")) return jalankanPython(); if(activeFile.endsWith(".lua")) return jalankanLua(); if(activeFile.endsWith(".js")) return jalankanJS1File(); if(outputEl) outputEl.textContent="Mode 1 File ("+activeFile+"): tidak bisa ditampilkan sebagai web. Ganti ke file .py / .js / .lua atau pindah ke Mode File Dinamis."; tampilLayar('hasil'); return; }
-  if(activeFile.endsWith(".py")) return jalankanPython(); if(activeFile.endsWith(".lua")) return jalankanLua();
-  let html=FILES["index.html"]||"<h1>Belum ada index.html</h1>"; let css=Object.keys(FILES).filter(n=>n.endsWith(".css")).map(n=>FILES[n]).join("\n"); let js=Object.keys(FILES).filter(n=>n.endsWith(".js")).map(n=>FILES[n]).join("\n");
-  let gabung = html.replace(/<script[^>]*src=["'][^"']+["'][^>]*><\/script>/gi, "");
-  if(gabung.includes("</head>")) gabung=gabung.replace("</head>","<style>"+css+"</style></head>"); else gabung="<style>"+css+"</style>"+gabung;
-  let jsAman = "<script>\nwindow.onerror=function(m){parent.postMessage({type:'err',msg:String(m)},'*')};\n" + js + "\n</script>";
-  if(gabung.includes("</body>")) gabung=gabung.replace("</body>", jsAman + "</body>"); else gabung += jsAman;
-  if(previewEl) previewEl.srcdoc=gabung; if(previewWrap) previewWrap.style.display="block"; if(outputEl) outputEl.textContent="Jalankan Web berhasil. File terisi: "+getFileTerisi().join(", ");
-  tampilLayar('preview');
-}
-window.addEventListener("message", (e)=>{ if(e.data && e.data.type === 'err'){ tampilkanError("Error di Preview: " + e.data.msg + "\nCek file script.js kamu."); } });
-function jalankanJS1File(){ try{ let logs=[]; let lamaLog=console.log; console.log=(...a)=>logs.push(a.join(" ")); let hasil=eval(editor.value); console.log=lamaLog; if(outputEl) outputEl.textContent=(logs.join("\n")+"\n"+(hasil!==undefined?"Hasil: "+hasil:"")).trim()||"Jalan, tapi tidak ada print."; tampilLayar('hasil'); }catch(e){ tampilkanError("Error JS: "+e.message); } }
-async function jalankanPython(){ saveEditor(); simpanDB(); let code=editor.value||""; if(code.includes("input(")){ tampilkanError("Error: input() tidak bisa di web. Ganti dengan nilai langsung, contoh: nama = \"Budi\""); return; } if(code.includes("import pygame")||code.includes("import turtle")||code.includes("import tkinter")){ tampilkanError("Error: pygame / turtle / tkinter tidak bisa di web. Pakai <canvas> + JavaScript untuk game."); return; } if(!window.loadPyodide){ tampilkanError("Error: Pyodide belum dimuat di index.html. Tambahkan script Pyodide dulu."); return; } if(outputEl) outputEl.textContent="Memuat Python... tunggu sebentar (pertama kali agak lama)..."; tampilLayar('hasil'); try{ if(!pyodideSiap) pyodideSiap=window.loadPyodide(); let py=await pyodideSiap; let out=[]; py.setStdout({batched:(s)=>out.push(s)}); py.setStderr({batched:(s)=>out.push("Error: "+s)}); await py.runPythonAsync(code); if(outputEl) outputEl.textContent=out.join("")||"(Berjalan, tapi tidak ada print)"; }catch(e){ tampilkanError("Error Python: "+e.message); } }
-function jalankanLua(){ saveEditor(); simpanDB(); if(!window.fengari){ tampilkanError("Error: Fengari belum dimuat di index.html."); return; } try{ let out=[]; let L=fengari.luaL_newstate(); fengari.luaL_openlibs(L); fengari.lua_pushcfunction(L,(L2)=>{ let n=fengari.lua_gettop(L2); let arr=[]; for(let i=1;i<=n;i++) arr.push(fengari.lua_tojsstring(L2,i)); out.push(arr.join(" ")); return 0; }); fengari.lua_setglobal(L,"print"); let status=fengari.luaL_dostring(L, fengari.to_luastring(editor.value||"")); if(status!==0){ let err=fengari.lua_tojsstring(L,-1); tampilkanError("Error Lua: "+err); return; } if(outputEl) outputEl.textContent=out.join("\n")||"(Berjalan, tapi tidak ada print)"; tampilLayar('hasil'); }catch(e){ tampilkanError("Error Lua: "+e.message); } }
-async function panggilBackend(path, body){
-  abortCtrl=new AbortController(); let stopRow=document.getElementById("stopRow"); if(stopRow) stopRow.style.display="flex";
-  try{ let res=await fetch(getBackend()+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:abortCtrl.signal}); return await res.json(); }catch(e){ if(e.name==="AbortError") return {error:"Dibatalkan"}; return {error:"Backend tidak bisa dihubungi. Cek Render sudah hidup?"}; }finally{ if(stopRow) stopRow.style.display="none"; }
-}
-function stopAI(){ if(abortCtrl) abortCtrl.abort(); }
-function stopGemini(){ stopAI(); }
-async function chatAI(){
-  let p=chatInput?.value.trim(); if(!p){ alert("Tulis dulu mau buat apa"); return; }
-  if(!tambahJatah()) return; saveEditor(); simpanDB();
-  if(outputEl) outputEl.textContent="Koding Kamu sedang membuat... tunggu...";
-  tampilLayar('hasil');
-  let data=await panggilBackend("/buat",{permintaan:p, files:FILES, file:activeFile, model:modelPilih, proyek:proyekMode, history:diskusiHistory, gambar:gambarTerpilih});
-  if(data.error){ tampilkanError(data.error); return; }
-  if(data.files){ FILES={...FILES,...data.files}; Object.keys(FILES).forEach(k=>{ if(!FILES[k] || !FILES[k].trim()) delete FILES[k]; }); if(!Object.keys(FILES).length) FILES={"index.html":"<h1>Halo</h1>"}; activeFile=Object.keys(FILES)[0]; renderTabs(); simpanDB(); }
-  if(outputEl) outputEl.textContent=(data.hasil||"Selesai dibuat.") + (data.model ? " | Model: " + data.model : "");
-  tampilLayar('hasil');
-  tambahRiwayat(p);
-}
-function betulkan(){ betulkanPerFile(); }
-// UPGRADE: betulkan 2 lapis - lokal dulu, baru AI
-async function betulkanPerFile(){
-  let cek = cekSyntax();
-  if(!cek.aman){
-    let sebelum = editor.value;
-    betulkanOtomatis();
-    if(editor.value !== sebelum) return;
-  }
-  if(!tambahJatah()) return; saveEditor(); simpanDB(); if(outputEl) outputEl.textContent="Memperbaiki "+activeFile+"... (error susah, pakai AI)"; tampilLayar('hasil');
-  let data=await panggilBackend("/betulkan",{files:FILES, fileAktif:activeFile, model:modelPilih, proyek:proyekMode, gambar:gambarTerpilih});
-  if(data.error){ tampilkanError(data.error); return; }
-  if(data.files && data.files[activeFile]){ FILES=data.files; editor.value=FILES[activeFile]; renderTabs(); simpanDB(); }
-  if(outputEl) outputEl.textContent=data.hasil||("Selesai! "+activeFile+" dibetulkan");
-  tampilLayar('hasil');
-}
-async function betulkanSemua(){
-  if(!tambahJatah()) return; saveEditor(); simpanDB(); if(!confirm("Betulkan semua file? Ini lebih lama.")) return; if(outputEl) outputEl.textContent="Memperbaiki semua file..."; tampilLayar('hasil');
-  let data=await panggilBackend("/betulkan",{files:FILES, model:modelPilih, proyek:proyekMode, gambar:gambarTerpilih});
-  if(data.files){ FILES=data.files; editor.value=FILES[activeFile]; renderTabs(); simpanDB(); }
-  if(outputEl) outputEl.textContent=data.hasil||"Selesai! Semua dibetulkan";
-  tampilLayar('hasil');
-}
-// UPGRADE: jelaskan sekarang fokus ke error kalau ada error
-async function jelaskanKode(){
-  if(errorTerakhir || !cekSyntax().aman){
-    jelaskanError();
-    return;
-  }
-  saveEditor(); if(outputEl) outputEl.textContent="Koding Kamu sedang menjelaskan..."; tampilLayar('hasil'); let indo=document.getElementById("indoBox");
-  let data=await panggilBackend("/jelaskan",{files:FILES, code:editor.value, model:modelPilih, gambar:gambarTerpilih});
-  let teks=data.hasil||data.error||"Tidak bisa menjelaskan"; if(indo){ indo.style.display="block"; indo.textContent=teks; } if(outputEl) outputEl.textContent="Penjelasan sudah muncul di Tab Hasil di kotak kuning.";
-  tampilLayar('hasil');
+  let sa = document.querySelector('.scrollArea'); if(sa) sa.scrollTop = 0;
 }
 function toggleDiskusi(){ tampilLayar('diskusi'); }
-function baruDiskusi(){ diskusiHistory=[]; if(diskusiBox) diskusiBox.innerHTML=""; updateDiskusiInfo(); }
-function updateDiskusiInfo(){ if(diskusiInfo) diskusiInfo.textContent=`Mode: ${modelPilih} | Diskusi: ${diskusiHistory.length/2|0}/5 | Hari ini: ${getJatah().hitung} tanya`; }
-async function kirimDiskusi(){
-  let inp=document.getElementById("diskusiInput"); let teks=inp?.value.trim(); if(!teks) return; saveEditor(); simpanDB(); tambahBubble(teks,"me"); inp.value=""; diskusiHistory.push({role:"user",text:teks}); tambahBubble("Mengetik...","ai");
-  let data=await panggilBackend("/buat",{modeDiskusi:true, history:diskusiHistory, files:FILES, model:modelPilih, gambar:gambarTerpilih});
-  let box=document.querySelector(".bubble.ai:last-child"); if(box) box.remove(); let jawab=data.hasil||data.error||"Tidak ada jawaban"; tambahBubble(jawab,"ai"); diskusiHistory.push({role:"model",text:jawab}); if(diskusiHistory.length>10) diskusiHistory=diskusiHistory.slice(-10); updateDiskusiInfo();
+function jalankanLagi(){
+  if(typeof jalankan === "function") jalankan();
+  tampilLayar('preview');
 }
-function tambahBubble(teks,siapa){ if(!diskusiBox) return; let d=document.createElement("div"); d.className="bubble "+siapa; d.textContent=teks; diskusiBox.appendChild(d); diskusiBox.scrollTop=diskusiBox.scrollHeight; }
-function pakaiTemplate5(jenis){
-  if(!confirm("Ganti semua file di proyek ini dengan template "+jenis+"?")) return;
-  if(jenis==="ular"){ FILES={ "index.html":"<!DOCTYPE html><html><head><meta charset='utf-8'><link rel='stylesheet' href='style.css'></head><body><h2>Game Ular</h2><canvas id='c' width='300' height='300'></canvas><p id='skor'>Skor: 0</p><button id='btnMulai'>Mulai</button></body></html>", "style.css":"body{font-family:sans-serif;text-align:center}canvas{border:2px solid #333;background:#fff}", "script.js":"let c=document.getElementById('c');let x=c.getContext('2d');let ular=[{x:5,y:5}];let arah={x:1,y:0};let makan={x:8,y:8};let skor=0;let jalan=false;document.getElementById('btnMulai').onclick=function(){if(jalan)return;jalan=true;setInterval(gambar,150)};function gambar(){let kepala={x:ular[0].x+arah.x,y:ular[0].y+arah.y};ular.unshift(kepala);if(kepala.x===makan.x&&kepala.y===makan.y){skor++;document.getElementById('skor').textContent='Skor: '+skor;makan={x:Math.floor(Math.random()*15),y:Math.floor(Math.random()*15)}}else ular.pop();x.clearRect(0,0,300,300);x.fillStyle='red';x.fillRect(makan.x*20,makan.y*20,20,20);x.fillStyle='green';ular.forEach(p=>x.fillRect(p.x*20,p.y*20,20,20))}document.addEventListener('keydown',e=>{if(e.key==='ArrowUp')arah={x:0,y:-1};if(e.key==='ArrowDown')arah={x:0,y:1};if(e.key==='ArrowLeft')arah={x:-1,y:0};if(e.key==='ArrowRight')arah={x:1,y:0}})", "data.json":'{"nama":"Game Ular"}', "README.md":"# Game Ular\nTekan Mulai, pakai panah keyboard." }; }
-  if(jenis==="tugas"){ FILES={ "index.html":"<!DOCTYPE html><html><head><link rel='stylesheet' href='style.css'></head><body><h2>Daftar Tugas</h2><input id='t' placeholder='Tugas baru'><button id='btnTambah'>Tambah</button><ul id='list'></ul></body></html>", "style.css":"body{font-family:sans-serif;padding:20px}li{margin:6px 0}", "script.js":"document.getElementById('btnTambah').onclick=function(){let v=document.getElementById('t').value;if(!v)return;let li=document.createElement('li');li.textContent=v;li.onclick=function(){li.remove()};document.getElementById('list').appendChild(li);document.getElementById('t').value=''}", "data.json":'{"tugas":[]}', "README.md":"# Daftar Tugas\nKlik tugas untuk hapus." }; }
-  if(jenis==="kalkulator"){ FILES={ "index.html":"<!DOCTYPE html><html><head><link rel='stylesheet' href='style.css'></head><body><h2>Kalkulator</h2><input id='a' type='number' placeholder='Angka 1'><input id='b' type='number' placeholder='Angka 2'><br><button id='btnTambah'>+</button><button id='btnKurang'>-</button><button id='btnKali'>x</button><button id='btnBagi'>:</button><p id='hasil'>Hasil: -</p></body></html>", "style.css":"body{font-family:sans-serif;text-align:center;padding:20px}input{padding:10px;margin:4px}button{padding:10px 16px;margin:4px}", "script.js":"function hitung(op){let a=Number(document.getElementById('a').value);let b=Number(document.getElementById('b').value);let h=0;if(op==='+')h=a+b;if(op==='-')h=a-b;if(op==='*')h=a*b;if(op==='/')h=a/b;document.getElementById('hasil').textContent='Hasil: '+h}document.getElementById('btnTambah').onclick=function(){hitung('+')};document.getElementById('btnKurang').onclick=function(){hitung('-')};document.getElementById('btnKali').onclick=function(){hitung('*')};document.getElementById('btnBagi').onclick=function(){hitung('/')};", "data.json":'{}', "README.md":"# Kalkulator" }; }
-  activeFile="index.html"; renderTabs(); simpanDB(); jalankan();
+function tampilkanError(teks){
+  let lama = document.getElementById("output");
+  if(lama){ lama.style.display = "block"; lama.textContent = teks; }
+  let baru = document.getElementById("kotakErrorPreview");
+  if(baru){ baru.style.display = "block"; baru.textContent = "⚠️ ERROR: " + teks + "\n\nTekan Kode untuk betulkan."; }
+  tampilLayar('preview');
 }
-function pilihModel(btn,mode){
-  modelPilih=mode;
-  document.querySelectorAll("#pilihanModel button").forEach(b=>b.classList.remove("aktif"));
-  if(btn) btn.classList.add("aktif");
-  let ket = {
-    cepat: "GPT-OSS 120B • Groq • Cepat",
-    bikin: "Particle-1 • OpenRouter • Bikin Kode",
-    pintar: "Nemotron Ultra 550B • OpenRouter • Pintar",
-    gambar: "Super VL • OpenRouter • Baca Gambar"
-  };
-  let elKet = document.getElementById("keteranganModel");
-  if(elKet && ket[mode]) elKet.textContent = ket[mode];
-  updateDiskusiInfo();
-}
-function gantiProyek(mode){ proyekMode=mode; document.getElementById("btn1File")?.classList.toggle("aktif",mode==="1"); document.getElementById("btn5File")?.classList.toggle("aktif",mode==="5"); let t1=document.getElementById("tabs1"); let ft=document.getElementById("fileTabs"); if(t1) t1.style.display=mode==="1"?"flex":"none"; if(ft) ft.style.display=mode==="1"?"none":"flex"; let ip=document.getElementById("infoProyek"); if(ip) ip.textContent="Proyek: "+(mode==="1"?"1 File":"File Dinamis"); }
-let ukuranFont=14; function ubahUkuran(d){ ukuranFont=Math.max(10,Math.min(22,ukuranFont+d)); if(editor) editor.style.fontSize=ukuranFont+"px"; }
-function layarPenuh(){ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
-function installPWA(){ alert("Di Chrome: titik 3 > Tambahkan ke Layar Utama / Install App"); }
-function salinKode(){ saveEditor(); simpanDB(); navigator.clipboard.writeText(editor.value).then(()=>alert("Disalin: "+activeFile)); }
-function salinLink(){ let i=document.getElementById("linkHasil"); if(i){ i.select(); navigator.clipboard.writeText(i.value); alert("Link disalin"); } }
-async function bagikan(){ saveEditor(); simpanDB(); let data=await panggilBackend("/simpan",{code:editor.value, files:FILES, proyek:proyekMode}); if(data.id){ let link=location.origin+location.pathname+"?lihat="+data.id; let box=document.getElementById("linkBox"); if(box) box.style.display="block"; let inp=document.getElementById("linkHasil"); if(inp) inp.value=link; tampilLayar('hasil'); } else alert("Gagal bagikan"); }
-function download(){ saveEditor(); simpanDB(); let blob=new Blob([editor.value],{type:"text/plain"}); let a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=activeFile; a.click(); }
-function bersihkan(){ simpanUndo(); if(!confirm("Hapus isi file "+activeFile+"?")) return; FILES[activeFile]=""; editor.value=""; renderTabs(); simpanDB(); }
-function tambahRiwayat(teks){ let list=document.getElementById("riwayatList"); if(!list) return; if(list.textContent.includes("Belum ada")) list.innerHTML=""; let d=document.createElement("div"); d.textContent=teks.slice(0,60); d.onclick=()=>{ if(chatInput) chatInput.value=teks; }; list.prepend(d); }
-(function(){ let s=document.getElementById("symbols"); if(!s) return; ["<",">","{","}","(",")","[","]",";","=","\"","'","/","_","-"].forEach(ch=>{ let b=document.createElement("button"); b.textContent=ch; b.onclick=()=>{ simpanUndo(); let pos=editor.selectionStart; editor.value=editor.value.slice(0,pos)+ch+editor.value.slice(pos); editor.focus(); editor.selectionStart=editor.selectionEnd=pos+1; saveEditor(); simpanDB(); }; s.appendChild(b); }); })();
-function unduhBackup(){ saveEditor(); simpanProyekAktif(); let data = { tanggal: new Date().toISOString(), proyekAktif: ID_PROYEK_AKTIF, daftarProyek: DAFTAR_PROYEK }; let blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}); let a = document.createElement("a"); a.href = URL.createObjectURL(blob); let t = new Date(); a.download = "backup-semua-proyek-" + t.getFullYear() + "-" + (t.getMonth()+1) + "-" + t.getDate() + ".json"; a.click(); if(outputEl) outputEl.textContent = "Backup " + DAFTAR_PROYEK.length + " proyek diunduh."; tampilLayar('hasil'); }
-function pulihkanBackup(file){ if(!file) return; let reader = new FileReader(); reader.onload = function(){ try{ let data = JSON.parse(reader.result); if(data.daftarProyek){ if(!confirm("Ganti semua proyek dengan backup ini? "+data.daftarProyek.length+" proyek")) return; DAFTAR_PROYEK = data.daftarProyek; ID_PROYEK_AKTIF = data.proyekAktif || DAFTAR_PROYEK[0]?.id || ""; let p = DAFTAR_PROYEK.find(x=>x.id===ID_PROYEK_AKTIF) || DAFTAR_PROYEK[0]; if(p){ FILES = p.files; activeFile = p.fileAktif; } } else if(data.files){ if(!confirm("Ganti proyek ini dengan backup lama?")) return; FILES = data.files; activeFile = data.fileAktif && FILES[data.fileAktif] ? data.fileAktif : Object.keys(FILES)[0]; } else throw new Error("bukan backup"); simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB(); if(outputEl) outputEl.textContent = "Dipulihkan dari backup " + (data.tanggal||""); tampilLayar('hasil'); }catch(e){ alert("File backup rusak"); } }; reader.readAsText(file); }
-async function simpanBackupVersi(){ try{ saveEditor(); simpanProyekAktif(); let db = await bukaDB(); let lama = await new Promise((res)=>{ let tx = db.transaction("files","readonly"); let req = tx.objectStore("files").get("backup_versi"); req.onsuccess = ()=>res(req.result || []); req.onerror = ()=>res([]); }); lama.push({ tanggal: new Date().toISOString(), fileAktif: activeFile, files: JSON.parse(JSON.stringify(FILES)) }); if(lama.length > 5) lama = lama.slice(-5); let tx2 = db.transaction("files","readwrite"); tx2.objectStore("files").put(lama, "backup_versi"); if(outputEl) outputEl.textContent = "Backup otomatis tersimpan (" + lama.length + "/5 versi) - " + new Date().toLocaleTimeString(); }catch(e){} }
-async function pulihkanVersiTerakhir(){ try{ let db = await bukaDB(); let versi = await new Promise((res)=>{ let tx = db.transaction("files","readonly"); let req = tx.objectStore("files").get("backup_versi"); req.onsuccess = ()=>res(req.result || []); req.onerror = ()=>res([]); }); if(!versi.length){ alert("Belum ada backup versi"); return; } let terakhir = versi[versi.length-1]; if(!confirm("Pulihkan ke versi " + new Date(terakhir.tanggal).toLocaleString() + "?")) return; FILES = terakhir.files; activeFile = terakhir.fileAktif && FILES[terakhir.fileAktif] ? terakhir.fileAktif : Object.keys(FILES)[0]; renderTabs(); simpanDB(); }catch(e){ alert("Gagal pulihkan versi"); } }
-let isiTerakhirBackup = JSON.stringify(FILES); setInterval(()=>{ let isiSekarang = JSON.stringify(FILES); if(isiSekarang !== isiTerakhirBackup){ isiTerakhirBackup = isiSekarang; simpanBackupVersi(); } }, 5 * 60 * 1000); setInterval(()=>{ simpanProyekAktif(); }, 5000);
-(async()=>{ let id=new URLSearchParams(location.search).get("lihat"); if(id){ try{ let r=await fetch(getBackend()+"/lihat/"+id); let d=await r.json(); if(d.files){ buatProyekBaru("Dari Link " + id); FILES = d.files; activeFile = Object.keys(FILES)[0]; renderTabs(); simpanDB(); } else if(d.code){ editor.value=d.code; FILES[activeFile]=d.code; renderTabs(); simpanDB(); } else { let lama=await muatDB(); if(lama){ FILES=lama; let fa=await muatFileAktifDB(); if(fa && FILES[fa]) activeFile=fa; } renderTabs(); } }catch(e){ renderTabs(); } } else { if(DAFTAR_PROYEK.length){ let p = DAFTAR_PROYEK.find(x=>x.id===ID_PROYEK_AKTIF) || DAFTAR_PROYEK[0]; ID_PROYEK_AKTIF = p.id; FILES = p.files; activeFile = p.fileAktif && p.files[p.fileAktif] ? p.fileAktif : Object.keys(FILES)[0]; } else { let lama = await muatDB(); if(lama && Object.keys(lama).length){ FILES = lama; let fa = await muatFileAktifDB(); if(fa && FILES[fa]) activeFile = fa; } let idBaru = "p_" + Date.now(); DAFTAR_PROYEK.push({id:idBaru, nama:"Proyek Pertama", tanggal:new Date().toISOString(), files: JSON.parse(JSON.stringify(FILES)), fileAktif: activeFile}); ID_PROYEK_AKTIF = idBaru; simpanDaftarProyek(); } renderTabs(); } renderDaftarProyek(); isiTerakhirBackup = JSON.stringify(FILES); })();
-updateDiskusiInfo();
-updateTombolUndo();
+</script>
+</body>
+</html>
