@@ -120,10 +120,18 @@ body.dark #loadingPython{background:#33302B;border-color:#4A463F}
   .top{position:sticky!important;top:0;left:0;right:0;z-index:50;background:#FDFBF7}
   body.dark .top{background:#33302B!important}
   .menu-box{position:relative!important;top:auto;left:auto;right:auto;z-index:1}
-  .scrollArea{display:block;overflow:visible;padding-bottom:12px} #layarKode{display:block} .main{display:block} #codeBos{min-height:280px;height:280px}
-  #preview{min-height:280px;height:280px} #layarDiskusi{min-height:380px} #diskusiWrap{min-height:340px} #diskusiBox{min-height:220px;max-height:340px}
+  .scrollArea{display:block;overflow:visible;padding-bottom:150px}
+  #layarKode{display:block}
+  .main{display:block}
+  #undoRow{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+  #undoRow button{flex:1 1 45%!important;min-height:48px!important;padding:12px 8px!important;font-size:13px!important;white-space:normal!important}
+  .layar-tabs button{min-height:48px!important;padding:12px 4px!important}
+  #codeBos{min-height:320px!important;height:320px!important;font-size:15px!important}
+  #preview{min-height:280px;height:280px}
+  #layarDiskusi{min-height:380px} #diskusiWrap{min-height:340px} #diskusiBox{min-height:220px;max-height:340px}
   .bottom{position:sticky!important;bottom:0;left:0;right:0;z-index:40;box-shadow:0 -4px 16px rgba(0,0,0,.06)}
   #gambarWrap{position:relative!important;bottom:auto;left:auto;right:auto;z-index:1;margin:0 12px 8px}
+  button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 }
 </style>
 </head>
@@ -142,7 +150,7 @@ body.dark #loadingPython{background:#33302B;border-color:#4A463F}
   <button onclick="cariDiFile()">🔍 Cari di File</button>
   <button onclick="jelaskanKode()">💡 Jelaskan</button>
   <button onclick="jelaskanError()">💡 Jelaskan Error</button>
-  <button onclick="betulkanSemua()">🩹 Perbaiki Semua</button>
+  <button onclick="betulkanOtomatis()">🩹 Perbaiki Semua</button>
   <button onclick="kembalikanFileTerhapus()">↩ Kembalikan File</button>
   <button onclick="bagikan()">🔗 Bagikan</button>
   <button onclick="unduhBackup()">💾 Backup Semua</button>
