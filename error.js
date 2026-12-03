@@ -1,7 +1,79 @@
+// BARU - Rem yang sama seperti di cekantarfile.js
+// Dipakai biar betulkan typo tidak merusak teks & komentar
+function lindungiTeksDanKomentar(kode){
+  // Kita simpan teks & komentar di tempat aman, ganti jadi penanda
+  // Nanti setelah betulkan, kita kembalikan lagi
+  let simpan = [];
+  let hasil = "";
+  let i = 0;
+  while(i < kode.length){
+    // komentar // ...
+    if(kode[i] === "/" && kode[i+1] === "/"){
+      let awal = i;
+      while(i < kode.length && kode[i] !== "\n") i++;
+      let teks = kode.slice(awal, i);
+      simpan.push(teks);
+      hasil += "___LINDUNG" + (simpan.length-1) + "___";
+      continue;
+    }
+    // komentar /* ... */
+    if(kode[i] === "/" && kode[i+1] === "*"){
+      let awal = i; i += 2;
+      while(i < kode.length && !(kode[i] === "*" && kode[i+1] === "/")) i++;
+      i += 2;
+      let teks = kode.slice(awal, i);
+      simpan.push(teks);
+      hasil += "___LINDUNG" + (simpan.length-1) + "___";
+      continue;
+    }
+    // teks "..." atau '...' atau `...`
+    if(kode[i] === '"' || kode[i] === "'" || kode[i] === "`"){
+      let kutip = kode[i];
+      let awal = i; i++;
+      while(i < kode.length && kode[i] !== kutip){
+        if(kode[i] === "\\" && i+1 < kode.length) i += 2;
+        else i++;
+      }
+      if(i < kode.length) i++;
+      let teks = kode.slice(awal, i);
+      simpan.push(teks);
+      hasil += "___LINDUNG" + (simpan.length-1) + "___";
+      continue;
+    }
+    hasil += kode[i]; i++;
+  }
+  return { kode: hasil, simpan: simpan };
+}
+function kembalikanTeksDanKomentar(kode, simpan){
+  let hasil = kode;
+  simpan.forEach((teks, idx)=>{
+    hasil = hasil.split("___LINDUNG" + idx + "___").join(teks);
+  });
+  return hasil;
+}
+// BARU - Daftar kata yang TIDAK BOLEH dianggap typo, jangan pernah diubah
+function kataJanganDiubah(){
+  return new Set([
+    // bawaan JS
+    "Number","String","Boolean","Array","Object","parseInt","parseFloat","isNaN","Math","JSON","Date","Promise","console","document","window","localStorage","fetch","alert","prompt","confirm",
+    // DOM / method - yang ada titik di depannya
+    "remove","appendChild","append","prepend","addEventListener","removeEventListener","querySelector","querySelectorAll","getElementById","getElementsByClassName","createElement","setAttribute","getAttribute","removeAttribute","setItem","getItem","removeItem",
+    // array & string
+    "push","pop","shift","unshift","splice","slice","join","split","toString","toLowerCase","toUpperCase","trim","includes","indexOf","forEach","map","filter","find","sort","reverse","concat","replace","match",
+    // HTML tag & atribut yang sering dikira typo
+    "button","div","span","input","ul","li","h1","h2","h3","placeholder","innerHTML","textContent","classList","style",
+    // id & nama file kamu - jangan diubah
+    "codeBos","chatInput","diskusiInput","btnTambah","btnJalankan"
+  ]);
+}
+
 function betulkanTypoDulu(){
   let editor = document.getElementById("codeBos");
   if(!editor) return { diubah: [], kode: "" };
-  let kode = editor.value || "";
+  let kodeAsli = editor.value || "";
+  // BARU - Lindungi dulu teks & komentar, jadi betulkan hanya kena kode asli
+  let lindung = lindungiTeksDanKomentar(kodeAsli);
+  let kode = lindung.kode;
   let diubah = [];
   let namaKamu = new Set();
   let polaNama = /(?:let|const|var|def|function|func|fn|class)\s+([A-Za-z_][A-Za-z0-9_]*)/g;
@@ -22,10 +94,17 @@ function betulkanTypoDulu(){
   if(typeof KAMUS_BETUL !== "undefined" && typeof cariKataDekat === "function"){
     let semuaKata = kode.match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) || [];
     let sudah = new Set();
+    let janganUbah = kataJanganDiubah();
     for(let kata of semuaKata){
       if(sudah.has(kata)) continue;
       sudah.add(kata);
+      // BARU - Kalau kata ini bawaan / method, jangan pernah dianggap typo
+      if(janganUbah.has(kata)) continue;
       if(namaKamu.has(kata)) continue;
+      // BARU - Kalau kata ini ada titik di depannya di kode, itu method. Lewati.
+      // Contoh: .remove -> jangan ubah remove
+      let idxKata = kode.indexOf(kata);
+      if(idxKata > 0 && kode[idxKata-1] === ".") continue;
       let kataKempesAwal = kata.toLowerCase().replace(/(.)\1+/g, "$1");
       let ituHurufGandaTypo = kataKempesAwal !== kata.toLowerCase() && typeof kataBetul === "function" && kataBetul(kataKempesAwal, App.activeFile);
       if(!ituHurufGandaTypo && hitungKata[kata] >= 2) continue;
@@ -39,6 +118,8 @@ function betulkanTypoDulu(){
         cadangan = cariKataDekat(kata, App.activeFile);
       }
       if(!cadangan || cadangan === kata) continue;
+      // BARU - Kalau cadangan itu kata yang jangan diubah, jangan paksa ubah
+      if(janganUbah.has(cadangan)) continue;
       if(!dariKempes && cadangan[0].toLowerCase() !== kata[0].toLowerCase()) continue;
       if(!dariKempes && Math.abs(cadangan.length - kata.length) > 1) continue;
       if(dariKempes){
@@ -75,6 +156,8 @@ function betulkanTypoDulu(){
       diubah.push(kata + " → " + cadangan);
     }
   }
+  // BARU - Kembalikan teks & komentar yang tadi dilindungi, persis seperti awal
+  kode = kembalikanTeksDanKomentar(kode, lindung.simpan);
   return { diubah, kode };
 }
 function betulkanOtomatis(){
@@ -170,6 +253,8 @@ function cekSyntax(){
   if(typeof cariKataDekat === "function" && typeof kataBetul === "function"){
     let semuaKata = kode.match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) || [];
     for(let kata of semuaKata){
+      // BARU - Jangan cek typo untuk kata bawaan / method
+      if(kataJanganDiubah().has(kata)) continue;
       let kataKempes = kata.toLowerCase().replace(/(.)\1+/g, "$1");
       if(kataKempes !== kata.toLowerCase() && kataBetul(kataKempes, namaFile)){
         let betulKempes = cariKataDekat(kata, namaFile) || kataKempes;
@@ -272,6 +357,15 @@ function tesSemuaLokal(){
     editor.value = "document.getElementByIddd('x')";
     let t9 = betulkanTypoDulu();
     cek("getElementByIddd -> getElementById (bukan getelementbyid)", t9.kode, "getElementById");
+    // BARU - Tes biar tidak rusak lagi ke depannya
+    App.activeFile = "script.js";
+    editor.value = "let a = Number('123');\nli.remove();";
+    let t10 = betulkanTypoDulu();
+    cek("Number & remove tidak diubah", t10.kode.includes("Number") && t10.kode.includes("remove") ? "ada" : "", "ada");
+    App.activeFile = "script.js";
+    editor.value = "let teks = 'jangan ubah remove di sini';";
+    let t11 = betulkanTypoDulu();
+    cek("Teks di dalam kutip tidak diubah", t11.kode, "jangan ubah remove");
   }catch(e){
     hasil.push("❌ ERROR TES: " + e.message);
   }
