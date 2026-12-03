@@ -1,4 +1,4 @@
-// === APP.JS FINAL - 10 FILE + SIMPAN OTOMATIS INDEXEDDB + BACKUP ===
+// === APP.JS FINAL - 10 FILE + SIMPAN OTOMATIS INDEXEDDB + BACKUP + PERBAIKAN TOTAL ===
 let FILES = {
   "index.html": "<h1>Halo</h1>\n<p>Pilih template di atas, lalu Jalankan</p>",
   "style.css": "body{font-family:sans-serif;padding:20px;}",
@@ -12,6 +12,9 @@ let modelPilih = "hemat";
 let diskusiHistory = [];
 let abortCtrl = null;
 const MAX_FILE = 10;
+const MAX_JATAH = 50;
+let fileTerhapusTerakhir = null;
+let pyodideSiap = null;
 
 const tabsEl = document.getElementById("fileTabs");
 const editor = document.getElementById("codeBos");
@@ -23,6 +26,9 @@ const infoBaris = document.getElementById("infoBaris");
 const jatahBox = document.getElementById("jatahBox");
 const diskusiBox = document.getElementById("diskusiBox");
 const diskusiInfo = document.getElementById("diskusiInfo");
+
+// ================= MODE TERANG TERSIMPAN - BARU =================
+if(localStorage.getItem("modeTerang")==="1") document.body.classList.add("light");
 
 // ================= INDEXEDDB =================
 let DB = null;
@@ -102,10 +108,13 @@ function getJatah(){
   return d;
 }
 function tambahJatah(){
-  let d=getJatah(); d.hitung++; localStorage.setItem("jatah",JSON.stringify(d));
-  if(jatahBox) jatahBox.textContent="Hari ini sudah tanya: "+d.hitung+" kali";
+  let d=getJatah();
+  if(d.hitung>=MAX_JATAH){ if(jatahBox) jatahBox.textContent="Jatah hari ini habis (50). Coba lagi besok."; return false; }
+  d.hitung++; localStorage.setItem("jatah",JSON.stringify(d));
+  if(jatahBox) jatahBox.textContent="Hari ini sudah tanya: "+d.hitung+" / "+MAX_JATAH+" kali";
+  return true;
 }
-if(jatahBox) jatahBox.textContent="Hari ini sudah tanya: "+getJatah().hitung+" kali";
+if(jatahBox) jatahBox.textContent="Hari ini sudah tanya: "+getJatah().hitung+" / "+MAX_JATAH+" kali";
 
 // === TAB 10 FILE ===
 function renderTabs(){
@@ -130,6 +139,16 @@ function renderTabs(){
 }
 function updateInfo(){
   if(infoBaris) infoBaris.textContent="Berkas: "+activeFile+" ("+Object.keys(FILES).length+"/10) • Tersimpan otomatis";
+  updateNomorBaris();
+}
+// === NOMOR BARIS - BARU ===
+function updateNomorBaris(){
+  let el=document.getElementById("nomorBaris");
+  if(!el || !editor) return;
+  let jml=(editor.value||"").split("\n").length;
+  let pos=editor.selectionStart||0;
+  let baris=(editor.value||"").slice(0,pos).split("\n").length;
+  el.textContent="Baris "+baris+" / "+jml;
 }
 function saveEditor(){ if(activeFile && editor) FILES[activeFile]=editor.value; }
 let timerSimpan;
@@ -152,7 +171,9 @@ function manageFile(name){
   if(pilih==="hapus"){
     if(Object.keys(FILES).length<=1){ alert("Minimal 1 file"); return; }
     if(!confirm("Hapus "+name+"?")) return;
+    fileTerhapusTerakhir={nama:name, isi:FILES[name]}; // SIMPAN BUAT UNDO
     delete FILES[name]; activeFile=Object.keys(FILES)[0]; renderTabs(); simpanDB();
+    if(outputEl) outputEl.textContent="Dihapus: "+name+". Tekan 'Kembalikan File' kalau salah hapus.";
   }
   if(pilih==="ganti"){
     let baru=prompt("Nama baru untuk "+name);
@@ -165,14 +186,52 @@ function manageFile(name){
 function tukarFile(nama){
   if(FILES[nama]!==undefined){ saveEditor(); activeFile=nama; editor.value=FILES[nama]; renderTabs(); simpanDB(); }
 }
+// === UNDO HAPUS - BARU ===
+function kembalikanFileTerhapus(){
+  if(!fileTerhapusTerakhir){ alert("Tidak ada file yang baru dihapus"); return; }
+  if(FILES[fileTerhapusTerakhir.nama]){ alert("File itu sudah ada lagi"); return; }
+  if(Object.keys(FILES).length>=MAX_FILE){ alert("Sudah 10 file"); return; }
+  FILES[fileTerhapusTerakhir.nama]=fileTerhapusTerakhir.isi;
+  activeFile=fileTerhapusTerakhir.nama;
+  fileTerhapusTerakhir=null;
+  renderTabs(); simpanDB();
+  if(outputEl) outputEl.textContent="File dikembalikan.";
+}
+// === CARI - BARU ===
+function cariDiFile(){
+  let kata=prompt("Cari kata apa di file "+activeFile+"?");
+  if(!kata) return;
+  let teks=editor.value||"";
+  let idx=teks.toLowerCase().indexOf(kata.toLowerCase());
+  if(idx===-1){ alert("Tidak ketemu: "+kata); return; }
+  editor.focus();
+  editor.selectionStart=idx;
+  editor.selectionEnd=idx+kata.length;
+  let baris=teks.slice(0,idx).split("\n").length;
+  if(outputEl) outputEl.textContent="Ketemu '"+kata+"' di baris "+baris;
+}
+// === SALIN SEMUA - BARU ===
+function salinSemuaFile(){
+  saveEditor(); simpanDB();
+  let semua=Object.keys(FILES).map(n=>"=== "+n+" ===\n"+FILES[n]).join("\n\n");
+  navigator.clipboard.writeText(semua).then(()=>alert("Semua "+Object.keys(FILES).length+" file disalin"));
+}
 
-// === JALANKAN ===
+// === JALANKAN PINTAR - DIPERBAIKI TOTAL ===
 function jalankan(){
   saveEditor(); simpanDB();
+  // Mode 1 File: jalankan sesuai jenis file, bukan lagi cuma pesan copy
   if(proyekMode==="1"){
-    if(outputEl) outputEl.textContent="Mode 1 File: copy code ke tempat lain / tekan Perbaiki untuk cek.";
+    if(activeFile.endsWith(".py")) return jalankanPython();
+    if(activeFile.endsWith(".lua")) return jalankanLua();
+    if(activeFile.endsWith(".js")) return jalankanJS1File();
+    if(outputEl) outputEl.textContent="Mode 1 File ("+activeFile+"): tidak bisa ditampilkan sebagai web. Ganti ke file .py / .js / .lua atau pindah ke Mode 10 File.";
     return;
   }
+  // Mode 10 File: pintar - cek file aktif
+  if(activeFile.endsWith(".py")) return jalankanPython();
+  if(activeFile.endsWith(".lua")) return jalankanLua();
+  // Selain itu = Web
   let html=FILES["index.html"]||"<h1>Belum ada index.html</h1>";
   let css=Object.keys(FILES).filter(n=>n.endsWith(".css")).map(n=>FILES[n]).join("\n");
   let js=Object.keys(FILES).filter(n=>n.endsWith(".js")).map(n=>FILES[n]).join("\n");
@@ -182,7 +241,57 @@ function jalankan(){
   gabung+="<script>\n"+js+"\n</script>";
   if(previewEl) previewEl.srcdoc=gabung;
   if(previewWrap) previewWrap.style.display="block";
-  if(outputEl) outputEl.textContent="Jalankan berhasil. File: "+Object.keys(FILES).join(", ");
+  if(outputEl) outputEl.textContent="Jalankan Web berhasil. File: "+Object.keys(FILES).join(", ");
+}
+function jalankanJS1File(){
+  try{
+    let logs=[];
+    let lamaLog=console.log;
+    console.log=(...a)=>logs.push(a.join(" "));
+    let hasil=eval(editor.value);
+    console.log=lamaLog;
+    if(outputEl) outputEl.textContent=(logs.join("\n")+"\n"+(hasil!==undefined?"Hasil: "+hasil:"")).trim()||"Jalan, tapi tidak ada print.";
+  }catch(e){ if(outputEl) outputEl.textContent="Error JS: "+e.message; }
+}
+// === PYTHON VIA PYODIDE - BARU ===
+async function jalankanPython(){
+  saveEditor(); simpanDB();
+  let code=editor.value||"";
+  if(code.includes("input(")){ if(outputEl) outputEl.textContent="Error: input() tidak bisa di web. Ganti dengan nilai langsung, contoh: nama = \"Budi\""; return; }
+  if(code.includes("import pygame")||code.includes("import turtle")||code.includes("import tkinter")){ if(outputEl) outputEl.textContent="Error: pygame / turtle / tkinter tidak bisa di web. Pakai <canvas> + JavaScript untuk game."; return; }
+  if(!window.loadPyodide){ if(outputEl) outputEl.textContent="Error: Pyodide belum dimuat di index.html. Tambahkan script Pyodide dulu."; return; }
+  if(outputEl) outputEl.textContent="Memuat Python... tunggu sebentar (pertama kali agak lama)...";
+  try{
+    if(!pyodideSiap) pyodideSiap=window.loadPyodide();
+    let py=await pyodideSiap;
+    let out=[];
+    py.setStdout({batched:(s)=>out.push(s)});
+    py.setStderr({batched:(s)=>out.push("Error: "+s)});
+    await py.runPythonAsync(code);
+    if(outputEl) outputEl.textContent=out.join("")||"(Berjalan, tapi tidak ada print)";
+  }catch(e){ if(outputEl) outputEl.textContent="Error Python: "+e.message; }
+}
+// === LUA VIA FENGARI - BARU ===
+function jalankanLua(){
+  saveEditor(); simpanDB();
+  if(!window.fengari){ if(outputEl) outputEl.textContent="Error: Fengari belum dimuat di index.html."; return; }
+  try{
+    let out=[];
+    let L=fengari.luaL_newstate();
+    fengari.luaL_openlibs(L);
+    // print Lua -> tampung ke out
+    let printAsli=fengari.lua_getglobal(L,"print");
+    fengari.lua_pushcfunction(L,(L2)=>{
+      let n=fengari.lua_gettop(L2); let arr=[];
+      for(let i=1;i<=n;i++) arr.push(fengari.lua_tojsstring(L2,i));
+      out.push(arr.join(" "));
+      return 0;
+    });
+    fengari.lua_setglobal(L,"print");
+    let status=fengari.luaL_dostring(L, fengari.to_luastring(editor.value||""));
+    if(status!==0){ let err=fengari.lua_tojsstring(L,-1); if(outputEl) outputEl.textContent="Error Lua: "+err; return; }
+    if(outputEl) outputEl.textContent=out.join("\n")||"(Berjalan, tapi tidak ada print)";
+  }catch(e){ if(outputEl) outputEl.textContent="Error Lua: "+e.message; }
 }
 
 // === PANGGIL BACKEND ===
@@ -203,7 +312,8 @@ function stopGemini(){ if(abortCtrl) abortCtrl.abort(); }
 async function chatAI(){
   let p=chatInput?.value.trim();
   if(!p){ alert("Tulis dulu mau buat apa"); return; }
-  saveEditor(); simpanDB(); tambahJatah();
+  if(!tambahJatah()) return;
+  saveEditor(); simpanDB();
   if(outputEl) outputEl.textContent="Gemini sedang membuat... tunggu...";
   let data=await panggilBackend("/buat",{permintaan:p, files:FILES, file:activeFile, model:modelPilih, proyek:proyekMode, history:diskusiHistory});
   if(data.error){ if(outputEl) outputEl.textContent=data.error; return; }
@@ -217,7 +327,8 @@ async function chatAI(){
 }
 function betulkan(){ betulkanPerFile(); }
 async function betulkanPerFile(){
-  saveEditor(); simpanDB(); tambahJatah();
+  if(!tambahJatah()) return;
+  saveEditor(); simpanDB();
   if(outputEl) outputEl.textContent="Memperbaiki "+activeFile+"...";
   let data=await panggilBackend("/betulkan",{files:FILES, fileAktif:activeFile, model:modelPilih, proyek:proyekMode});
   if(data.error){ if(outputEl) outputEl.textContent=data.error; return; }
@@ -225,7 +336,8 @@ async function betulkanPerFile(){
   if(outputEl) outputEl.textContent=data.hasil||("Selesai! "+activeFile+" dibetulkan");
 }
 async function betulkanSemua(){
-  saveEditor(); simpanDB(); tambahJatah();
+  if(!tambahJatah()) return;
+  saveEditor(); simpanDB();
   if(!confirm("Betulkan semua file? Ini lebih lama.")) return;
   if(outputEl) outputEl.textContent="Memperbaiki semua file...";
   let data=await panggilBackend("/betulkan",{files:FILES, model:modelPilih, proyek:proyekMode});
@@ -242,7 +354,7 @@ async function jelaskanKode(){
   if(outputEl) outputEl.textContent="Penjelasan sudah muncul di kotak kuning.";
 }
 
-// === DISKUSI ===
+// === DISKUSI - TIDAK DIUBAH SESUAI PERMINTAAN ===
 function toggleDiskusi(){
   let w=document.getElementById("diskusiWrap");
   let panah=document.getElementById("diskusiPanah");
@@ -325,7 +437,10 @@ function gantiProyek(mode){
   if(ft) ft.style.display=mode==="1"?"none":"flex";
   let ip=document.getElementById("infoProyek"); if(ip) ip.textContent="Proyek: "+(mode==="1"?"1 File":"10 File");
 }
-function gantiMode(){ document.body.classList.toggle("light"); }
+function gantiMode(){
+  document.body.classList.toggle("light");
+  localStorage.setItem("modeTerang", document.body.classList.contains("light")?"1":"0");
+}
 let ukuranFont=14;
 function ubahUkuran(d){ ukuranFont=Math.max(10,Math.min(22,ukuranFont+d)); if(editor) editor.style.fontSize=ukuranFont+"px"; }
 function layarPenuh(){ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
@@ -427,7 +542,7 @@ async function pulihkanVersiTerakhir(){
     renderTabs(); simpanDB();
   }catch(e){ alert("Gagal pulihkan versi"); }
 }
-let isiTerakhirBackup = "";
+let isiTerakhirBackup = JSON.stringify(FILES); // DIPERBAIKI: jangan langsung backup pas baru buka
 setInterval(()=>{
   let isiSekarang = JSON.stringify(FILES);
   if(isiSekarang !== isiTerakhirBackup){
@@ -436,7 +551,7 @@ setInterval(()=>{
   }
 }, 5 * 60 * 1000);
 
-// === LOAD AWAL: IndexedDB dulu, baru link ?lihat= ===
+// === LOAD AWAL ===
 (async()=>{
   let id=new URLSearchParams(location.search).get("lihat");
   if(id){
@@ -455,5 +570,6 @@ setInterval(()=>{
     }
     renderTabs();
   }
+  isiTerakhirBackup = JSON.stringify(FILES);
 })();
 updateDiskusiInfo();
