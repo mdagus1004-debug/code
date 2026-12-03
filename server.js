@@ -1,4 +1,4 @@
-// Backend Koding Kamu - 10 File + Diskusi 5 Chat - FINAL
+// Backend Koding Kamu - FILE DINAMIS + Diskusi 5 Chat - FINAL
 const express = require('express');
 const cors = require('cors');
 const { exec } = require('child_process');
@@ -21,7 +21,7 @@ const URUTAN_FALLBACK = {
   hemat: ["hemat", "cepat", "pintar"]
 };
 
-// === PERBAIKAN 2: SIMPANAN TIDAK HILANG KALAU RENDER RESTART ===
+// === SIMPANAN TIDAK HILANG KALAU RENDER RESTART ===
 let SIMPANAN = {};
 const FILE_SIMPANAN = './simpanan.json';
 try {
@@ -44,12 +44,23 @@ function potongCode(code) {
   return String(code || '').slice(0, 5000);
 }
 
-// === PERBAIKAN 3: BERSIHKAN JAWABAN MODE 1 FILE ===
+// === BERSIHKAN JAWABAN MODE 1 FILE ===
 function bersihkanCode(teks){
   if(!teks) return '';
   let m = teks.match(/```[a-z]*\n?([\s\S]*?)```/i);
   if(m) return m[1].trim();
   return teks.trim();
+}
+
+// === BARU: BUANG FILE KOSONG - INI KUNCI FILE DINAMIS ===
+function buangFileKosong(files){
+  if(!files) return {};
+  let bersih = {};
+  Object.keys(files).forEach(k => {
+    let isi = String(files[k] || '').trim();
+    if(isi !== '' && isi !== '{}' && isi !== '# Proyek Saya') bersih[k] = files[k];
+  });
+  return bersih;
 }
 
 async function tanyaGemini(contents, kategori) {
@@ -75,7 +86,7 @@ async function tanyaGemini(contents, kategori) {
   return { error: 'Semua model habis limit. Coba lagi nanti.' };
 }
 
-// === BARU: Baca jawaban Gemini jadi N file, nama bebas ===
+// === Baca jawaban Gemini jadi N file, nama bebas ===
 function parseFile(teks) {
   if (!teks) return null;
   let files = {};
@@ -93,7 +104,7 @@ function parseFile(teks) {
     let keys = Object.keys(j).filter(k => k.includes('.'));
     if (keys.length >= 1) {
       keys.forEach(k => files[k] = String(j[k] || ''));
-      return { files, penjelasan: j.penjelasan || '' };
+      return { files: buangFileKosong(files), penjelasan: j.penjelasan || '' };
     }
   } catch (e) {}
 
@@ -106,7 +117,7 @@ function parseFile(teks) {
       let isi = x[2].trim().replace(/^```[a-z]*\n?/i, "").replace(/```$/, "").trim();
       files[nama] = isi;
     });
-    return { files, penjelasan: teks.slice(0, 500) };
+    return { files: buangFileKosong(files), penjelasan: teks.slice(0, 500) };
   }
 
   // Coba 3: Format lama === index.html ===
@@ -117,35 +128,47 @@ function parseFile(teks) {
       let isi = x[2].trim().replace(/^```[a-z]*\n?/i, "").replace(/```$/, "").trim();
       files[x[1]] = isi;
     });
-    return { files, penjelasan: teks.slice(0, 500) };
+    return { files: buangFileKosong(files), penjelasan: teks.slice(0, 500) };
   }
 
   return null;
 }
 
+// === PROMPT FILE DINAMIS - DIUBAH TOTAL ===
 function promptNFile(permintaan, filesLama) {
-  let daftar = Object.keys(filesLama || {}).join(", ") || "index.html, style.css, script.js, data.json, README.md";
-  return `Kamu buat web dengan file-file ini: ${daftar}. Balas HANYA dengan JSON, jangan ada teks lain di luar JSON.
+  let daftar = Object.keys(filesLama || {}).join(", ") || "belum ada file";
+  return `Kamu adalah pembuat web. Buat HANYA file yang benar-benar dibutuhkan, jangan dipatok jumlahnya.
+
+ATURAN FILE DINAMIS - WAJIB IKUTI:
+- Kalau aplikasi kecil seperti Daftar Tugas / Kalkulator, cukup 2-3 file saja: index.html, style.css, script.js
+- Kalau aplikasi sedang, boleh 4-6 file
+- Kalau aplikasi besar seperti toko online + admin, boleh sampai 20 file
+- JANGAN PERNAH buat file kosong, file cuma isi "{}" / "TODO" / "// nanti diisi" biar kelihatan banyak
+- Setiap file yang kamu buat HARUS terisi penuh dan benar-benar dipakai
+- Lebih baik 3 file penuh daripada 10 file kosong
+
+Balas HANYA dengan JSON, jangan ada teks lain di luar JSON.
 
 Format JSON yang wajib:
 {"nama-file": "isi lengkap", "penjelasan": "penjelasan singkat"}
 
-Contoh: {"index.html": "...", "style.css": "...", "penjelasan": "..."}
+Contoh aplikasi kecil: {"index.html": "...", "style.css": "...", "script.js": "...", "penjelasan": "..."}
+Contoh aplikasi besar: {"index.html": "...", "style.css": "...", "script.js": "...", "admin.html": "...", "data.json": "...", "penjelasan": "..."}
 
 Permintaan user: ${permintaan}
 
-File lama (lanjutkan kalau berkaitan, jangan buat ulang dari nol kalau tidak perlu):
+File lama (lanjutkan kalau berkaitan, jangan buat ulang dari nol kalau tidak perlu. File lama yang kosong abaikan saja):
 ${potongFiles(filesLama)}
 
-Aturan:
+Aturan lain:
 - Semua file harus lengkap, bukan potongan
 - Bahasa Indonesia sederhana
 - Jangan pakai \`\`\` di dalam JSON, JSON murni saja
-- Boleh tambah file baru kalau perlu, maksimal total 10 file
+- Maksimal total 20 file, minimal 1 file
 - index.html harus link ke style.css dan script.js kalau ada`;
 }
 
-app.get('/', (req, res) => res.send('Hidup. Backend Koding Kamu 10 File berjalan.'));
+app.get('/', (req, res) => res.send('Hidup. Backend Koding Kamu File Dinamis berjalan.'));
 
 app.post('/buat', async (req, res) => {
   // === MODE DISKUSI ===
@@ -154,18 +177,17 @@ app.post('/buat', async (req, res) => {
       role: x.role === 'model' ? 'model' : 'user',
       parts: [{ text: String(x.text || '').slice(0, 1500) }]
     }));
-    let konteks = `Kamu bantu diskusi code 10 file. File sekarang:\n${potongFiles(req.body.files)}\nJawab Bahasa Indonesia sederhana. Jangan buat code baru kecuali diminta.`;
+    let konteks = `Kamu bantu diskusi code File Dinamis. File sekarang (hanya yang terisi):\n${potongFiles(req.body.files)}\nJawab Bahasa Indonesia sederhana. Jangan buat code baru kecuali diminta. Jangan sarankan buat file kosong.`;
     let contents = [{ role: 'user', parts: [{ text: konteks }] }, ...history];
     let r = await tanyaGemini(contents, req.body.model);
     return res.json(r);
   }
 
-  // === MODE 1 FILE (Robot) - SUDAH DIBERSIHKAN ===
+  // === MODE 1 FILE (Robot) ===
   if (req.body.proyek === '1') {
     let prompt = `Buatkan kode ${req.body.file} untuk: ${req.body.permintaan}. Berikan kode lengkap dalam \`\`\` dan penjelasan singkat Bahasa Indonesia.\n\nCode lama:\n${potongCode(req.body.code)}`;
     let r = await tanyaGemini([{ parts: [{ text: prompt }] }], req.body.model);
     if (r.hasil) {
-      // Ambil code bersih + penjelasan bersih, biar tidak ada ``` nyangkut
       let codeBersih = bersihkanCode(r.hasil);
       let penjelasan = r.hasil.replace(/```[\s\S]*?```/g, '').trim().slice(0, 1000) || 'Selesai dibuat.';
       return res.json({ hasil: codeBersih, penjelasan: penjelasan, model: r.model, grupDipakai: r.grupDipakai });
@@ -173,7 +195,7 @@ app.post('/buat', async (req, res) => {
     return res.json(r);
   }
 
-  // === MODE 10 FILE ===
+  // === MODE FILE DINAMIS ===
   let prompt = promptNFile(req.body.permintaan, req.body.files);
   let contents = [{ parts: [{ text: prompt }] }];
   if (req.body.history && req.body.history.length > 0) {
@@ -187,11 +209,12 @@ app.post('/buat', async (req, res) => {
   if (r.hasil) {
     let parsed = parseFile(r.hasil);
     if (parsed && parsed.files && Object.keys(parsed.files).length >= 1) {
-      let filesBaru = { ...(req.body.files || {}), ...parsed.files };
-      // Batasi 10 file
-      let keys = Object.keys(filesBaru);
-      if (keys.length > 10) keys.slice(10).forEach(k => delete filesBaru[k]);
-      return res.json({ hasil: parsed.penjelasan || r.hasil.slice(0, 1000), files: filesBaru, model: r.model });
+      // Gabung file lama yang terisi + file baru, buang yang kosong
+      let gabung = buangFileKosong({ ...(req.body.files || {}), ...parsed.files });
+      // Batasi 20 file, bukan 10 lagi
+      let keys = Object.keys(gabung);
+      if (keys.length > 20) keys.slice(20).forEach(k => delete gabung[k]);
+      return res.json({ hasil: parsed.penjelasan || r.hasil.slice(0, 1000), files: gabung, model: r.model });
     }
     return res.json({ hasil: r.hasil, model: r.model });
   }
@@ -209,7 +232,7 @@ app.post('/betulkan', async (req, res) => {
     if (r.hasil) {
       let parsed = parseFile(r.hasil);
       if (parsed && parsed.files && parsed.files[nama]) {
-        let filesBaru = { ...req.body.files, [nama]: parsed.files[nama] };
+        let filesBaru = buangFileKosong({ ...req.body.files, [nama]: parsed.files[nama] });
         return res.json({ hasil: parsed.penjelasan || 'Diperbaiki.', files: filesBaru, model: r.model });
       }
       return res.json({ hasil: r.hasil, model: r.model });
@@ -219,12 +242,12 @@ app.post('/betulkan', async (req, res) => {
 
   // === BETULKAN SEMUA ===
   if (req.body.proyek === '5' || req.body.files) {
-    let prompt = promptNFile('Perbaiki semua file ini sampai bisa berjalan. Jelaskan apa yang salah dengan Bahasa Indonesia.', req.body.files);
+    let prompt = promptNFile('Perbaiki semua file ini sampai bisa berjalan. Buang file yang tidak terpakai / kosong. Jelaskan apa yang salah dengan Bahasa Indonesia.', req.body.files);
     let r = await tanyaGemini([{ parts: [{ text: prompt }] }], req.body.model);
     if (r.hasil) {
       let parsed = parseFile(r.hasil);
       if (parsed && parsed.files) {
-        let filesBaru = { ...(req.body.files || {}), ...parsed.files };
+        let filesBaru = buangFileKosong({ ...(req.body.files || {}), ...parsed.files });
         return res.json({ hasil: parsed.penjelasan || 'Diperbaiki.', files: filesBaru, model: r.model });
       }
     }
@@ -237,7 +260,7 @@ app.post('/betulkan', async (req, res) => {
 
 app.post('/jelaskan', async (req, res) => {
   let isi = req.body.files ? potongFiles(req.body.files) : potongCode(req.body.code);
-  let r = await tanyaGemini([{ parts: [{ text: `Jelaskan code 10 file ini dengan Bahasa Indonesia sangat sederhana seperti ke anak umur 10 tahun. Jelaskan per file apa fungsinya, pakai contoh mainan / makanan. Jangan beri code baru, hanya jelaskan.\n\n${isi}` }] }], req.body.model);
+  let r = await tanyaGemini([{ parts: [{ text: `Jelaskan code File Dinamis ini dengan Bahasa Indonesia sangat sederhana seperti ke anak umur 10 tahun. Jelaskan per file apa fungsinya, pakai contoh mainan / makanan. Hanya jelaskan file yang terisi, jangan bahas file kosong. Jangan beri code baru, hanya jelaskan.\n\n${isi}` }] }], req.body.model);
   res.json(r);
 });
 
@@ -254,7 +277,7 @@ app.get('/lihat/:id', (req, res) => {
   res.json(data);
 });
 
-// === PERBAIKAN 1: /jalankan LENGKAP - python + js + cpp + java + php ===
+// === /jalankan LENGKAP - python + js + cpp + java + php ===
 app.post('/jalankan', (req, res) => {
   let { code, bahasa } = req.body;
   if (!code || !code.trim()) return res.json({ hasil: 'Code masih kosong.' });
