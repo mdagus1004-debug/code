@@ -152,7 +152,8 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <button id="btnCariDiFile">🔍 Cari di File</button>
 <button id="btnJelaskanKode">💡 Jelaskan</button>
 <button id="btnJelaskanErrorMenu">💡 Jelaskan Error</button>
-<button id="btnBetulkanMenu">🩹 Perbaiki Semua</button>
+<button id="btnPerbaikiSyntaxMenu">&lt;/&gt; Perbaiki Syntax</button>
+<button id="btnPerbaikiKodeMenu">✨ Perbaiki Kode</button>
 <button id="btnKembalikanFile">↩ Kembalikan File</button>
 <button id="btnBagikan">🔗 Bagikan</button>
 <button id="btnBackup">💾 Backup Semua</button>
@@ -193,7 +194,8 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <button id="btnUndo">↩ Undo</button>
 <button id="btnRedo">↪ Redo</button>
 <button id="btnCek">🔍 Cek</button>
-<button id="btnBetulkan">🩹 Betulkan</button>
+<button id="btnPerbaikiSyntax">&lt;/&gt; Perbaiki Syntax</button>
+<button id="btnPerbaikiKode">✨ Perbaiki Kode</button>
 <button id="btnRapikan">✨ Rapikan</button>
 </div>
 <div id="statusSyntax">✅ Aman — belum ada error</div>
@@ -234,7 +236,8 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 </div>
 <div id="output">Siap. Pilih file, tekan JALANKAN atau Jelaskan.</div>
 <div id="tombolErrorHasil">
-<button id="btnBetulkanHasil">🩹 Betulkan Otomatis</button>
+<button id="btnPerbaikiSyntaxHasil">&lt;/&gt; Perbaiki Syntax</button>
+<button id="btnPerbaikiKodeHasil">✨ Perbaiki Kode</button>
 <button id="btnJelaskanErrorHasil">💡 Jelaskan Error Ini</button>
 <button id="btnTanyaDiskusiError">💬 Tanya di Diskusi</button>
 </div>
@@ -293,7 +296,7 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <div style="text-align:center;font-size:11px;color:#9A938A;margin-top:4px" id="keteranganModel">GPT-OSS 120B • Groq • Cepat</div>
 </div>
 <div id="stopRow"><button id="btnStopAI">■ Berhenti</button></div>
-<div class="hint">Enter = Kirim / Buatkan • Shift + Enter = baris baru • Ketik, cek error, betulkan, jalankan.</div>
+<div class="hint">Enter = Kirim / Buatkan • Shift + Enter = baris baru • Ketik, cek error, perbaiki, jalankan.</div>
 </div>
 <script>
 let diskusiDiBawah = true;
@@ -393,7 +396,7 @@ tampilLayar('hasil');
 return;
 }
 let teks = "Error di Baris " + (cek.baris || "?") + ": " + (cek.pesan || errTerakhir);
-if(out) out.textContent = "Penjelasan error:\n" + teks + "\n\nCoba pencet 🩹 Betulkan, lalu JALANKAN lagi.";
+if(out) out.textContent = "Penjelasan error:\n" + teks + "\n\nCoba pencet </> Perbaiki Syntax, lalu JALANKAN lagi.";
 tampilLayar('hasil');
 }
 function tanyaDiskusiError(){
@@ -403,6 +406,21 @@ let cek = typeof cekSyntax === "function" ? cekSyntax() : {aman:true, pesan:""};
 let errTerakhir = (typeof errorTerakhir !== "undefined" && errorTerakhir) ? errorTerakhir : "";
 if(inp) inp.value = "Tolong jelaskan error ini: " + (cek.pesan || errTerakhir || "di kode saya");
 if(inp) inp.focus();
+}
+// Perbaiki Syntax = di HP saja, pakai fungsi lama betulkanOtomatis
+function perbaikiSyntax(){
+  if(typeof betulkanOtomatis === "function") betulkanOtomatis();
+}
+// Perbaiki Kode = pakai AI, kalau ada fungsi AI di ai.js pakai itu, kalau tidak pakai chatAI
+function perbaikiKodeAI(){
+  if(typeof perbaikiKodeDenganAI === "function"){ perbaikiKodeDenganAI(); return; }
+  if(typeof mintaPerbaikiKodeAI === "function"){ mintaPerbaikiKodeAI(); return; }
+  // Fallback: kirim ke diskusi / chat AI
+  let chat = document.getElementById("chatInput");
+  let kode = document.getElementById("codeBos") ? document.getElementById("codeBos").value : "";
+  if(chat){ chat.value = "Perbaiki kode ini, jangan ubah logikanya:\n" + kode; }
+  if(typeof chatAI === "function"){ chatAI(); return; }
+  if(typeof betulkanOtomatis === "function") betulkanOtomatis();
 }
 function pasangEnter(id, fungsi){
   let el = document.getElementById(id);
@@ -435,7 +453,8 @@ pasang("btnBersihkan", function(){ if(typeof bersihkan === "function") bersihkan
 pasang("btnCariDiFile", function(){ if(typeof cariDiFile === "function") cariDiFile(); });
 pasang("btnJelaskanKode", function(){ if(typeof jelaskanKode === "function") jelaskanKode(); });
 pasang("btnJelaskanErrorMenu", function(){ jelaskanError(); });
-pasang("btnBetulkanMenu", function(){ if(typeof betulkanOtomatis === "function") betulkanOtomatis(); });
+pasang("btnPerbaikiSyntaxMenu", function(){ perbaikiSyntax(); });
+pasang("btnPerbaikiKodeMenu", function(){ perbaikiKodeAI(); });
 pasang("btnKembalikanFile", function(){ if(typeof kembalikanFileTerhapus === "function") kembalikanFileTerhapus(); });
 pasang("btnBagikan", function(){ if(typeof bagikan === "function") bagikan(); });
 pasang("btnBackup", function(){ if(typeof unduhBackup === "function") unduhBackup(); });
@@ -457,7 +476,8 @@ pasang("tabHasil", function(){ tampilLayar('hasil'); });
 pasang("btnUndo", function(){ if(typeof undoEditor === "function") undoEditor(); });
 pasang("btnRedo", function(){ if(typeof redoEditor === "function") redoEditor(); });
 pasang("btnCek", function(){ if(typeof cekSyntaxManual === "function") cekSyntaxManual(); });
-pasang("btnBetulkan", function(){ if(typeof betulkanOtomatis === "function") betulkanOtomatis(); });
+pasang("btnPerbaikiSyntax", function(){ perbaikiSyntax(); });
+pasang("btnPerbaikiKode", function(){ perbaikiKodeAI(); });
 pasang("btnRapikan", function(){ if(typeof rapikanKode === "function") rapikanKode(); });
 pasang("btnTemplateTugas", function(){ if(typeof pakaiTemplate5 === "function") pakaiTemplate5('tugas'); });
 pasang("btnTemplateKalkulator", function(){ if(typeof pakaiTemplate5 === "function") pakaiTemplate5('kalkulator'); });
@@ -467,7 +487,8 @@ pasang("btnJelaskanDiskusi", function(){ tandaiTombolDiskusi("btnJelaskanDiskusi
 pasang("btnBuatKodeDiskusi", function(){ tandaiTombolDiskusi("btnBuatKodeDiskusi"); if(typeof kirimDiskusiBuatKode === "function") kirimDiskusiBuatKode(); });
 pasang("btnKirimDiskusi", function(){ tandaiTombolDiskusi("btnBuatKodeDiskusi"); if(typeof kirimDiskusiBuatKode === "function") kirimDiskusiBuatKode(); });
 pasang("btnBaruDiskusi", function(){ tandaiTombolDiskusi("btnBaruDiskusi"); if(typeof baruDiskusi === "function") baruDiskusi(); });
-pasang("btnBetulkanHasil", function(){ if(typeof betulkanOtomatis === "function") betulkanOtomatis(); });
+pasang("btnPerbaikiSyntaxHasil", function(){ perbaikiSyntax(); });
+pasang("btnPerbaikiKodeHasil", function(){ perbaikiKodeAI(); });
 pasang("btnJelaskanErrorHasil", function(){ jelaskanError(); });
 pasang("btnTanyaDiskusiError", function(){ tanyaDiskusiError(); });
 pasang("btnSalinLink", function(){ if(typeof salinLink === "function") salinLink(); });
