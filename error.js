@@ -1,13 +1,10 @@
 // BARU - Rem yang sama seperti di cekantarfile.js
 // Dipakai biar betulkan typo tidak merusak teks & komentar
 function lindungiTeksDanKomentar(kode){
-  // Kita simpan teks & komentar di tempat aman, ganti jadi penanda
-  // Nanti setelah betulkan, kita kembalikan lagi
   let simpan = [];
   let hasil = "";
   let i = 0;
   while(i < kode.length){
-    // komentar // ...
     if(kode[i] === "/" && kode[i+1] === "/"){
       let awal = i;
       while(i < kode.length && kode[i] !== "\n") i++;
@@ -16,7 +13,6 @@ function lindungiTeksDanKomentar(kode){
       hasil += "___LINDUNG" + (simpan.length-1) + "___";
       continue;
     }
-    // komentar /* ... */
     if(kode[i] === "/" && kode[i+1] === "*"){
       let awal = i; i += 2;
       while(i < kode.length && !(kode[i] === "*" && kode[i+1] === "/")) i++;
@@ -26,7 +22,6 @@ function lindungiTeksDanKomentar(kode){
       hasil += "___LINDUNG" + (simpan.length-1) + "___";
       continue;
     }
-    // teks "..." atau '...' atau `...`
     if(kode[i] === '"' || kode[i] === "'" || kode[i] === "`"){
       let kutip = kode[i];
       let awal = i; i++;
@@ -51,27 +46,17 @@ function kembalikanTeksDanKomentar(kode, simpan){
   });
   return hasil;
 }
-// BARU - Daftar kata yang TIDAK BOLEH dianggap typo, jangan pernah diubah
-function kataJanganDiubah(){
-  return new Set([
-    // bawaan JS
-    "Number","String","Boolean","Array","Object","parseInt","parseFloat","isNaN","Math","JSON","Date","Promise","console","document","window","localStorage","fetch","alert","prompt","confirm",
-    // DOM / method - yang ada titik di depannya
-    "remove","appendChild","append","prepend","addEventListener","removeEventListener","querySelector","querySelectorAll","getElementById","getElementsByClassName","createElement","setAttribute","getAttribute","removeAttribute","setItem","getItem","removeItem",
-    // array & string
-    "push","pop","shift","unshift","splice","slice","join","split","toString","toLowerCase","toUpperCase","trim","includes","indexOf","forEach","map","filter","find","sort","reverse","concat","replace","match",
-    // HTML tag & atribut yang sering dikira typo
-    "button","div","span","input","ul","li","h1","h2","h3","placeholder","innerHTML","textContent","classList","style",
-    // id & nama file kamu - jangan diubah
-    "codeBos","chatInput","diskusiInput","btnTambah","btnJalankan"
-  ]);
+// BARU - Tidak punya daftar sendiri lagi. Tanya ke kamus.js.
+// Kalau kamus.js belum dimuat, anggap bukan orang baik, biar tidak error.
+function ituOrangBaik(nama){
+  if(typeof kataOrangBaik === "function") return kataOrangBaik(nama);
+  return false;
 }
 
 function betulkanTypoDulu(){
   let editor = document.getElementById("codeBos");
   if(!editor) return { diubah: [], kode: "" };
   let kodeAsli = editor.value || "";
-  // BARU - Lindungi dulu teks & komentar, jadi betulkan hanya kena kode asli
   let lindung = lindungiTeksDanKomentar(kodeAsli);
   let kode = lindung.kode;
   let diubah = [];
@@ -94,15 +79,12 @@ function betulkanTypoDulu(){
   if(typeof KAMUS_BETUL !== "undefined" && typeof cariKataDekat === "function"){
     let semuaKata = kode.match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) || [];
     let sudah = new Set();
-    let janganUbah = kataJanganDiubah();
     for(let kata of semuaKata){
       if(sudah.has(kata)) continue;
       sudah.add(kata);
-      // BARU - Kalau kata ini bawaan / method, jangan pernah dianggap typo
-      if(janganUbah.has(kata)) continue;
+      // BARU - Tanya ke kamus.js, bukan cek daftar sendiri
+      if(ituOrangBaik(kata)) continue;
       if(namaKamu.has(kata)) continue;
-      // BARU - Kalau kata ini ada titik di depannya di kode, itu method. Lewati.
-      // Contoh: .remove -> jangan ubah remove
       let idxKata = kode.indexOf(kata);
       if(idxKata > 0 && kode[idxKata-1] === ".") continue;
       let kataKempesAwal = kata.toLowerCase().replace(/(.)\1+/g, "$1");
@@ -118,8 +100,8 @@ function betulkanTypoDulu(){
         cadangan = cariKataDekat(kata, App.activeFile);
       }
       if(!cadangan || cadangan === kata) continue;
-      // BARU - Kalau cadangan itu kata yang jangan diubah, jangan paksa ubah
-      if(janganUbah.has(cadangan)) continue;
+      // BARU - Kalau cadangan itu orang baik, jangan paksa ubah
+      if(ituOrangBaik(cadangan)) continue;
       if(!dariKempes && cadangan[0].toLowerCase() !== kata[0].toLowerCase()) continue;
       if(!dariKempes && Math.abs(cadangan.length - kata.length) > 1) continue;
       if(dariKempes){
@@ -156,7 +138,6 @@ function betulkanTypoDulu(){
       diubah.push(kata + " → " + cadangan);
     }
   }
-  // BARU - Kembalikan teks & komentar yang tadi dilindungi, persis seperti awal
   kode = kembalikanTeksDanKomentar(kode, lindung.simpan);
   return { diubah, kode };
 }
@@ -253,8 +234,8 @@ function cekSyntax(){
   if(typeof cariKataDekat === "function" && typeof kataBetul === "function"){
     let semuaKata = kode.match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) || [];
     for(let kata of semuaKata){
-      // BARU - Jangan cek typo untuk kata bawaan / method
-      if(kataJanganDiubah().has(kata)) continue;
+      // BARU - Tanya ke kamus.js, bukan cek daftar sendiri
+      if(ituOrangBaik(kata)) continue;
       let kataKempes = kata.toLowerCase().replace(/(.)\1+/g, "$1");
       if(kataKempes !== kata.toLowerCase() && kataBetul(kataKempes, namaFile)){
         let betulKempes = cariKataDekat(kata, namaFile) || kataKempes;
@@ -277,7 +258,6 @@ function cekSyntax(){
       }
     }
   }
-  // cek antar file - dari cekantarfile.js
   if(typeof cekantarfile === "function"){
     let hasilAntar = cekantarfile();
     if(!hasilAntar.aman){
@@ -357,7 +337,6 @@ function tesSemuaLokal(){
     editor.value = "document.getElementByIddd('x')";
     let t9 = betulkanTypoDulu();
     cek("getElementByIddd -> getElementById (bukan getelementbyid)", t9.kode, "getElementById");
-    // BARU - Tes biar tidak rusak lagi ke depannya
     App.activeFile = "script.js";
     editor.value = "let a = Number('123');\nli.remove();";
     let t10 = betulkanTypoDulu();
