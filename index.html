@@ -2,192 +2,188 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Koding Kamu</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-body{background:#f8f8f8;color:#111;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-body.light{background:#fff}
-body.light .top,body.light .bottom,body.light .menu-box{background:#fff}
-.top{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#fff;border-bottom:1px solid #eee}
-.logo{font-weight:800;font-size:18px}
-.top-menus{display:flex;gap:6px}
-.top-btn{border:1px solid #ddd;background:#fff;padding:7px 10px;border-radius:999px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px}
-.top-btn.active{background:#111;color:#fff;border-color:#111}
-.menu-box{display:none;background:#fff;border-bottom:1px solid #eee;padding:10px 12px;gap:6px;flex-wrap:wrap}
-.menu-box.show{display:flex}
-.menu-box button,.menu-box input,.menu-box label{border:1px solid #ddd;background:#fff;padding:8px 10px;border-radius:999px;font-size:12px;cursor:pointer}
-.menu-box input{cursor:text;flex:1;min-width:140px}
-.modes{display:flex;gap:6px;padding:8px 12px}
-.modes button{flex:1;border:1px solid #ddd;background:#fff;padding:8px;border-radius:999px;font-size:12px}
-.modes button.active,.modes button.aktif{background:#111;color:#fff}
-#pilihanModel{display:flex;gap:6px;padding:0 12px 8px}
-#pilihanModel button{flex:1;border:1px solid #ddd;background:#fff;padding:8px;border-radius:999px;font-size:12px}
-#pilihanModel button.aktif{background:#111;color:#fff}
-.proyek-wrap{padding:0 12px 8px}
-.proyek-head{font-size:13px;font-weight:600;margin-bottom:6px}
-#daftarProyek{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
-.files{padding:0 12px 8px}
-.files-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:6px}
-#fileTabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
-.tab{white-space:nowrap;border:1px solid #ddd;background:#fff;padding:7px 10px;border-radius:999px;font-size:12px;cursor:pointer}
-.tab.active{background:#111;color:#fff;border-color:#111}
-.tab.add{border-style:dashed}
-.diskusi-head{display:flex;justify-content:space-between;align-items:center;padding:0 12px 8px;font-size:13px;font-weight:600}
-.diskusi-head button{border:1px solid #ddd;background:#fff;padding:5px 10px;border-radius:999px;font-size:12px}
-#diskusiWrap{display:none;margin:0 12px 8px;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px}
-#diskusiBox{max-height:140px;overflow:auto;margin-bottom:6px}
-.bubble{font-size:13px;padding:6px 8px;background:#f1f1f1;border-radius:10px;margin-bottom:6px;white-space:pre-wrap}
-.bubble.me{background:#111;color:#fff;margin-left:20%}
-.diskusi-input{display:flex;gap:6px}
-.diskusi-input input{flex:1;border:1px solid #ddd;border-radius:999px;padding:8px 12px;outline:none}
-.diskusi-input button{border:none;background:#111;color:#fff;padding:8px 12px;border-radius:999px;font-size:12px}
-.main{flex:1;display:flex;flex-direction:column;overflow:hidden;padding:0 12px 8px;gap:8px}
-#symbols{display:flex;gap:4px;overflow-x:auto}
-#symbols button{border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:8px;font-family:monospace}
-#codeBos{flex:1;width:100%;border:1px solid #eee;border-radius:12px;padding:12px;font-family:monospace;font-size:14px;resize:none;outline:none;background:#fff}
-#infoBaris,#nomorBaris,#jatahBox,#infoProyek,#diskusiInfo{font-size:11px;color:#888}
-#output{font-size:12px;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px;max-height:70px;overflow:auto;white-space:pre-wrap}
-#indoBox{display:none;font-size:13px;background:#fffbe6;border:1px solid #ffe58f;border-radius:12px;padding:8px;white-space:pre-wrap}
-#previewWrap{flex:1;display:flex;flex-direction:column;min-height:0}
-#preview{flex:1;width:100%;border:1px solid #eee;border-radius:12px;background:#fff}
-#linkBox{display:none;background:#fff;border:1px solid #eee;border-radius:12px;padding:8px}
-#linkBox input{width:100%;border:1px solid #ddd;border-radius:999px;padding:8px;margin:6px 0}
-.bottom{background:#fff;border-top:1px solid #eee;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
-.ask-row{display:flex;gap:8px;margin-bottom:8px}
-#chatInput{flex:1;border:1px solid #ddd;border-radius:999px;padding:11px 14px;outline:none;font-size:14px;background:#f8f8f8}
-.ask-row button{border:none;background:#111;color:#fff;padding:0 16px;border-radius:999px;font-size:13px;font-weight:700}
-.run-btn{width:100%;border:none;background:#111;color:#fff;padding:14px;border-radius:999px;font-size:15px;font-weight:800;letter-spacing:1px}
-.run-btn:active{transform:scale(.98)}
-#stopRow{display:none;justify-content:center;margin-top:6px}
-#stopRow button{border:1px solid #ddd;background:#fff;padding:6px 12px;border-radius:999px}
-.hint{font-size:11px;color:#888;text-align:center;margin-top:6px}
-#riwayatList{font-size:12px;color:#555;max-height:60px;overflow:auto}
-#riwayatList div{padding:4px 0;border-bottom:1px solid #f0f0f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#111}
+header{background:#111;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+header b{font-size:18px}
+header button{background:#fff;border:0;padding:7px 10px;border-radius:8px;font-weight:bold}
+.wrap{max-width:900px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{cursor:pointer;border:0;border-radius:8px;padding:9px 12px;font-weight:bold}
+.btn-hitam{background:#111;color:#fff}
+.btn-putih{background:#e2e8f0}
+.btn-hijau{background:#16a34a;color:#fff}
+.btn-biru{background:#2563eb;color:#fff}
+.btn-kuning{background:#facc15}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+textarea{font-family:monospace}
+#editor{width:100%;height:320px !important;resize:vertical;background:#0f172a;color:#e2e8f0;padding:12px}
+.editorWrap{height:auto !important;background:#0f172a;border-radius:10px;overflow:hidden;margin:10px 0}
+.previewWrap{min-height:320px;margin:12px 0 20px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden}
+.previewWrap iframe{width:100%;height:320px;border:0}
+.chip{background:#e2e8f0;padding:7px 10px;border-radius:20px;font-size:13px}
+.chip.on{background:#111;color:#fff}
+.fileTab{background:#e2e8f0;padding:7px 10px;border-radius:8px;font-size:13px}
+.fileTab.on{background:#2563eb;color:#fff}
+small{color:#64748b}
+#hasil{white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;min-height:40px}
+#diskusiBox{max-height:220px;overflow:auto;background:#f8fafc;border-radius:8px;padding:8px}
+.msg{margin:6px 0;padding:8px;border-radius:8px;background:#fff;border:1px solid #e2e8f0}
 </style>
 </head>
 <body>
+<header><b>Koding Kamu</b><div class="row"><button onclick="bukaPengaturan()">Pengaturan</button><button onclick="simpanBagikan()">Bagikan</button></div></header>
+<div class="wrap">
 
-<div class="top">
-  <div class="logo">Koding Kamu</div>
-  <div class="top-menus">
-    <button class="top-btn" onclick="toggleMenu('alat')">⌕ Alat</button>
-    <button class="top-btn" onclick="toggleMenu('simpan')">▭ Simpan</button>
-    <button class="top-btn" onclick="toggleMenu('pengaturan')">⚙ Pengaturan</button>
-  </div>
+<div class="card">
+<b>Proyek Kamu</b><br><small id="infoProyek">Proyek Pertama (5 file)</small>
+<div class="row" style="margin-top:8px">
+<button class="btn-hitam" onclick="proyekBaru()">+ Proyek Baru</button>
+<button class="btn-putih" onclick="templateKalkulator()">Template Kalkulator</button>
+<button class="btn-putih" onclick="templateTodo()">Template Daftar Tugas</button>
 </div>
-
-<div id="menu-alat" class="menu-box">
-  <button onclick="betulkan()">Perbaiki File Ini</button>
-  <button onclick="betulkanSemua()">Perbaiki Semua</button>
-  <button onclick="jelaskanKode()">Jelaskan</button>
-  <button onclick="cariDiFile()">Cari</button>
-  <button onclick="salinKode()">Salin File Ini</button>
-  <button onclick="salinSemuaFile()">Salin Semua</button>
-  <button onclick="bersihkan()">Bersihkan File</button>
-  <button onclick="kembalikanFileTerhapus()">Kembalikan File</button>
 </div>
 
-<div id="menu-simpan" class="menu-box">
-  <button onclick="bagikan()">Bagikan</button>
-  <button onclick="unduhBackup()">Backup Semua Proyek</button>
-  <button onclick="download()">Unduh File Ini</button>
-  <button onclick="pulihkanVersiTerakhir()">Pulihkan 5 Menit Lalu</button>
-  <button onclick="hapusSimpanan()">Hapus Semua</button>
-  <label>📂 Pulihkan Backup <input type="file" accept=".json" style="display:none" onchange="pulihkanBackup(this.files[0])"></label>
+<div class="card">
+<b>File Dinamis</b> <small id="infoFile">File yang kosong otomatis dibuang</small>
+<div class="row" id="daftarFile" style="margin-top:8px"></div>
+<div class="row" style="margin-top:8px">
+<input id="namaFileBaru" placeholder="Nama file baru, contoh: tentang.html" style="flex:1">
+<button class="btn-biru" onclick="tambahFile()">+ File</button>
+<button class="btn-putih" onclick="hapusFileAktif()">Hapus File Ini</button>
+</div>
+<small id="infoBaris">Baris 1 / 1</small>
+<div class="editorWrap"><textarea id="editor" placeholder="Tulis code di sini..."></textarea></div>
+<div class="row">
+<button class="btn-hijau" onclick="jalankanPreview()">▶ JALANKAN</button>
+<button class="btn-putih" onclick="betulkan()">Betulkan</button>
+<button class="btn-putih" onclick="jelaskan()">Jelaskan</button>
+</div>
+<b style="display:block;margin-top:12px">Preview</b>
+<div class="previewWrap"><iframe id="preview"></iframe></div>
+<b>Hasil Jalankan / Penjelasan</b>
+<div id="hasil">Belum ada hasil.</div>
 </div>
 
-<div id="menu-pengaturan" class="menu-box">
-  <button onclick="gantiMode()">Mode Terang / Gelap</button>
-  <button onclick="ubahUkuran(1)">A+</button>
-  <button onclick="ubahUkuran(-1)">A-</button>
-  <button onclick="layarPenuh()">Layar Penuh</button>
-  <button onclick="installPWA()">Install</button>
-  <input id="renderUrl" value="https://coding-bos-backend.onrender.com" placeholder="URL Backend Render">
+<div class="card">
+<b>Buat Dengan Gemini</b>
+<div class="row" style="margin-top:8px">
+<button class="chip on" id="btnHemat" onclick="pilihModel('hemat')">Hemat</button>
+<button class="chip" id="btnCepat" onclick="pilihModel('cepat')">Cepat</button>
+<button class="chip" id="btnPintar" onclick="pilihModel('pintar')">Pintar</button>
+<small id="infoModel">Mode: hemat</small>
+</div>
+<textarea id="permintaan" rows="3" placeholder="Contoh: Buatkan kalkulator yang ada tambah kurang kali bagi" style="margin-top:8px"></textarea>
+<button class="btn-hitam" onclick="buatDenganGemini()" style="margin-top:8px;width:100%">BUATKAN DENGAN GEMINI</button>
+<small>File yang dibuat akan masuk ke File Dinamis di atas.</small>
 </div>
 
-<div id="pilihanModel">
-  <button onclick="pilihModel(this,'hemat')">Hemat</button>
-  <button onclick="pilihModel(this,'cepat')" class="aktif">Cepat</button>
-  <button onclick="pilihModel(this,'pintar')">Pintar</button>
+<div class="card">
+<b>Diskusi</b> <small id="infoDiskusi">Mode: hemat</small>
+<div id="diskusiBox"></div>
+<div class="row" style="margin-top:8px">
+<input id="chatInput" placeholder="Tanya tentang code ini..." style="flex:1">
+<button class="btn-biru" onclick="kirimDiskusi()">Kirim</button>
 </div>
-<div class="modes">
-  <button id="btn1File" onclick="gantiProyek('1')">1 File</button>
-  <button id="btn5File" class="aktif" onclick="gantiProyek('5')">File Dinamis</button>
-</div>
-<div style="padding:0 12px 8px"><span id="infoProyek">Proyek: File Dinamis</span> • <span id="jatahBox"></span></div>
-
-<div class="proyek-wrap">
-  <div class="proyek-head">Proyek Kamu <span style="font-weight:400;color:#888">- tekan untuk pindah, tahan untuk hapus / ganti nama</span></div>
-  <div id="daftarProyek"></div>
 </div>
 
-<div class="files">
-  <div class="files-head">
-    <span>File Kamu</span>
-    <span id="infoBaris"></span>
-  </div>
-  <div id="fileTabs"></div>
-  <div id="tabs1" style="display:none;font-size:12px;color:#888;margin-top:4px">Mode 1 File aktif - edit 1 file di bawah</div>
+<div class="card" id="pengaturanCard" style="display:none">
+<b>Pengaturan</b><br><small>URL Backend</small>
+<input id="renderUrl" value="https://code-5kb0.onrender.com" style="margin-top:6px">
+<small>Kalau pindah Render, ganti link ini saja.</small>
+<button class="btn-hitam" onclick="tutupPengaturan()" style="margin-top:8px">Tutup</button>
 </div>
 
-<div class="diskusi-head">
-  <span>Diskusi <span id="diskusiInfo"></span></span>
-  <button id="diskusiPanah" onclick="toggleDiskusi()">▼ Buka</button>
 </div>
-<div id="diskusiWrap" style="display:none">
-  <div id="diskusiBox"></div>
-  <div class="diskusi-input">
-    <input id="diskusiInput" placeholder="Tanya tentang kode ini...">
-    <button onclick="kirimDiskusi()">Kirim</button>
-    <button onclick="baruDiskusi()">Baru</button>
-  </div>
-</div>
-
-<div class="main">
-  <div id="symbols"></div>
-  <div style="display:flex;justify-content:space-between"><span id="nomorBaris"></span><span style="font-size:11px;color:#888">Ketik di bawah, lalu JALANKAN</span></div>
-  <textarea id="codeBos" placeholder="Kode kamu di sini..." oninput="onKetik()" onkeyup="updateNomorBaris()" onclick="updateNomorBaris()"></textarea>
-  <div id="output">Siap. Pilih proyek, pilih file, tekan JALANKAN.</div>
-  <div id="indoBox"></div>
-  <div id="linkBox">
-    <b>Link Bagikan:</b>
-    <input id="linkHasil" readonly>
-    <button onclick="salinLink()">Salin Link</button>
-  </div>
-  <div id="riwayatList">Belum ada riwayat. Tanya dulu di bawah.</div>
-  <div id="previewWrap">
-    <div style="font-size:12px;color:#888">Preview:</div>
-    <iframe id="preview"></iframe>
-  </div>
-</div>
-
-<div class="bottom">
-  <div class="ask-row">
-    <input id="chatInput" placeholder="Tanya Gemini... contoh: buatkan daftar tugas">
-    <button onclick="chatAI()">Buatkan</button>
-  </div>
-  <button class="run-btn" onclick="jalankan()">▶ JALANKAN</button>
-  <div id="stopRow"><button onclick="stopGemini()">■ Berhenti</button></div>
-  <div class="hint">File hanya muncul kalau terisi. Proyek tidak ketimpa lagi.</div>
-  <div style="display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap">
-    <button onclick="pakaiTemplate5('tugas')" style="border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:999px;font-size:12px">Template Tugas</button>
-    <button onclick="pakaiTemplate5('kalkulator')" style="border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:999px;font-size:12px">Template Kalkulator</button>
-    <button onclick="pakaiTemplate5('ular')" style="border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:999px;font-size:12px">Template Ular</button>
-    <button onclick="buatProyekBaru()" style="border:1px solid #ddd;background:#fff;padding:6px 10px;border-radius:999px;font-size:12px">+ Proyek Baru</button>
-  </div>
-</div>
-
 <script>
-function toggleMenu(nama){
-  ['alat','simpan','pengaturan'].forEach(m=>{
-    let el = document.getElementById('menu-'+m);
-    let sudahBuka = el.classList.contains('show');
-    el.classList.remove('show');
-    if(m===nama && !sudahBuka) el.classList.add('show');
-  });
+let FILES={"index.html":"<h1>Halo</h1>\n<p>Pilih template atau tulis permintaan, lalu tekan JALANKAN.</p>","style.css":"body{font-family:Arial;text-align:center;padding:20px}","script.js":"// Tulis JS di sini"};
+let fileAktif="index.html";
+let modelPilih="hemat";
+let history=[];
+const $=id=>document.getElementById(id);
+function getBackend(){return ($("renderUrl").value||"https://code-5kb0.onrender.com").replace(/\/$/,"")}
+function renderFileTabs(){
+  $("daftarFile").innerHTML=Object.keys(FILES).map(k=>`<button class="fileTab ${k===fileAktif?'on':''}" onclick="gantiFile('${k}')">${k}</button>`).join("");
+  $("editor").value=FILES[fileAktif]||"";
+  let baris=(FILES[fileAktif]||"").split("\n").length;
+  $("infoBaris").innerText="Baris "+baris+" / "+baris+" • File aktif: "+fileAktif;
+  $("infoFile").innerText=Object.keys(FILES).length+" file";
 }
+function simpanEditor(){FILES[fileAktif]=$("editor").value}
+$("editor").addEventListener("input",simpanEditor);
+function gantiFile(n){simpanEditor();fileAktif=n;renderFileTabs();jalankanPreview()}
+function tambahFile(){let n=$("namaFileBaru").value.trim();if(!n)return alert("Isi nama file dulu");if(!n.includes("."))n+=".html";FILES[n]="";$("namaFileBaru").value="";fileAktif=n;renderFileTabs()}
+function hapusFileAktif(){if(Object.keys(FILES).length<=1)return alert("Tinggal 1 file, tidak bisa dihapus");delete FILES[fileAktif];fileAktif=Object.keys(FILES)[0];renderFileTabs();jalankanPreview()}
+function proyekBaru(){if(!confirm("Buat proyek baru? File lama akan hilang."))return;FILES={"index.html":"<h1>Proyek Baru</h1>\n<p>Tulis permintaan di bawah.</p>","style.css":"body{font-family:Arial;text-align:center}","script.js":""};fileAktif="index.html";renderFileTabs();jalankanPreview()}
+function templateKalkulator(){
+  FILES={"index.html":`<link rel="stylesheet" href="style.css"><h1>Kalkulator</h1><input id="a" type="number" value="5"> <input id="b" type="number" value="3"><div style="margin:10px"><button onclick="hitung('+')">+</button> <button onclick="hitung('-')">-</button> <button onclick="hitung('*')">x</button> <button onclick="hitung('/')">/</button></div><h2 id="out">Hasil: -</h2><script src="script.js"><\/script>`,"style.css":"body{font-family:Arial;text-align:center;padding:20px} input{width:100px} button{font-size:18px}","script.js":"function hitung(op){let a=Number(document.getElementById('a').value);let b=Number(document.getElementById('b').value);let h=op=='+'?a+b:op=='-'?a-b:op=='*'?a*b:a/b;document.getElementById('out').innerText='Hasil: '+h}"};
+  fileAktif="index.html";renderFileTabs();jalankanPreview();
+}
+function templateTodo(){
+  FILES={"index.html":`<link rel="stylesheet" href="style.css"><h1>Daftar Tugas</h1><input id="t"><button onclick="tambah()">Tambah</button><ul id="list"></ul><script src="script.js"><\/script>`,"style.css":"body{font-family:Arial;text-align:center;padding:20px}","script.js":"function tambah(){let v=document.getElementById('t').value;if(!v)return;let li=document.createElement('li');li.innerText=v;document.getElementById('list').appendChild(li);document.getElementById('t').value=''}"};
+  fileAktif="index.html";renderFileTabs();jalankanPreview();
+}
+function jalankanPreview(){
+  simpanEditor();
+  let html=FILES["index.html"]||"";
+  // Gabung CSS + JS ke preview biar tidak perlu file pisah
+  let css=FILES["style.css"]||"";
+  let js=FILES["script.js"]||"";
+  let gabung=html;
+  if(css && !gabung.includes("<style>")) gabung=gabung.replace("</head>","<style>"+css+"</style></head>") || ("<style>"+css+"</style>"+gabung);
+  if(js && !gabung.includes("script.js")) gabung=gabung+"<script>"+js+"<\/script>";
+  // Kalau file lain ada script.js sendiri, tetap pakai yang di atas
+  let blob=new Blob([gabung],{type:"text/html"});
+  $("preview").src=URL.createObjectURL(blob);
+  $("hasil").innerText="Preview diperbarui. File aktif: "+fileAktif;
+}
+function pilihModel(m){modelPilih=m;["hemat","cepat","pintar"].forEach(x=>$("btn"+x[0].toUpperCase()+x.slice(1)).className="chip"+(x===m?" on":""));$("infoModel").innerText="Mode: "+m;$("infoDiskusi").innerText="Mode: "+m}
+async function buatDenganGemini(){
+  let p=$("permintaan").value.trim();if(!p)return alert("Tulis permintaan dulu");
+  $("hasil").innerText="Gemini sedang membuat... tunggu ya...";
+  try{
+    let r=await fetch(getBackend()+"/buat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({permintaan:p,files:FILES,model:modelPilih,history})});
+    let d=await r.json();
+    if(d.files){FILES=d.files;fileAktif=Object.keys(FILES)[0];renderFileTabs();jalankanPreview();$("hasil").innerText=d.hasil||"Selesai dibuat."}
+    else $("hasil").innerText=d.hasil||d.error||"Gagal, coba lagi.";
+  }catch(e){$("hasil").innerText="Backend belum bangun. Tunggu 50 detik lalu coba lagi. Error: "+e.message}
+}
+async function betulkan(){
+  simpanEditor();$("hasil").innerText="Gemini sedang membetulkan...";
+  try{
+    let r=await fetch(getBackend()+"/betulkan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({files:FILES,fileAktif,model:modelPilih})});
+    let d=await r.json();if(d.files){FILES=d.files;renderFileTabs();jalankanPreview()} $("hasil").innerText=d.hasil||"Selesai dibetulkan.";
+  }catch(e){$("hasil").innerText="Gagal: "+e.message}
+}
+async function jelaskan(){
+  simpanEditor();$("hasil").innerText="Gemini sedang menjelaskan...";
+  try{
+    let r=await fetch(getBackend()+"/jelaskan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({files:FILES,model:modelPilih})});
+    let d=await r.json();$("hasil").innerText=d.hasil||d.error||"Gagal.";
+  }catch(e){$("hasil").innerText="Gagal: "+e.message}
+}
+async function kirimDiskusi(){
+  let t=$("chatInput").value.trim();if(!t)return;
+  history.push({role:"user",text:t});$("diskusiBox").innerHTML+="<div class='msg'><b>Kamu:</b> "+t+"</div>";$("chatInput").value="";
+  try{
+    let r=await fetch(getBackend()+"/buat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({modeDiskusi:true,history,files:FILES,model:modelPilih})});
+    let d=await r.json();let jawab=d.hasil||d.error||"Gagal.";
+    history.push({role:"model",text:jawab});$("diskusiBox").innerHTML+="<div class='msg'><b>Gemini:</b> "+jawab+"</div>";
+  }catch(e){$("diskusiBox").innerHTML+="<div class='msg'>Backend belum bangun, tunggu 50 detik.</div>"}
+}
+function bukaPengaturan(){$("pengaturanCard").style.display="block";window.scrollTo(0,document.body.scrollHeight)}
+function tutupPengaturan(){$("pengaturanCard").style.display="none"}
+async function simpanBagikan(){
+  try{
+    let r=await fetch(getBackend()+"/simpan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({files:FILES,proyek:"5"})});
+    let d=await r.json();let link=location.origin+location.pathname+"?lihat="+d.id;prompt("Copy link ini:",link);
+  }catch(e){alert("Gagal simpan: "+e.message)}
+}
+renderFileTabs();jalankanPreview();
 </script>
-<script src="app.js"></script>
 </body>
 </html>
