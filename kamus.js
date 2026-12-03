@@ -44,6 +44,46 @@ const KAMUS_BETUL = {
   ts: ["function","return","const","let","var","if","else","for","while","interface","type","enum","class","extends","implements","import","from","export","default","async","await","true","false","null","undefined","string","number","boolean","any","void","unknown","never","object","Array","Promise","Record","Partial","Pick","Omit","readonly","public","private","protected","static","constructor","this","super","try","catch","finally","throw","new","typeof","keyof","in","of","as","satisfies","string","number","boolean","extends","implements","namespace","declare","module","abstract","is","asserts"]
 };
 
+// === PEMBANTU HURUF GANDA - BARU ===
+// Urutan hurufnya harus sama, jumlahnya boleh lebih banyak.
+// Contoh: buttonnnn -> b-u-t-o-n, button -> b-u-t-o-n, SAMA, berarti typo ganda.
+// Contoh: documentttttt -> d-o-c-u-m-e-n-t, document -> sama.
+function urutanHuruf(kata){
+  let hasil = "";
+  let sebelum = "";
+  for(let c of kata.toLowerCase()){
+    if(c !== sebelum){ hasil += c; sebelum = c; }
+  }
+  return hasil;
+}
+function hitungGanda(kata, benar){
+  // Cek: apakah kata ini versi ganda dari kata benar?
+  // Syarat: urutan huruf sama, dan setiap kelompok huruf di kata >= di benar, dan ada 1 yang lebih banyak.
+  let k = kata.toLowerCase();
+  let b = benar.toLowerCase();
+  if(urutanHuruf(k) !== urutanHuruf(b)) return false;
+  if(k === b) return false;
+  // Hitung kelompok
+  function kelompok(s){
+    let arr = [];
+    let hitung = 1;
+    for(let i=1;i<=s.length;i++){
+      if(i < s.length && s[i] === s[i-1]) hitung++;
+      else { arr.push(hitung); hitung = 1; }
+    }
+    return arr;
+  }
+  let kk = kelompok(k);
+  let bb = kelompok(b);
+  if(kk.length !== bb.length) return false;
+  let adaLebih = false;
+  for(let i=0;i<kk.length;i++){
+    if(kk[i] < bb[i]) return false;
+    if(kk[i] > bb[i]) adaLebih = true;
+  }
+  return adaLebih;
+}
+
 // === TENTUKAN BAHASA DARI NAMA FILE ===
 function bahasaDariFile(namaFile){
   if(!namaFile) return "js";
@@ -70,12 +110,19 @@ function kataBetul(kata, namaFile){
   return daftar.includes(kata);
 }
 
-// === CARI KATA BENAR YANG PALING DEKAT - SUDAH ADA PERATURAN KE-4 ===
+// === CARI KATA BENAR YANG PALING DEKAT - SUDAH ADA PERATURAN KE-4 + KE-5 ===
 function cariKataDekat(kataSalah, namaFile){
   if(!kataSalah) return "";
   let bahasa = bahasaDariFile(namaFile || (typeof window !== "undefined" ? window.activeFile : ""));
   let daftar = KAMUS_BETUL[bahasa] || KAMUS_BETUL.js;
   let salah = kataSalah.toLowerCase();
+
+  // === PERATURAN KE-5: HURUF GANDA - CEK DULU SEBELUM PERATURAN PANJANG ===
+  // Ini harus duluan, karena buttonnnn beda panjang 3 dengan button, akan ditolak peraturan 2 kalau tidak dicek duluan.
+  for(let benar of daftar){
+    if(hitungGanda(salah, benar)) return benar;
+  }
+
   let terbaik = "";
   let skorTerbaik = 99;
 
