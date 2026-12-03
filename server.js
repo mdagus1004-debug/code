@@ -1,4 +1,4 @@
-// Backend Koding Kamu - 10 File + Diskusi 5 Chat
+// Backend Koding Kamu - 10 File + Diskusi 5 Chat - FINAL
 const express = require('express');
 const cors = require('cors');
 const { exec } = require('child_process');
@@ -21,7 +21,18 @@ const URUTAN_FALLBACK = {
   hemat: ["hemat", "cepat", "pintar"]
 };
 
+// === PERBAIKAN 2: SIMPANAN TIDAK HILANG KALAU RENDER RESTART ===
 let SIMPANAN = {};
+const FILE_SIMPANAN = './simpanan.json';
+try {
+  if (fs.existsSync(FILE_SIMPANAN)) {
+    SIMPANAN = JSON.parse(fs.readFileSync(FILE_SIMPANAN, 'utf8') || '{}');
+  }
+} catch(e) { SIMPANAN = {}; }
+
+function simpanKeFile(){
+  try { fs.writeFileSync(FILE_SIMPANAN, JSON.stringify(SIMPANAN)); } catch(e) {}
+}
 
 // Potong biar hemat token - 1500 huruf per file
 function potongFiles(files) {
@@ -31,6 +42,14 @@ function potongFiles(files) {
 
 function potongCode(code) {
   return String(code || '').slice(0, 5000);
+}
+
+// === PERBAIKAN 3: BERSIHKAN JAWABAN MODE 1 FILE ===
+function bersihkanCode(teks){
+  if(!teks) return '';
+  let m = teks.match(/```[a-z]*\n?([\s\S]*?)```/i);
+  if(m) return m[1].trim();
+  return teks.trim();
 }
 
 async function tanyaGemini(contents, kategori) {
@@ -141,10 +160,16 @@ app.post('/buat', async (req, res) => {
     return res.json(r);
   }
 
-  // === MODE 1 FILE (Robot) ===
+  // === MODE 1 FILE (Robot) - SUDAH DIBERSIHKAN ===
   if (req.body.proyek === '1') {
     let prompt = `Buatkan kode ${req.body.file} untuk: ${req.body.permintaan}. Berikan kode lengkap dalam \`\`\` dan penjelasan singkat Bahasa Indonesia.\n\nCode lama:\n${potongCode(req.body.code)}`;
     let r = await tanyaGemini([{ parts: [{ text: prompt }] }], req.body.model);
+    if (r.hasil) {
+      // Ambil code bersih + penjelasan bersih, biar tidak ada ``` nyangkut
+      let codeBersih = bersihkanCode(r.hasil);
+      let penjelasan = r.hasil.replace(/```[\s\S]*?```/g, '').trim().slice(0, 1000) || 'Selesai dibuat.';
+      return res.json({ hasil: codeBersih, penjelasan: penjelasan, model: r.model, grupDipakai: r.grupDipakai });
+    }
     return res.json(r);
   }
 
@@ -174,7 +199,7 @@ app.post('/buat', async (req, res) => {
 });
 
 app.post('/betulkan', async (req, res) => {
-  // === BARU: BETULKAN PER-FILE ===
+  // === BETULKAN PER-FILE ===
   if (req.body.fileAktif && req.body.files) {
     let nama = req.body.fileAktif;
     let isi = req.body.files[nama] || "";
@@ -219,6 +244,7 @@ app.post('/jelaskan', async (req, res) => {
 app.post('/simpan', (req, res) => {
   let id = Math.random().toString(36).slice(2, 8);
   SIMPANAN[id] = { code: req.body.code, bahasa: req.body.bahasa, files: req.body.files || null, proyek: req.body.proyek || '5', waktu: new Date().toISOString() };
+  simpanKeFile();
   res.json({ id: id });
 });
 
@@ -228,12 +254,15 @@ app.get('/lihat/:id', (req, res) => {
   res.json(data);
 });
 
+// === PERBAIKAN 1: /jalankan LENGKAP - python + js + cpp + java + php ===
 app.post('/jalankan', (req, res) => {
   let { code, bahasa } = req.body;
   if (!code || !code.trim()) return res.json({ hasil: 'Code masih kosong.' });
   let fileTmp = '/tmp/kamu_' + Date.now();
   let cmd = '';
-  if (bahasa === 'cpp') { fs.writeFileSync(fileTmp + '.cpp', code); cmd = `g++ ${fileTmp}.cpp -o ${fileTmp} && ${fileTmp}`; }
+  if (bahasa === 'python') { fs.writeFileSync(fileTmp + '.py', code); cmd = `python3 ${fileTmp}.py`; }
+  else if (bahasa === 'js') { fs.writeFileSync(fileTmp + '.js', code); cmd = `node ${fileTmp}.js`; }
+  else if (bahasa === 'cpp') { fs.writeFileSync(fileTmp + '.cpp', code); cmd = `g++ ${fileTmp}.cpp -o ${fileTmp} && ${fileTmp}`; }
   else if (bahasa === 'java') { fs.writeFileSync('/tmp/Main.java', code); cmd = 'javac /tmp/Main.java && java -cp /tmp Main'; }
   else if (bahasa === 'php') { fs.writeFileSync(fileTmp + '.php', code); cmd = `php ${fileTmp}.php`; }
   else return res.json({ error: 'Bahasa ' + bahasa + ' tidak dikenal.' });
