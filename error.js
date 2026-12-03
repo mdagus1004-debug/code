@@ -1,142 +1,114 @@
-// === ERROR.JS - CUMA URUS ERROR, TIDAK URUS YANG LAIN ===
-let errorTerakhir = null;
-const TYPO = { "funtion":"function","fuction":"function","funciton":"function","consol":"console","consoel":"console","documen":"document","documnet":"document","getElementByid":"getElementById","alret":"alert","aleart":"alert","retrun":"return","retun":"return","pritn":"print","prnt":"print","improt":"import","fromm":"from","ture":"true","flase":"false","nul":"null","undfined":"undefined","lenght":"length","lenth":"length","innerHTLM":"innerHTML","innerHtml":"innerHTML" };
+// === ERROR.JS - LENGKAP, HANYA PAKAI KAMUS.JS SAJA ===
 
-// === BARU: BANTU CARI KATA YANG BERDIRI SENDIRI ===
-// Supaya "document" yang sudah benar tidak dianggap "documen" yang salah
-function escapeRegex(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
-function regexKata(kata){ return new RegExp("\\b" + escapeRegex(kata) + "\\b", "g"); }
-
-function cariTypo(kode){
-  for(let salah in TYPO){
-    let re = regexKata(salah);
-    let m = re.exec(kode);
-    if(m){
-      let idx = m.index;
-      let sebelum = kode.slice(0, idx).split("\n");
-      return { baris: sebelum.length, kolom: sebelum[sebelum.length-1].length + 1, kataSalah: salah, kataBetul: TYPO[salah] };
-    }
-  }
-  return null;
-}
-function hitungKurung(kode, buka, tutup){
-  let b = 0, t = 0;
-  for(let c of kode){ if(c===buka) b++; if(c===tutup) t++; }
-  return b - t;
-}
-function cekSyntax(){
+// === PERBAIKI TYPO DULU - PAKAI KAMUS.JS + PERATURAN KE-4 ===
+function betulkanTypoDulu(){
   let editor = document.getElementById("codeBos");
-  if(!editor) return { aman:true };
+  if(!editor) return { diubah: [], kode: "" };
   let kode = editor.value || "";
-  let barisArr = kode.split("\n");
-  if(window.activeFile && window.activeFile.endsWith(".js")){
-    let typo = cariTypo(kode);
-    if(typo) return { aman:false, baris:typo.baris, kolom:typo.kolom, kataSalah:typo.kataSalah, kataBetul:typo.kataBetul, pesan:"Kamu tulis "+typo.kataSalah+", yang betul "+typo.kataBetul, contohSalah:typo.kataSalah, contohBetul:typo.kataBetul };
-    try{ new Function(kode); }catch(e){
-      let m = e.message || "";
-      let baris = 1;
-      let mm = m.match(/line (\d+)/i);
-      if(mm) baris = parseInt(mm[1]);
-      let kata = barisArr[baris-1] ? barisArr[baris-1].trim().slice(0,30) : "";
-      let pesan = "Ada yang salah di cara tulis kode JavaScript.";
-      if(m.includes("Unexpected token")) pesan = "Ada tanda yang salah atau kurang, misal kurang kurung atau koma.";
-      if(m.includes("is not defined")) pesan = "Ada nama yang belum dibuat. Cek nama variabel / fungsi.";
-      if(m.includes("Unexpected end")) pesan = "Ada kurung yang belum ditutup.";
-      return { aman:false, baris, kolom:1, kataSalah:kata, kataBetul:"", pesan, contohSalah:kata, contohBetul:"" };
+  let diubah = [];
+
+  // KUMPUL DULU NAMA VARIABEL KAMU - JANGAN SENTUH INI
+  let namaKamu = new Set();
+  let polaNama = /(?:let|const|var|def|function|func|fn|class)\s+([A-Za-z_][A-Za-z0-9_]*)/g;
+  let mNama;
+  while((mNama = polaNama.exec(kode)) !== null){
+    namaKamu.add(mNama[1]);
+  }
+  let kataKunci = new Set(["if","for","while","else","elif","return","def","function","func","class","import","from","let","const","var"]);
+  let polaSama = /([A-Za-z_][A-Za-z0-9_]*)\s*=/g;
+  while((mNama = polaSama.exec(kode)) !== null){
+    if(!kataKunci.has(mNama[1])) namaKamu.add(mNama[1]);
+  }
+
+  // HITUNG BERAPA KALI KATA MUNCUL - PELINDUNG VARIABEL MIRIP
+  // Kalau muncul 2 kali atau lebih, anggap itu nama variabel kamu, jangan sentuh.
+  let hitungKata = {};
+  let semuaKataHitung = kode.match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) || [];
+  for(let k of semuaKataHitung){
+    hitungKata[k] = (hitungKata[k] || 0) + 1;
+  }
+
+  // Perbaiki pakai KAMUS.JS - ikut 4 peraturan keras
+  if(typeof KAMUS_BETUL !== "undefined" && typeof cariKataDekat === "function"){
+    let semuaKata = kode.match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) || [];
+    let sudah = new Set();
+
+    for(let kata of semuaKata){
+      if(sudah.has(kata)) continue;
+      sudah.add(kata);
+
+      // Peraturan 3: Kalau ini nama variabel kamu, LEWATI. Jangan sentuh.
+      if(namaKamu.has(kata)) continue;
+
+      // PELINDUNG VARIABEL MIRIP: Kalau muncul 2x atau lebih, LEWATI.
+      if(hitungKata[kata] >= 2) continue;
+
+      // Kalau kata ini sudah benar di kamus, LEWATI
+      if(typeof kataBetul === "function" && kataBetul(kata, window.activeFile)) continue;
+
+      let cadangan = cariKataDekat(kata, window.activeFile);
+      if(!cadangan || cadangan === kata) continue;
+
+      // Peraturan 1: Huruf pertama HARUS SAMA
+      if(cadangan[0].toLowerCase() !== kata[0].toLowerCase()) continue;
+
+      // Peraturan 2: Panjang HARUS beda maksimal 1 saja
+      if(Math.abs(cadangan.length - kata.length) > 1) continue;
+
+      // Hitung beda huruf
+      let beda = 0;
+      let maxLen = Math.max(cadangan.length, kata.length);
+      for(let i=0;i<maxLen;i++){
+        if((cadangan[i]||"") !== (kata[i]||"")) beda++;
+      }
+
+      // === PERATURAN KE-4: HURUF TERTUKAR / HURUF HILANG ===
+      if(beda > 2){
+        let lolos = false;
+        // Cek A: Hurufnya sama semua, hanya tertukar tempat?
+        // Contoh: fucntion vs function
+        let urutKata = kata.toLowerCase().split("").sort().join("");
+        let urutCadangan = cadangan.toLowerCase().split("").sort().join("");
+        if(urutKata === urutCadangan){
+          lolos = true;
+        }
+        // Cek B: Hanya hilang 1 huruf?
+        // Contoh: functon vs function
+        if(!lolos){
+          let panjang = cadangan.length > kata.length ? cadangan : kata;
+          let pendek = cadangan.length > kata.length ? kata : cadangan;
+          for(let i=0;i<panjang.length;i++){
+            let buangSatu = panjang.slice(0,i) + panjang.slice(i+1);
+            if(buangSatu.toLowerCase() === pendek.toLowerCase()){
+              lolos = true;
+              break;
+            }
+          }
+        }
+        if(!lolos) continue;
+      }
+
+      // LULUS 4 PERATURAN, BARU PERBAIKI
+      kode = kode.replace(regexKata(kata), cadangan);
+      diubah.push(kata + " → " + cadangan);
     }
-    let kurangKurung = hitungKurung(kode,"{","}");
-    if(kurangKurung > 0) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:"}", kataBetul:"}", pesan:"Kurang "+kurangKurung+" tanda tutup } . Kurung buka lebih banyak dari tutup.", contohSalah:"{ tanpa }", contohBetul:"{ ... }" };
-    if(kurangKurung < 0) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:"}", kataBetul:"", pesan:"Kelebihan tanda tutup } . Ada } yang tidak ada pasangannya.", contohSalah:"} berlebih", contohBetul:"hapus } yang berlebih" };
-    let kurangBuka = hitungKurung(kode,"(",")");
-    if(kurangBuka > 0) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:")", kataBetul:")", pesan:"Kurang "+kurangBuka+" tanda tutup ) .", contohSalah:"( tanpa )", contohBetul:"( ... )" };
-    if(kurangBuka < 0) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:")", kataBetul:"", pesan:"Kelebihan tanda tutup ) .", contohSalah:") berlebih", contohBetul:"hapus ) yang berlebih" };
   }
-  if(window.activeFile && window.activeFile.endsWith(".html")){
-    let typo = cariTypo(kode);
-    if(typo) return { aman:false, baris:typo.baris, kolom:typo.kolom, kataSalah:typo.kataSalah, kataBetul:typo.kataBetul, pesan:"Kamu tulis "+typo.kataSalah+", yang betul "+typo.kataBetul, contohSalah:typo.kataSalah, contohBetul:typo.kataBetul };
-    let buka = (kode.match(/<div/g)||[]).length, tutup = (kode.match(/<\/div>/g)||[]).length;
-    if(buka > tutup) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:"</div>", kataBetul:"</div>", pesan:"Kurang "+(buka-tutup)+" penutup </div>. Setiap <div> harus ada </div>.", contohSalah:"<div> tanpa </div>", contohBetul:"<div> ... </div>" };
-    if(buka < tutup) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:"</div>", kataBetul:"", pesan:"Kelebihan penutup </div>.", contohSalah:"</div> berlebih", contohBetul:"hapus </div> yang berlebih" };
-  }
-  if(window.activeFile && window.activeFile.endsWith(".css")){
-    let kurang = hitungKurung(kode,"{","}");
-    if(kurang > 0) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:"}", kataBetul:"}", pesan:"Kurang "+kurang+" tanda tutup } di CSS.", contohSalah:"body{ ... tanpa }", contohBetul:"body{ ... }" };
-    if(kurang < 0) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:"}", kataBetul:"", pesan:"Kelebihan tanda tutup } di CSS.", contohSalah:"} berlebih", contohBetul:"hapus } yang berlebih" };
-  }
-  if(window.activeFile && window.activeFile.endsWith(".py")){
-    let typo = cariTypo(kode);
-    if(typo) return { aman:false, baris:typo.baris, kolom:typo.kolom, kataSalah:typo.kataSalah, kataBetul:typo.kataBetul, pesan:"Kamu tulis "+typo.kataSalah+", yang betul "+typo.kataBetul, contohSalah:typo.kataSalah, contohBetul:typo.kataBetul };
-    for(let i=0;i<barisArr.length;i++){
-      let b = barisArr[i];
-      if(b.trim().startsWith("def ") && !b.trim().endsWith(":")) return { aman:false, baris:i+1, kolom:b.length+1, kataSalah:":", kataBetul:":", pesan:"Di Python, setelah def harus ada titik dua : di akhir.", contohSalah:"def halo()", contohBetul:"def halo():" };
-      if(b.trim().startsWith("if ") && !b.trim().endsWith(":")) return { aman:false, baris:i+1, kolom:b.length+1, kataSalah:":", kataBetul:":", pesan:"Di Python, setelah if harus ada titik dua : di akhir.", contohSalah:"if x > 1", contohBetul:"if x > 1:" };
-      if(b.trim().startsWith("for ") && !b.trim().endsWith(":")) return { aman:false, baris:i+1, kolom:b.length+1, kataSalah:":", kataBetul:":", pesan:"Di Python, setelah for harus ada titik dua : di akhir.", contohSalah:"for i in range(5)", contohBetul:"for i in range(5):" };
-    }
-    let kurang = hitungKurung(kode,"(",")");
-    if(kurang > 0) return { aman:false, baris:barisArr.length, kolom:1, kataSalah:")", kataBetul:")", pesan:"Kurang "+kurang+" tanda tutup ) di Python.", contohSalah:"print( tanpa )", contohBetul:"print( ... )" };
-  }
-  if(window.activeFile && window.activeFile.endsWith(".json")){
-    try{ JSON.parse(kode); }catch(e){
-      return { aman:false, baris:1, kolom:1, kataSalah:"JSON", kataBetul:"", pesan:"JSON tidak valid. Cek koma dan tanda petik. Pesan asli: "+e.message, contohSalah:"{ nama: Budi }", contohBetul:'{ "nama": "Budi" }' };
-    }
-  }
-  return { aman:true };
+
+  return { diubah, kode };
 }
-function tampilkanStatusSyntax(hasil){
-  let el = document.getElementById("statusSyntax");
-  let tombol = document.getElementById("tombolErrorHasil");
-  let editor = document.getElementById("codeBos");
-  if(!el) return;
-  if(hasil.aman){
-    el.className = "ok"; el.id = "statusSyntax";
-    el.textContent = "✅ Aman — belum ada error di " + (window.activeFile||"");
-    if(editor) editor.classList.remove("error");
-    if(tombol) tombol.style.display = "none";
-    errorTerakhir = null;
-  } else {
-    el.className = "err"; el.id = "statusSyntax";
-    el.textContent = "❌ Baris " + hasil.baris + " salah — kata: " + hasil.kataSalah;
-    if(editor) editor.classList.add("error");
-    if(tombol) tombol.style.display = "flex";
-    errorTerakhir = { ...hasil, file: window.activeFile };
-  }
-}
-function cekSyntaxOtomatis(){
-  let hasil = cekSyntax();
-  tampilkanStatusSyntax(hasil);
-  return hasil;
-}
-function cekSyntaxManual(){
-  let hasil = cekSyntaxOtomatis();
-  let outputEl = document.getElementById("output");
-  if(hasil.aman){
-    if(outputEl) outputEl.textContent = "✅ Aman! Tidak ada error di " + window.activeFile + ". Silakan JALANKAN.";
-    tampilLayar('hasil');
-  } else {
-    let teks = "❌ Salah di " + window.activeFile + ", Baris " + hasil.baris + ", Kolom " + hasil.kolom + "\n\nKata yang salah: " + hasil.kataSalah + (hasil.kataBetul ? "\nYang betul: " + hasil.kataBetul : "") + "\n\nArtinya: " + hasil.pesan + "\n\nContoh salah: " + hasil.contohSalah + "\nContoh betul: " + hasil.contohBetul;
-    if(outputEl) outputEl.textContent = teks;
-    let indo = document.getElementById("indoBox");
-    if(indo){ indo.style.display = "block"; indo.textContent = teks; }
-    tampilLayar('hasil');
-  }
-}
+
 function betulkanOtomatis(){
   let editor = document.getElementById("codeBos");
   let outputEl = document.getElementById("output");
   if(!editor) return;
   if(typeof simpanUndo === "function") simpanUndo();
-  let kode = editor.value || "";
-  let diubah = [];
 
-  // A: CUMA GANTI KATA YANG BERDIRI SENDIRI (pakai \b)
-  // Jadi "document" tidak akan jadi "documentt" lagi
-  for(let salah in TYPO){
-    let re = regexKata(salah);
-    if(re.test(kode)){
-      kode = kode.replace(regexKata(salah), TYPO[salah]);
-      diubah.push(salah + " → " + TYPO[salah]);
-    }
-  }
+  // LANGKAH 1: PERBAIKI TYPO DULU - PAKAI KAMUS.JS
+  let hasilTypo = betulkanTypoDulu();
+  let kode = hasilTypo.kode;
+  let diubah = [...hasilTypo.diubah];
+
+  // LANGKAH 2: BARU PERBAIKI YANG LAIN (tambah : , tambah } , tambah ) )
   if(window.activeFile && window.activeFile.endsWith(".py")){
     let lines = kode.split("\n");
     let baru = lines.map(l=>{
@@ -156,12 +128,9 @@ function betulkanOtomatis(){
     if(buka > tutup){ kode += "\n" + "</div>".repeat(buka-tutup); diubah.push("tambah " + (buka-tutup) + " penutup </div>"); }
   }
 
-  // B: JUJUR - KALAU TIDAK ADA YANG DIGANTI, JANGAN BILANG BERHASIL
   if(!diubah.length){
-    if(outputEl) outputEl.textContent = "Tidak ada yang perlu dibetulkan di " + window.activeFile + ". Kodenya sudah benar, silakan JALANKAN.";
-    let indo = document.getElementById("indoBox");
-    if(indo){ indo.style.display = "block"; indo.textContent = "Tidak ada yang perlu dibetulkan. Sudah benar."; }
-    tampilLayar('hasil');
+    if(outputEl) outputEl.textContent = "Tidak ada yang perlu diperbaiki di " + window.activeFile + ". Kodenya sudah benar, silakan JALANKAN.\n\n--- SKOR B ---\nError yang ditemukan: 0\nYang berhasil diperbaiki: 0\nSkor Keberhasilan: 100%";
+    if(typeof tampilLayar === "function") tampilLayar('hasil');
     return;
   }
 
@@ -170,44 +139,114 @@ function betulkanOtomatis(){
   if(typeof renderTabs === "function") renderTabs();
   if(typeof simpanDB === "function") simpanDB();
 
-  // Cek lagi habis dibetulkan, biar tidak bohong
+  // === HITUNG SKOR - CARA B ===
+  // B = Dari yang ditemukan, berapa yang berhasil diperbaiki
+  let jumlahTypo = hasilTypo.diubah.length;
+  let jumlahTotalPerbaikan = diubah.length;
   let hasilBaru = cekSyntaxOtomatis();
+  let sisaError = hasilBaru.aman ? 0 : 1;
+  let totalDitemukan = jumlahTotalPerbaikan + sisaError;
+  let skor = 100;
+  if(totalDitemukan > 0){
+    skor = Math.round((jumlahTotalPerbaikan / totalDitemukan) * 100);
+  }
+  let teksSkor = "\n\n--- SKOR B ---\n" +
+    "Error yang ditemukan: " + totalDitemukan + "\n" +
+    "Yang berhasil diperbaiki: " + jumlahTotalPerbaikan + " (typo: " + jumlahTypo + ")\n" +
+    "Yang masih tersisa: " + sisaError + "\n" +
+    "Skor Keberhasilan: " + skor + "%";
+
   if(hasilBaru.aman){
-    if(outputEl) outputEl.textContent = "✅ Berhasil dibetulkan beneran (tanpa AI, tanpa makan jatah):\n" + diubah.join("\n") + "\n\nSilakan JALANKAN lagi.";
+    if(outputEl) outputEl.textContent = "✅ Berhasil diperbaiki beneran (tanpa AI, tanpa makan jatah):\n" + diubah.join("\n") + teksSkor + "\n\nSilakan JALANKAN lagi.";
   } else {
-    if(outputEl) outputEl.textContent = "Sudah dibetulkan ini:\n" + diubah.join("\n") + "\n\nTapi masih ada error lain di Baris " + hasilBaru.baris + ": " + hasilBaru.pesan + "\nIni bukan typo gampang, coba Perbaiki File Ini di menu Lainnya.";
+    if(outputEl) outputEl.textContent = "Sudah diperbaiki ini:\n" + diubah.join("\n") + teksSkor + "\n\nTapi masih ada error lain di Baris " + hasilBaru.baris + ": " + hasilBaru.pesan + "\nIni bukan typo gampang, coba Perbaiki File Ini di menu Lainnya.";
   }
-  let indo2 = document.getElementById("indoBox");
-  if(indo2){ indo2.style.display = "none"; indo2.textContent = ""; }
-  tampilLayar('hasil');
+  if(typeof tampilLayar === "function") tampilLayar('hasil');
 }
-function jelaskanError(){
-  let outputEl = document.getElementById("output");
-  if(!errorTerakhir){
-    let hasil = cekSyntax();
-    if(hasil.aman){
-      if(outputEl) outputEl.textContent = "Tidak ada error di " + window.activeFile + ". Tidak ada yang perlu dijelaskan.";
-      tampilLayar('hasil');
-      return;
+
+// === BANTUAN - SUDAH ADA DI FILE KAMU, JANGAN DIGANTI ===
+function regexKata(kata){
+  return new RegExp("\\b" + kata.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "g");
+}
+
+function hitungKurung(kode, buka, tutup){
+  let b = 0, t = 0;
+  for(let c of kode){
+    if(c === buka) b++;
+    if(c === tutup) t++;
+  }
+  return b - t;
+}
+
+// === CEK SYNTAX - KERJAAN ERROR.JS JUGA ===
+
+// Cek lengkap, dipakai waktu tekan JALANKAN
+function cekSyntax(){
+  let editor = document.getElementById("codeBos");
+  let kode = editor ? editor.value || "" : "";
+  let namaFile = window.activeFile || "";
+
+  // 1. Cek kurung { } kurang
+  let bukaKurawal = (kode.match(/{/g) || []).length;
+  let tutupKurawal = (kode.match(/}/g) || []).length;
+  if(bukaKurawal > tutupKurawal){
+    return { aman:false, baris: kode.split("\n").length, kolom: 1, kataSalah: "}", kataBetul: "}", pesan: "Kurang tanda } penutup", contohSalah: "{ ... tanpa }", contohBetul: "{ ... }" };
+  }
+
+  // 2. Cek kurung ( ) kurang
+  let buka = (kode.match(/\(/g) || []).length;
+  let tutup = (kode.match(/\)/g) || []).length;
+  if(buka > tutup){
+    return { aman:false, baris: kode.split("\n").length, kolom: 1, kataSalah: ")", kataBetul: ")", pesan: "Kurang tanda ) penutup", contohSalah: "print(123", contohBetul: "print(123)" };
+  }
+
+  // 3. Cek Python lupa :
+  if(namaFile.endsWith(".py")){
+    let baris = kode.split("\n");
+    for(let i=0;i<baris.length;i++){
+      let b = baris[i].trim();
+      if((b.startsWith("def ") || b.startsWith("if ") || b.startsWith("for ") || b.startsWith("while ") || b.startsWith("else") || b.startsWith("elif ")) && !b.endsWith(":")){
+        return { aman:false, baris: i+1, kolom: 1, kataSalah: b, kataBetul: b + ":", pesan: "Di Python, baris ini harus diakhiri :", contohSalah: b, contohBetul: b + ":" };
+      }
     }
-    errorTerakhir = { ...hasil, file: window.activeFile };
   }
-  let e = errorTerakhir;
-  let teks = "💡 Penjelasan Error\n\nFile: " + e.file + "\nBaris: " + e.baris + ", Kolom: " + e.kolom + "\nKata yang salah: " + e.kataSalah + (e.kataBetul ? "\nYang betul: " + e.kataBetul : "") + "\n\nKenapa salah?\n" + e.pesan + "\n\nContoh SALAH:\n" + e.contohSalah + "\n\nContoh BETUL:\n" + e.contohBetul + "\n\nCara betulkan: ganti kata yang salah dengan yang betul, atau pencet 🩹 Betulkan Otomatis.";
-  let indo = document.getElementById("indoBox");
-  if(indo){ indo.style.display = "block"; indo.textContent = teks; }
-  if(outputEl) outputEl.textContent = teks;
-  tampilLayar('hasil');
+
+  // 4. Cek typo pakai kamus
+  if(typeof cariKataDekat === "function" && typeof kataBetul === "function"){
+    let semuaKata = kode.match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) || [];
+    for(let kata of semuaKata){
+      if(kataBetul(kata, namaFile)) continue;
+      let betul = cariKataDekat(kata, namaFile);
+      if(betul && betul !== kata){
+        let nomorBaris = 1;
+        let barisKode = kode.split("\n");
+        for(let i=0;i<barisKode.length;i++){
+          if(barisKode[i].includes(kata)){ nomorBaris = i+1; break; }
+        }
+        return { aman:false, baris: nomorBaris, kolom: 1, kataSalah: kata, kataBetul: betul, pesan: "Kemungkinan typo, maksud kamu " + betul + "?", contohSalah: kata, contohBetul: betul };
+      }
+    }
+  }
+
+  return { aman:true, baris: 0, kolom: 0, kataSalah: "", kataBetul: "", pesan: "Aman", contohSalah: "", contohBetul: "" };
 }
-function tanyaDiskusiError(){
-  if(!errorTerakhir){
-    let hasil = cekSyntax();
-    if(hasil.aman){ alert("Tidak ada error untuk ditanyakan."); return; }
-    errorTerakhir = { ...hasil, file: window.activeFile };
+
+// Cek cepat, dipakai waktu ketik dan waktu Betulkan / Rapikan
+function cekSyntaxOtomatis(){
+  let hasil = cekSyntax();
+  tampilkanStatusSyntax(hasil);
+  return hasil;
+}
+
+// Tampilkan status kecil di bawah editor
+function tampilkanStatusSyntax(hasil){
+  let el = document.getElementById("statusSyntax");
+  if(!el) return;
+  if(hasil.aman){
+    el.textContent = "✅ Aman";
+    el.style.color = "green";
+  } else {
+    el.textContent = "❌ Baris " + hasil.baris + ": " + hasil.pesan;
+    el.style.color = "red";
   }
-  let e = errorTerakhir;
-  let pertanyaan = "Kenapa di " + e.file + ", Baris " + e.baris + ", kata " + e.kataSalah + " ini error? " + e.pesan + " Tolong jelaskan dengan contoh yang betul.";
-  tampilLayar('diskusi');
-  let inp = document.getElementById("diskusiInput");
-  if(inp){ inp.value = pertanyaan; inp.focus(); }
 }
