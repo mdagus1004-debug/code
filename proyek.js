@@ -432,8 +432,7 @@ function tutupStory(){ let m = document.getElementById("storyModal"); if(m) m.re
 // ============ BAR PROYEK ============
 function renderDaftarProyek(){
   if(typeof tampilNamaProyek === "function") tampilNamaProyek();
-  let box = document.getElementById("daftarProyek");
-  if(box) box.innerHTML = "";
+  renderProyekBar();
 }
 function renderProyekBarKe(idEl){
   let el = document.getElementById(idEl);
@@ -640,4 +639,5 @@ setInterval(function(){
 // Render ulang, karena app.js tadi render saat fungsi proyek belum ada
 setTimeout(function(){
   if(typeof renderTabs === "function") renderTabs();
-}, 50);
+  renderProyekBar();
+}, 100);
