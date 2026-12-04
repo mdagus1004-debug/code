@@ -1,3 +1,4 @@
+// ================= app.js - FIXED =================
 if (!window.App) {
   window.App = {
     files: {},
@@ -248,7 +249,7 @@ function renderTabsKe(idEl) {
   });
 }
 function renderTabs() {
-  tampilNamaProyek();
+  try{ tampilNamaProyek(); }catch(e){}
   if (typeof renderProyekBar === "function") renderProyekBar();
   renderTabsKe("fileTabs");
   renderTabsKe("fileTabsDiskusi");
@@ -539,24 +540,6 @@ function jalankanLua() {
   } catch (e) { tampilkanError("Error Lua: " + e.message); }
 }
 let sedangModePintar = false;
-function modePintarDariFile(namaFile){
-  if(!namaFile) namaFile = App.activeFile;
-  if(!namaFile) return;
-  if(sedangModePintar) return;
-  let nama = String(namaFile).toLowerCase();
-  let mauMode = "";
-  if(nama.endsWith(".html") || nama.endsWith(".css") || nama.endsWith(".json") || nama.endsWith(".md")){
-    mauMode = "5";
-  } else if(nama.endsWith(".js") || nama.endsWith(".py") || nama.endsWith(".lua") || nama.endsWith(".php") || nama.endsWith(".cpp") || nama.endsWith(".java") || nama.endsWith(".go") || nama.endsWith(".rb") || nama.endsWith(".txt")){
-    mauMode = "1";
-  } else {
-    return;
-  }
-  if(App.proyekMode === mauMode) return;
-  sedangModePintar = true;
-  try{ gantiProyek(mauMode); }catch(e){}
-  setTimeout(function(){ sedangModePintar = false; }, 300);
-}
 function gantiProyek(mode) {
   App.proyekMode = mode;
   document.getElementById("btn1File")?.classList.toggle("aktif", mode === "1");
