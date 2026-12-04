@@ -4,6 +4,7 @@
 // PERBAIKAN: renderDaftarProyek sekarang panggil tampilNamaProyek saja, daftar bawah DIHAPUS
 // BARU: gantiNamaProyek, gantiNamaFile, Commit ala GitHub, Catatan ala Issues
 // BARU: proyek di atas ada ✏️ dan ✕, sama seperti tab file
+// BARU: MODE PINTAR NOMOR 1 - baca nama file, pindah mode sendiri
 
 try { App.proyek = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ App.proyek = []; }
 try { App.sampah = JSON.parse(localStorage.getItem("tong_sampah") || "[]"); } catch(e){ App.sampah = []; }
@@ -489,9 +490,6 @@ function tutupStory(){ let m = document.getElementById("storyModal"); if(m) m.re
 // ============ DAFTAR BAWAH DIHAPUS, PROYEK HANYA DI ATAS ============
 function renderDaftarProyek(){
   if(typeof tampilNamaProyek === "function") tampilNamaProyek();
-  // Sengaja kosong. Dulu di sini bikin daftar proyek di bawah editor.
-  // Sekarang daftar proyek hanya di proyekBar atas, lewat renderProyekBarKe di bawah.
-  // Jangan isi lagi, biar bawah editor kosong.
   let box = document.getElementById("daftarProyek");
   if(box) box.innerHTML = "";
 }
@@ -675,3 +673,49 @@ setInterval(()=>{
   }
 }, 5 * 60 * 1000);
 setInterval(()=>{ simpanProyekAktif(); }, 5000);
+
+// ============ MODE PINTAR NOMOR 1 ============
+// Baca nama file, pindah mode sendiri
+// Kamu tidak perlu pencet tombol 1 File / File Dinamis lagi
+let sedangModePintar = false;
+let modePintarFileTerakhir = "";
+function modePintarDariFile(namaFile){
+  if(!namaFile) namaFile = App.activeFile;
+  if(!namaFile) return;
+  if(sedangModePintar) return;
+  let nama = String(namaFile).toLowerCase();
+  let mauMode = "";
+  if(nama.endsWith(".html") || nama.endsWith(".css") || nama.endsWith(".json") || nama.endsWith(".md")){
+    mauMode = "5";
+  } else if(nama.endsWith(".js") || nama.endsWith(".py") || nama.endsWith(".lua") || nama.endsWith(".php") || nama.endsWith(".cpp") || nama.endsWith(".java") || nama.endsWith(".go") || nama.endsWith(".rb")){
+    mauMode = "1";
+  } else {
+    return;
+  }
+  // Cek mode sekarang dari tombolnya, biar tidak muter-muter
+  let btn1 = document.getElementById("btn1File");
+  let btn5 = document.getElementById("btn5File");
+  if(mauMode === "1" && btn1 && btn1.classList.contains("aktif")) return;
+  if(mauMode === "5" && btn5 && btn5.classList.contains("aktif")) return;
+  if(typeof gantiProyek !== "function") return;
+  sedangModePintar = true;
+  try{ gantiProyek(mauMode); }catch(e){}
+  setTimeout(function(){ sedangModePintar = false; }, 300);
+}
+// Kalau buka proyek lain, langsung atur mode dari file aktifnya
+let _bukaProyekAsliPintar = bukaProyek;
+bukaProyek = function(id){
+  _bukaProyekAsliPintar(id);
+  modePintarFileTerakhir = App.activeFile || "";
+  setTimeout(function(){ modePintarDariFile(App.activeFile); }, 50);
+};
+// Pantau file aktif, kalau kamu klik file lain di dalam proyek yang sama, tetap pindah sendiri
+// Ini biar tidak perlu ubah app.js sama sekali
+setInterval(function(){
+  try{
+    if(!App.activeFile) return;
+    if(App.activeFile === modePintarFileTerakhir) return;
+    modePintarFileTerakhir = App.activeFile;
+    modePintarDariFile(App.activeFile);
+  }catch(e){}
+}, 400);
