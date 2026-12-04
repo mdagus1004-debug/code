@@ -3,6 +3,11 @@
 // PERBAIKAN: fungsi perbaikiSyntax() dihapus dari sini
 // Biar tidak tabrakan dengan perbaikiSyntax() di error.js
 // Sekarang tombol </> Perbaiki Syntax langsung pakai error.js, tidak muter lagi
+// PERBAIKAN DISKUSI - KUNCI YANG SUDAH DIKUNCI:
+// 1. Jelaskan + Buat Kode fokus ke fileAktif (file yang sedang dibuka)
+// 2. Buat Kode = saran kode lebih bagus, boleh rombak total, kode saja
+// 3. Tidak langsung timpa - ada Preview + Bandingkan + Pakai / Pertahankan
+// 4. Kelemahan dari Bandingkan bukti lama vs baru, bukan dari AI ngaku sendiri
 
 let modelPilih = "cepat";
 let diskusiHistory = [];
@@ -12,6 +17,11 @@ let namaGambarTerpilih = "";
 let errorTerakhir = "";
 let hasilAIterakhir = "";
 const MAX_JATAH = 999999;
+
+// ===== BARU DISKUSI: simpan saran =====
+let saranKodeBaru = "";
+let saranFileBaru = "";
+let kodeLamaSebelumSaran = "";
 
 function getBackend(){ return (document.getElementById("renderUrl")?.value || "https://code-5kb0.onrender.com").trim().replace(/\/$/,""); }
 function getJatah(){ return {tgl: new Date().toDateString(), hitung: 0}; }
@@ -44,6 +54,8 @@ function perintahTukang(teks){
 
 const PROMPT_JELASKAN = "Kamu adalah guru koding. Jelaskan dengan panjang lebar, bahasa Indonesia sederhana. Jelaskan: apa yang salah, kenapa salah, di baris berapa, cara betulkannya. Boleh cerita panjang. JANGAN kasih kode lengkap, contoh kecil saja.";
 const PROMPT_BUAT_KODE = "Kamu adalah mesin pembuat kode. ATURAN WAJIB: 1) Jawab HANYA dengan kode lengkap, 1 blok kode saja. 2) DILARANG menjelaskan, DILARANG cerita, DILARANG bilang 'berikut', 'sudah diperbaiki'. 3) DILARANG potong kode. Kirim sampai habis walau ratusan baris. 4) Jangan ada kata-kata di luar kode.";
+// BARU: prompt Diskusi Buat = versi lebih bagus, boleh rombak total
+const PROMPT_DISKUSI_BUAT = "Kamu adalah mesin pembuat kode. Kamu membuatkan versi yang LEBIH BAIK, LEBIH CANTIK, LEBIH BAGUS dari kode lama untuk file yang sedang dibuka user. BOLEH rombak total, BOLEH ganti total, asal fungsi utama tetap jalan. ATURAN WAJIB: 1) Jawab HANYA dengan kode lengkap untuk file itu saja, 1 blok kode saja. 2) DILARANG menjelaskan, DILARANG cerita. 3) DILARANG potong kode. 4) Jangan ada kata-kata di luar kode.";
 
 function ambilKodeDariTeks(teks){
   if(!teks) return "";
@@ -244,10 +256,17 @@ async function jalankanDiHP(){
   jalankanDiRender();
 }
 
-function toggleDiskusi(){ tampilLayar('diskusi'); }
-function baruDiskusi(){ diskusiHistory=[]; let diskusiBox = document.getElementById("diskusiBox"); if(diskusiBox) diskusiBox.innerHTML=""; updateDiskusiInfo(); }
-function updateDiskusiInfo(){ let diskusiInfo = document.getElementById("diskusiInfo"); if(diskusiInfo) diskusiInfo.textContent=`Mode: ${modelPilih} | Diskusi: ${diskusiHistory.length/2|0}/5 | Mode bebas`; }
+function toggleDiskusi(){ tampilLayar('diskusi'); updateDiskusiInfo(); }
+function baruDiskusi(){ diskusiHistory=[]; saranKodeBaru=""; saranFileBaru=""; kodeLamaSebelumSaran=""; let diskusiBox = document.getElementById("diskusiBox"); if(diskusiBox) diskusiBox.innerHTML=""; updateDiskusiInfo(); }
 
+// ===== PERBAIKAN: tampilkan file yang sedang dibahas =====
+function updateDiskusiInfo(){
+  let diskusiInfo = document.getElementById("diskusiInfo");
+  let fileAktif = (typeof App !== "undefined" && App.activeFile) ? App.activeFile : "-";
+  if(diskusiInfo) diskusiInfo.textContent = `Sedang bahas: ${fileAktif} | Mode: ${modelPilih} | Diskusi: ${diskusiHistory.length/2|0}/5 | Mode bebas`;
+}
+
+// ===== PERBAIKAN DISKUSI UTAMA =====
 async function kirimDiskusiDenganMode(mode){
   let inp = document.getElementById("diskusiInput");
   let teks = inp?.value.trim(); if(!teks) return;
@@ -255,12 +274,31 @@ async function kirimDiskusiDenganMode(mode){
   tambahBubble(teks,"me"); inp.value="";
   diskusiHistory.push({role:"user", text:teks});
   tambahBubble("Mengetik...","ai");
-  let instruksi = (mode === "jelaskan") ? PROMPT_JELASKAN : PROMPT_BUAT_KODE;
-  let data = await panggilBackend("/buat",{modeDiskusi:true, mode:mode, instruksi:instruksi, permintaan:teks, history:diskusiHistory, files:App.files, model:modelPilih, gambar:gambarTerpilih});
+  updateDiskusiInfo();
+
+  // KUNCI 1: kirim fileAktif + codeAktif, biar backend tidak nebak lagi
+  let fileAktif = App.activeFile || "";
+  let editor = document.getElementById("codeBos");
+  let codeAktif = editor ? editor.value : (App.files[fileAktif] || "");
+  let instruksi = (mode === "jelaskan") ? PROMPT_JELASKAN : PROMPT_DISKUSI_BUAT;
+
+  let data = await panggilBackend("/buat",{modeDiskusi:true, mode:mode, instruksi:instruksi, permintaan:teks, history:diskusiHistory, files:App.files, fileAktif:fileAktif, codeAktif:codeAktif, model:modelPilih, gambar:gambarTerpilih});
   let box = document.querySelector(".bubble.ai:last-child"); if(box) box.remove();
   let jawab = data.hasil||data.error||"Tidak ada jawaban";
-  tambahBubble(jawab,"ai");
-  diskusiHistory.push({role:"model", text:jawab});
+
+  if(mode === "jelaskan"){
+    // Jelaskan tetap seperti lama: langsung tampil, tidak ada saran kode
+    tambahBubble(jawab,"ai");
+    diskusiHistory.push({role:"model", text:jawab});
+  } else {
+    // KUNCI 2+3: Buat Kode = saran saja, simpan dulu, tidak langsung timpa
+    kodeLamaSebelumSaran = codeAktif;
+    saranFileBaru = data.fileAktif || fileAktif;
+    saranKodeBaru = ambilKodeDariTeks(jawab);
+    tambahBubble("💡 Saran kode baru untuk " + saranFileBaru + " (boleh rombak total):\n\n" + saranKodeBaru, "ai");
+    tambahBubbleSaran();
+    diskusiHistory.push({role:"model", text:jawab});
+  }
   if(diskusiHistory.length>10) diskusiHistory=diskusiHistory.slice(-10);
   updateDiskusiInfo();
 }
@@ -268,6 +306,84 @@ async function kirimDiskusiDenganMode(mode){
 async function kirimDiskusiJelaskan(){ return kirimDiskusiDenganMode("jelaskan"); }
 async function kirimDiskusiBuatKode(){ return kirimDiskusiDenganMode("buat"); }
 async function kirimDiskusi(){ return kirimDiskusiBuatKode(); }
+
+// ===== BARU: tombol di bawah saran =====
+function tambahBubbleSaran(){
+  let diskusiBox = document.getElementById("diskusiBox"); if(!diskusiBox) return;
+  let d = document.createElement("div");
+  d.className = "bubble ai";
+  d.innerHTML = '<b>Pilih (file asli belum diganti):</b><br><button onclick="previewSaran()">👀 Lihat Preview</button> <button onclick="bandingkanSaran()">📊 Bandingkan Lama vs Baru</button><br><br><button onclick="pakaiSaran()">✅ Pakai Kode Ini</button> <button onclick="pertahankanLama()">↩️ Pertahankan Kode Lama</button><div id="hasilBanding" style="white-space:pre-wrap;margin-top:10px"></div>';
+  diskusiBox.appendChild(d); diskusiBox.scrollTop = diskusiBox.scrollHeight;
+}
+
+// KUNCI 5: Preview sementara, file asli belum diganti
+function previewSaran(){
+  if(!saranKodeBaru){ alert("Belum ada saran"); return; }
+  let editor = document.getElementById("codeBos");
+  if(!editor){ alert("Editor tidak ketemu"); return; }
+  let simpanSementara = editor.value;
+  editor.value = saranKodeBaru;
+  saveEditor();
+  // Jalankan preview pakai fungsi yang sudah ada
+  if(typeof jalankanKodeHP === "function") jalankanKodeHP();
+  else tampilLayar('hasil');
+  // Balikkan lagi ke kode lama setelah preview dibuka
+  setTimeout(()=>{ editor.value = simpanSementara; saveEditor(); }, 500);
+  alert("Ini PREVIEW saja untuk " + saranFileBaru + ". File asli belum diganti. Kalau suka, tekan Pakai Kode Ini di Diskusi.");
+}
+
+// KUNCI 6: Bandingkan dari bukti, cara No.2, bukan kata AI
+function bandingkanSaran(){
+  let el = document.getElementById("hasilBanding"); if(!el) return;
+  let lama = kodeLamaSebelumSaran || "";
+  let baru = saranKodeBaru || "";
+  let barisLama = lama ? lama.split("\n").length : 0;
+  let barisBaru = baru ? baru.split("\n").length : 0;
+  let fungsiLama = (lama.match(/function\s+\w+|const\s+\w+\s*=/g)||[]).length;
+  let fungsiBaru = (baru.match(/function\s+\w+|const\s+\w+\s*=/g)||[]).length;
+  let idLama = [...new Set([...lama.matchAll(/id="([^"]+)"/g)].map(m=>m[1]))];
+  let idBaru = [...new Set([...baru.matchAll(/id="([^"]+)"/g)].map(m=>m[1]))];
+  let hilang = idLama.filter(x=>!idBaru.includes(x));
+  let tambah = idBaru.filter(x=>!idLama.includes(x));
+
+  let teks = "=== BANDINGKAN: " + saranFileBaru + " ===\n";
+  teks += "Baris lama: " + barisLama + " | Baris baru: " + barisBaru + " (" + (barisBaru-barisLama>=0?"+":"") + (barisBaru-barisLama) + ")\n";
+  teks += "Fungsi lama: " + fungsiLama + " | Fungsi baru: " + fungsiBaru + "\n";
+  teks += "Karakter lama: " + lama.length + " | Baru: " + baru.length + "\n\n";
+  teks += "✅ KELEBIHAN (dari bukti):\n";
+  if(barisBaru < barisLama) teks += "- Lebih pendek, lebih ringkas\n";
+  if(fungsiBaru > fungsiLama) teks += "- Fungsi tambah banyak, fitur mungkin tambah\n";
+  if(tambah.length) teks += "- Ada id baru: " + tambah.join(", ") + "\n";
+  if(!tambah.length && !hilang.length) teks += "- Struktur id sama, aman\n";
+  teks += "\n⚠️ KELEMAHAN (dari bukti, bukan kata AI):\n";
+  if(hilang.length) teks += "- BAHAYA: id hilang: " + hilang.join(", ") + " -> tombol / elemen itu bisa tidak jalan\n";
+  if(fungsiBaru < fungsiLama) teks += "- Fungsi berkurang " + (fungsiLama-fungsiBaru) + " -> ada fitur lama yang dihapus\n";
+  if(barisBaru > barisLama + 100) teks += "- Lebih panjang jauh, bisa lebih berat di HP\n";
+  if(!hilang.length && fungsiBaru>=fungsiLama) teks += "- Tidak ada id hilang, tidak ada fungsi hilang\n";
+  teks += "\n📌 YANG BERUBAH:\n";
+  if(hilang.length) teks += "- Dihapus: " + hilang.join(", ") + "\n";
+  if(tambah.length) teks += "- Ditambah: " + tambah.join(", ") + "\n";
+  if(!hilang.length && !tambah.length) teks += "- Hanya dirapikan / dipercantik, tidak ada id berubah\n";
+  el.textContent = teks;
+  let diskusiBox = document.getElementById("diskusiBox"); if(diskusiBox) diskusiBox.scrollTop = diskusiBox.scrollHeight;
+}
+
+// KUNCI 4: baru di sini file diganti
+function pakaiSaran(){
+  if(!saranKodeBaru){ alert("Belum ada saran"); return; }
+  if(!confirm("Pakai kode baru untuk " + saranFileBaru + "? Kode lama akan diganti.")) return;
+  let editor = document.getElementById("codeBos");
+  if(editor) editor.value = saranKodeBaru;
+  if(typeof App !== "undefined" && saranFileBaru) App.files[saranFileBaru] = saranKodeBaru;
+  saveEditor(); simpanDB(); renderTabs();
+  alert("Sudah diganti ke kode baru. Tinggal JALANKAN.");
+  saranKodeBaru = "";
+}
+
+function pertahankanLama(){
+  alert("Kode lama dipertahankan. Saran tadi tidak dipakai.");
+  saranKodeBaru = "";
+}
 
 function tambahBubble(teks,siapa){ let diskusiBox = document.getElementById("diskusiBox"); if(!diskusiBox) return; let d=document.createElement("div"); d.className="bubble "+siapa; d.textContent=teks; diskusiBox.appendChild(d); diskusiBox.scrollTop=diskusiBox.scrollHeight; }
 
