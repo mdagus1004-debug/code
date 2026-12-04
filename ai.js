@@ -10,6 +10,11 @@ const MAX_JATAH = 999999;
 let saranKodeBaru = "";
 let saranFileBaru = "";
 let kodeLamaSebelumSaran = "";
+// === BARU PECAH KODE - MANUAL ===
+let hasilPecahSementara = null;
+let filePecahAsal = "";
+let jumlahPecahDipilih = 2;
+let rencanaPecahTeks = "";
 function getBackend(){ return (document.getElementById("renderUrl")?.value || "https://code-5kb0.onrender.com").trim().replace(/\/$/,""); }
 function getJatah(){ return {tgl: new Date().toDateString(), hitung: 0}; }
 function tambahJatah(){ let jatahBox = document.getElementById("jatahBox"); if(jatahBox) jatahBox.textContent="Mode bebas - tanpa jatah, tanya sepuasnya"; return true; }
@@ -44,6 +49,28 @@ Format jawaban WAJIB, pakai persis judul ini:
 ATURAN WAJIB: Bahasa Indonesia sederhana. Jangan kasih kode lengkap, contoh kecil saja. Kalau user sudah pernah belajar topik ini di RINGKASAN CHAT SEBELUMNYA, jangan ulang dari nol. Lanjut ke level berikutnya.`;
 const PROMPT_BUAT_KODE = "Kamu adalah mesin pembuat kode. ATURAN WAJIB: 1) Jawab HANYA dengan kode lengkap, 1 blok kode saja. 2) DILARANG menjelaskan, DILARANG cerita, DILARANG bilang 'berikut', 'sudah diperbaiki'. 3) DILARANG potong kode. Kirim sampai habis walau ratusan baris. 4) Jangan ada kata-kata di luar kode. 5) Kalau ada kode lama, ikuti pola kode lama itu. Jangan ganti pola baru. Buat versi yang lebih ringkas, lebih sederhana, tapi lebih bagus dari kode lama.";
 const PROMPT_DISKUSI_BUAT = "Kamu adalah mesin pembuat kode. Kamu membuatkan versi yang LEBIH BAIK, LEBIH RINGKAS, LEBIH SEDERHANA dari kode lama untuk file yang sedang dibuka user. ATURAN WAJIB: 1) LIHAT dulu MAU USER dan LIHAT dulu FILE LAMA yang ditekan user. 2) IKUTI POLA kode lama itu, jangan bikin pola baru, jangan ganti nama id / fungsi / variabel kalau tidak perlu. 3) Buat ulang yang ringkas dan sederhana saja, tapi lebih bagus, lebih rapi, dan errornya hilang. 4) JANGAN rombak total, JANGAN ganti total, JANGAN tambah fitur baru kalau user tidak minta. 5) Jawab HANYA dengan kode lengkap untuk file itu saja, 1 blok kode saja. 6) DILARANG menjelaskan, DILARANG cerita. 7) DILARANG potong kode. 8) Jangan ada kata-kata di luar kode.";
+const PROMPT_RENCANA_PECAH = `Kamu adalah perencana pecah kode. Tugasmu JELASKAN RENCANA PECAH, JANGAN pecah beneran, JANGAN kasih kode lengkap.
+Format WAJIB, Bahasa Indonesia sederhana:
+✂️ RENCANA PECAH FILE: [nama file]
+File ini ada [X] baris, ada fungsi: [sebutin nama fungsinya]
+
+🔹 KALAU DIPECAH JADI 2:
+- [nama-1.js] = isinya apa saja, fungsi apa saja
+- [nama-2.js] = isinya apa saja, fungsi apa saja
+
+🔹 KALAU DIPECAH JADI 3:
+- [nama-1.js] = isinya apa
+- [nama-2.js] = isinya apa
+- [nama-3.js] = isinya apa
+
+🔹 KALAU DIPECAH JADI 4:
+- sebutin 4 file + isinya singkat
+
+🔹 KALAU DIPECAH JADI 5:
+- sebutin 5 file + isinya singkat
+
+💡 SARAN PROFESOR: Pecah jadi [angka] paling enak, karena [1 kalimat alasan].
+ATURAN: Jangan kasih kode lengkap. Jangan ceramah. Singkat, jelas, biar user langsung ngerti mau pilih yang mana.`;
 function ambilKodeDariTeks(teks){
   if(!teks) return "";
   let m = teks.match(/```(?:\w+)?\n([\s\S]*?)```/);
@@ -140,6 +167,118 @@ async function betulkanSemua(){
   tampilkanHasilAI("Selesai! Semua dibetulkan.", data.hasil||"");
   tampilLayar('hasil');
 }
+// ============ PECAH KODE - MANUAL 2 LANGKAH ============
+function scanPetaNama(){
+  let peta = {};
+  Object.keys(App.files || {}).forEach(nama => {
+    let isi = String(App.files[nama] || "");
+    let fungsi = [...isi.matchAll(/function\s+([A-Za-z0-9_]+)/g)].map(m=>m[1]);
+    let konst = [...isi.matchAll(/const\s+([A-Za-z0-9_]+)\s*=/g)].map(m=>m[1]);
+    let letVar = [...isi.matchAll(/let\s+([A-Za-z0-9_]+)\s*=/g)].map(m=>m[1]);
+    let ids = [...isi.matchAll(/id="([^"]+)"/g)].map(m=>m[1]);
+    peta[nama] = { fungsi: [...new Set(fungsi)], variabel: [...new Set([...konst, ...letVar])], ids: [...new Set(ids)], baris: isi.split("\n").length };
+  });
+  return peta;
+}
+async function pecahFileAI(teks){
+  let editor = document.getElementById("codeBos");
+  if(!editor || !editor.value.trim()){ alert("Kode masih kosong"); return; }
+  if(!tambahJatah()) return;
+  saveEditor(); simpanDB();
+  hasilPecahSementara = null;
+  filePecahAsal = App.activeFile;
+  let tambahan = (teks || document.getElementById("diskusiInput")?.value || "").trim();
+  if(tambahan){
+    tambahBubble(tambahan, "me");
+    let inp = document.getElementById("diskusiInput"); if(inp) inp.value = "";
+  } else {
+    tambahBubble("Pecah file " + filePecahAsal + " dong", "me");
+  }
+  tambahBubble("Mengetik...","ai");
+  tampilLayar('diskusi');
+  // LANGKAH 1: MINTA RENCANA DULU, JANGAN LANGSUNG PECAH
+  let data = await panggilBackend("/buat", {
+    modeDiskusi: true, mode: "jelaskan", instruksi: PROMPT_RENCANA_PECAH,
+    permintaan: (tambahan ? tambahan + ". " : "") + "Buatkan RENCANA pecah file " + filePecahAsal + " jadi 2 / 3 / 4 / 5. Jelasin kalau pecah 2 jadi apa saja, kalau pecah 3 jadi apa saja, dst. JANGAN kasih kode lengkap.",
+    history: [], files: App.files, fileAktif: filePecahAsal, codeAktif: editor.value, model: modelPilih, gambar: gambarTerpilih
+  });
+  let box = document.querySelector(".bubble.ai:last-child"); if(box) box.remove();
+  if(data.error){ tambahBubble("❌ " + data.error, "ai"); return; }
+  rencanaPecahTeks = data.hasil || "Tidak ada rencana";
+  tambahBubble(rencanaPecahTeks, "ai");
+  // TOMBOL PILIH JUMLAH
+  let diskusiBox = document.getElementById("diskusiBox"); if(diskusiBox){
+    let d = document.createElement("div");
+    d.className = "bubble ai";
+    d.innerHTML = '<b>Pilih mau dipecah jadi berapa? (Belum disimpan, cuma preview dulu)</b><br><br><button onclick="pilihJumlahPecah(2)">✂️ Pecah jadi 2</button> <button onclick="pilihJumlahPecah(3)">✂️ Pecah jadi 3</button><br><br><button onclick="pilihJumlahPecah(4)">✂️ Pecah jadi 4</button> <button onclick="pilihJumlahPecah(5)">✂️ Pecah jadi 5</button>';
+    diskusiBox.appendChild(d); diskusiBox.scrollTop = diskusiBox.scrollHeight;
+  }
+}
+async function pilihJumlahPecah(jumlah){
+  jumlahPecahDipilih = jumlah;
+  saveEditor(); simpanDB();
+  tambahBubble("Oke, pecah jadi " + jumlah + " ya", "me");
+  tambahBubble("Mengetik...","ai");
+  let data = await panggilBackend("/betulkan", {
+    mode: "pecahKode", tipe: "pecahKode", jumlahPecah: jumlah, jumlah: jumlah,
+    files: App.files, fileAktif: filePecahAsal, model: modelPilih, gambar: gambarTerpilih,
+    petaNama: scanPetaNama(),
+    instruksi: "Pecah jadi " + jumlah + " file. Ikuti RENCANA ini: " + rencanaPecahTeks
+  });
+  let box = document.querySelector(".bubble.ai:last-child"); if(box) box.remove();
+  if(data.error){ tambahBubble("❌ " + data.error, "ai"); return; }
+  if(!data.filePecah || Object.keys(data.filePecah).length < 2){ tambahBubble("❌ AI gagal pecah jadi " + jumlah + " file. Coba lagi.", "ai"); return; }
+  // SIMPAN SEMENTARA SAJA, JANGAN TIMPA App.files (MANUAL)
+  hasilPecahSementara = data.filePecah;
+  let daftar = Object.keys(hasilPecahSementara).map(n => "- " + n + " (" + String(hasilPecahSementara[n]).split("\n").length + " baris)").join("\n");
+  tambahBubble("✅ Sudah dipecah jadi " + jumlah + " (BELUM DISIMPAN, file lama masih aman):\n\n" + daftar + "\n\nFile lama: " + filePecahAsal + " belum dihapus. Kalau suka, pencet Pakai / Simpan di bawah.", "ai");
+  let diskusiBox = document.getElementById("diskusiBox"); if(diskusiBox){
+    let d = document.createElement("div");
+    d.className = "bubble ai";
+    d.innerHTML = '<b>File lama BELUM diganti. Pilih:</b><br><br><button onclick="previewHasilPecah()">👀 Lihat Preview</button> <button onclick="bandingkanHasilPecah()">📊 Bandingkan</button><br><br><button onclick="pakaiHasilPecah()">✅ Pakai / Simpan</button> <button onclick="batalHasilPecah()">↩️ Batal, Pertahankan Lama</button><div id="hasilBandingPecah" style="white-space:pre-wrap;margin-top:10px"></div>';
+    diskusiBox.appendChild(d); diskusiBox.scrollTop = diskusiBox.scrollHeight;
+  }
+}
+function previewHasilPecah(){
+  if(!hasilPecahSementara){ alert("Belum ada hasil pecah"); return; }
+  let editor = document.getElementById("codeBos"); if(!editor) return;
+  let namaPertama = Object.keys(hasilPecahSementara)[0];
+  let simpanSementara = editor.value;
+  editor.value = hasilPecahSementara[namaPertama];
+  alert("Ini PREVIEW saja: " + namaPertama + "\n\nFile asli belum diganti. Kalau suka, pencet Pakai / Simpan.");
+  setTimeout(()=>{ editor.value = simpanSementara; }, 500);
+}
+function bandingkanHasilPecah(){
+  let el = document.getElementById("hasilBandingPecah"); if(!el) return;
+  if(!hasilPecahSementara){ el.textContent = "Belum ada hasil pecah"; return; }
+  let lama = App.files[filePecahAsal] || "";
+  let teks = "=== BANDINGKAN PECAH: " + filePecahAsal + " ===\n";
+  teks += "File lama: 1 file, " + lama.split("\n").length + " baris, " + lama.length + " karakter\n";
+  teks += "File baru: " + Object.keys(hasilPecahSementara).length + " file\n";
+  Object.keys(hasilPecahSementara).forEach(n => { teks += "- " + n + ": " + String(hasilPecahSementara[n]).split("\n").length + " baris\n"; });
+  teks += "\n✅ KELEBIHAN: File lebih kecil, lebih gampang dicari, lebih gampang diperbaiki\n";
+  teks += "⚠️ PERHATIAN: File lama " + filePecahAsal + " akan dihapus setelah kamu pencet Pakai / Simpan\n";
+  teks += "📌 STATUS: BELUM DISIMPAN, file lama masih aman";
+  el.textContent = teks;
+}
+function pakaiHasilPecah(){
+  if(!hasilPecahSementara){ alert("Belum ada hasil pecah"); return; }
+  if(!confirm("Simpan hasil pecah ini? File lama " + filePecahAsal + " akan dihapus, diganti jadi " + Object.keys(hasilPecahSementara).length + " file baru.")) return;
+  delete App.files[filePecahAsal];
+  Object.keys(hasilPecahSementara).forEach(n => { App.files[n] = hasilPecahSementara[n]; });
+  App.activeFile = Object.keys(hasilPecahSementara)[0];
+  let editor = document.getElementById("codeBos"); if(editor) editor.value = App.files[App.activeFile];
+  saveEditor(); simpanDB(); renderTabs();
+  tambahBubble("✅ Sudah disimpan! " + filePecahAsal + " sekarang jadi: " + Object.keys(hasilPecahSementara).join(", "), "ai");
+  alert("Sudah disimpan! Tinggal JALANKAN.");
+  hasilPecahSementara = null;
+}
+function batalHasilPecah(){
+  hasilPecahSementara = null;
+  tambahBubble("↩️ Batal. File lama dipertahankan, hasil pecah dibuang.", "ai");
+  alert("Batal. File lama tetap aman.");
+}
+// ============ AKHIR PECAH KODE ============
 async function terjemahkanKe(ke){
   let editor = document.getElementById("codeBos");
   let outputEl = document.getElementById("output");
@@ -192,7 +331,7 @@ async function jalankanDiRender(){
 }
 async function jalankanDiHP(){ if(typeof jalankanKodeHP === "function"){ jalankanKodeHP(); return; } if(typeof jalankanPythonHP === "function"){ jalankanPythonHP(); return; } jalankanDiRender(); }
 function toggleDiskusi(){ tampilLayar('diskusi'); updateDiskusiInfo(); }
-function baruDiskusi(){ diskusiHistory=[]; saranKodeBaru=""; saranFileBaru=""; kodeLamaSebelumSaran=""; let diskusiBox = document.getElementById("diskusiBox"); if(diskusiBox) diskusiBox.innerHTML=""; updateDiskusiInfo(); }
+function baruDiskusi(){ diskusiHistory=[]; saranKodeBaru=""; saranFileBaru=""; kodeLamaSebelumSaran=""; hasilPecahSementara=null; let diskusiBox = document.getElementById("diskusiBox"); if(diskusiBox) diskusiBox.innerHTML=""; updateDiskusiInfo(); }
 function updateDiskusiInfo(){
   let diskusiInfo = document.getElementById("diskusiInfo");
   let fileAktif = (typeof App !== "undefined" && App.activeFile) ? App.activeFile : "-";
