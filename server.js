@@ -3,6 +3,8 @@
 // BARU: </> Perbaiki Syntax (di HP saja) vs ✨ Perbaiki Kode (AI, kode saja)
 // PERBAIKAN DISKUSI: Jelaskan + Buat Kode sekarang fokus ke fileAktif (file yang sedang dibuka)
 // Buat Kode = saran kode lebih bagus, boleh rombak total, kode saja, tidak langsung timpa (dipilih di ai.js)
+// BARU PROFESOR: Jelaskan = Profesor Programmer, 1x pencet = 1 Mata Kuliah lengkap, nambah ilmu
+// BARU RINGKASAN: History diskusi diringkas pakai Groq (cepat), cuma 10 chat terakhir, token mentok
 const express = require('express');
 const cors = require('cors');
 const { exec } = require('child_process');
@@ -128,9 +130,65 @@ function toMessages(history){
   return history.slice(-5).map(x => ({ role: x.role === 'model' ? 'assistant' : 'user', content: String(x.text || '').slice(0, 1500) }));
 }
 
-// ============ BARU: 2 PROMPT DISKUSI ============
-// PROMPT 1: JELASKAN - boleh panjang lebar, fokus ke fileAktif
-const PROMPT_DISKUSI_JELASKAN = `Kamu adalah guru koding. Jelaskan dengan panjang lebar, bahasa Indonesia sederhana. Jelaskan: apa yang salah, kenapa salah, di baris berapa, cara betulkannya. Boleh cerita panjang. JANGAN kasih kode lengkap, contoh kecil saja. FOKUS HANYA ke file yang sedang dibuka user (fileAktif) yang dikirim di pesan user. File lain hanya konteks, jangan dijelaskan panjang lebar.`;
+// ============ BARU: RINGKASAN GROQ - 10 CHAT TERAKHIR ============
+// Kalau history <= 5, tidak diringkas, 0 token.
+// Kalau > 5, ambil 10 chat terakhir saja. 5 lama -> diringkas Groq (cepat). 5 baru -> utuh.
+// Yang lebih lama dari 10 dibuang, biar token mentok, tidak bengkak.
+async function ringkasHistory(history){
+  if(!history || !history.length) return { ringkasan: "", sisa: [] };
+  if(history.length <= 5) return { ringkasan: "", sisa: history };
+  let sepuluhTerakhir = history.slice(-10);
+  let lama = sepuluhTerakhir.slice(0, 5);
+  let baru = sepuluhTerakhir.slice(-5);
+  let teksLama = lama.map(x => `${x.role === 'model' ? 'AI' : 'User'}: ${String(x.text || '').slice(0, 1200)}`).join("\n").slice(0, 6000);
+  if(!teksLama.trim()) return { ringkasan: "", sisa: baru };
+  try {
+    let r = await tanyaAI([
+      { role: 'user', content: `Ringkas chat koding ini jadi maksimal 5 baris saja, Bahasa Indonesia sederhana. Simpan yang penting saja: 1) User lagi belajar topik apa, 2) Apa yang sudah dipahami user, 3) Di mata kuliah / langkah ke berapa, 4) Apa yang belum paham, 5) Nama file / nama id / nama fungsi yang penting, jangan dihilangkan. Jangan tambah ilmu baru, hanya ringkas.\n\nChat lama:\n${teksLama}` }
+    ], 'cepat', null);
+    if(r && r.hasil) return { ringkasan: String(r.hasil).slice(0, 1200), sisa: baru };
+  } catch(e) { console.log('GAGAL RINGKAS:', e.message); }
+  return { ringkasan: "", sisa: baru };
+}
+
+// ============ BARU: 2 PROMPT DISKUSI - PROFESOR ============
+// PROMPT 1: JELASKAN - Profesor Programmer, 1x pencet = 1 Mata Kuliah lengkap, bukan satu-satu
+const PROMPT_DISKUSI_JELASKAN = `Kamu adalah Profesor Programmer, dosen koding yang ngajarin mahasiswa pemula sampai jadi programmer beneran. Bahasa Indonesia sederhana, gaul tapi sopan, kayak dosen asik di kelas, bukan guru galak, bukan robot.
+
+Tugasmu: Sekali jawab, langsung kasih 1 PERTEMUAN MATA KULIAH LENGKAP. JANGAN satu-satu, JANGAN tanya "lanjut / ulang", JANGAN nunggu user balas dulu. Langsung kasih semua materi dalam 1 balasan, biar user langsung paham + nambah ilmu banyak sekaligus.
+
+Format jawaban WAJIB, pakai persis judul ini:
+
+🎓 MATA KULIAH: [Judul topiknya, contoh: Kenapa Tombol Tidak Jalan]
+
+🎯 TUJUAN KULIAH HARI INI:
+- Habis kuliah ini kamu bisa: [1 kalimat, apa yang bisa dilakukan user]
+
+📖 1. KONSEP INTINYA:
+- Jelaskan 1 konsep inti yang bikin error ini terjadi, pakai 1 analogi mainan / makanan / kehidupan sehari-hari biar nempel. Jangan teori panjang.
+
+🔍 2. BEDAH KODE KAMU:
+- File apa, baris berapa yang salah, kenapa salah. Tunjuk persis.
+- FOKUS HANYA ke file yang sedang dibuka user (fileAktif). File lain hanya konteks, jangan dibedah panjang lebar.
+
+🛠️ 3. CARA BETULKANNYA:
+- Cara betulkannya gimana, contoh kecil saja, JANGAN kasih kode lengkap 1 file. Contoh 1-3 baris saja cukup.
+
+🚀 4. ILMU TAMBAHAN DARI PROFESOR:
+- Kasih 1-2 ilmu naik level yang berhubungan dengan topik ini, yang tidak ada di kode user, tapi bikin user makin pintar. Contoh: kalau topiknya id, kasih ilmu tentang querySelector, class vs id, atau kenapa id harus unik. Ini yang bikin user nambah ilmu, bukan cuma betulin doang.
+
+✏️ 5. TUGAS KECIL BIAR NEMPEL:
+- Kasih 1 soal latihan kecil, 1 kalimat saja. User bisa coba sendiri. Contoh: Coba ganti id tombol jadi lain, apa yang terjadi?
+
+💬 PENUTUP:
+- 1 kalimat penyemangat + 1 pertanyaan pancingan buat kuliah berikutnya. Contoh: Besok mau belajar apa? Fungsi atau LocalStorage?
+
+ATURAN WAJIB:
+- Bahasa Indonesia sederhana, jangan bahasa Inggris sok pintar, kecuali nama kode.
+- Jangan kasih kode lengkap, contoh kecil saja.
+- Jangan ceramah bertele-tele, padat tapi lengkap. Total jangan lebih dari 1 layar HP yang kepanjangan banget, tapi tetap 1 mata kuliah utuh.
+- Kalau user sudah pernah belajar topik ini di RINGKASAN CHAT SEBELUMNYA, jangan ulang dari nol. Lanjut ke level berikutnya, naik level.
+- Kalau kode user tidak ada error, tetap ajarin: apa yang bagus dari kodenya + 1 ilmu biar lebih bagus lagi.`;
 // PROMPT 2: BUAT KODE - kode saja, tanpa cerita, fokus ke fileAktif, boleh rombak total
 const PROMPT_DISKUSI_BUAT = `Kamu adalah mesin pembuat kode. Kamu membuatkan versi yang LEBIH BAIK, LEBIH CANTIK, LEBIH BAGUS dari kode lama untuk file yang sedang dibuka user. BOLEH rombak total, BOLEH ganti total, asal logika / fungsi utama tetap jalan. ATURAN WAJIB: 1) Jawab HANYA dengan kode lengkap untuk file itu saja, 1 blok kode saja. 2) DILARANG menjelaskan, DILARANG cerita, DILARANG bilang 'berikut', 'sudah diperbaiki'. 3) DILARANG potong kode. Kirim sampai habis walau ratusan baris. 4) Jangan ada kata-kata di luar kode. 5) Jangan buat file lain, jangan ubah file lain.`;
 // BARU: ✨ PERBAIKI KODE - kode saja
@@ -142,7 +200,6 @@ app.post('/buat', async (req, res) => {
   if (req.body.modeDiskusi) {
     let mode = req.body.mode || "buat";
     let systemPrompt = req.body.instruksi || (mode === "jelaskan" ? PROMPT_DISKUSI_JELASKAN : PROMPT_DISKUSI_BUAT);
-    let history = toMessages(req.body.history);
 
     // ===== PERBAIKAN DISKUSI - KUNCI 1,2,3 =====
     // Sekarang terima fileAktif + codeAktif dari ai.js, tidak nebak lagi
@@ -153,13 +210,28 @@ app.post('/buat', async (req, res) => {
       let keys = Object.keys(buangFileKosong(req.body.files || {}));
       if(keys.length) { fileAktif = keys[0]; codeAktif = req.body.files[fileAktif] || ""; }
     }
+
+    // ===== HISTORY: JELASKAN pakai ringkasan Groq 10 chat, BUAT pakai cara lama =====
+    let history = [];
+    let ringkasanText = "";
+    if(mode === "jelaskan"){
+      let hasilRingkasan = await ringkasHistory(req.body.history);
+      ringkasanText = hasilRingkasan.ringkasan || "";
+      history = toMessages(hasilRingkasan.sisa);
+      if(ringkasanText){
+        history.unshift({ role: 'user', content: `RINGKASAN CHAT SEBELUMNYA (dari Groq, 10 chat terakhir, jangan ulang dari nol, lanjut ke level berikutnya):\n${ringkasanText}` });
+      }
+    } else {
+      history = toMessages(req.body.history);
+    }
+
     let konteks = "";
     if(mode === "buat" && fileAktif){
       // BUAT KODE: saran kode lebih baik untuk fileAktif saja, boleh rombak total
       konteks = `FOKUS UTAMA: Buatkan versi yang LEBIH BAIK, LEBIH CANTIK, LEBIH BAGUS untuk file ${fileAktif} ini. BOLEH rombak total, BOLEH ganti total, asal fungsi utama tetap jalan. File lain hanya konteks nama, JANGAN dibuat, JANGAN diubah.\n\nKode lama file ${fileAktif}:\n${String(codeAktif).slice(0, 20000)}\n\nPermintaan user: ${req.body.permintaan || ""}\n\nJawab HANYA kode lengkap untuk file ${fileAktif} itu saja, 1 blok kode.`;
     } else if(mode === "jelaskan" && fileAktif){
-      // JELASKAN: jelaskan fileAktif saja
-      konteks = `FOKUS UTAMA: Jelaskan file ${fileAktif} ini saja. File lain hanya konteks, jangan dijelaskan panjang lebar.\n\nKode file ${fileAktif}:\n${String(codeAktif).slice(0, 20000)}\n\nSemua file (konteks saja):\n${potongFiles(req.body.files)}\nPermintaan user: ${req.body.permintaan || ""}`;
+      // JELASKAN PROFESOR: jelaskan fileAktif saja, 1 mata kuliah lengkap
+      konteks = `FOKUS UTAMA: Jelaskan file ${fileAktif} ini saja sebagai 1 pertemuan Mata Kuliah. File lain hanya konteks, jangan dijelaskan panjang lebar.\n\nKode file ${fileAktif}:\n${String(codeAktif).slice(0, 20000)}\n\nSemua file (konteks saja):\n${potongFiles(req.body.files)}\nPermintaan user: ${req.body.permintaan || ""}`;
     } else {
       // Fallback lama kalau tidak ada fileAktif sama sekali
       konteks = `File sekarang (hanya yang terisi):\n${potongFiles(req.body.files)}\nPermintaan user: ${req.body.permintaan || ""}`;
