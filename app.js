@@ -40,11 +40,20 @@ function tampilNamaProyek(){
   let nama = p ? p.nama : "Proyek Pertama";
   let jml = p ? Object.keys(p.files || App.files || {}).length : Object.keys(App.files || {}).length;
   let banner = document.getElementById("bannerProyek");
-  if(banner) banner.textContent = "📁 Proyek: " + nama + " (" + jml + " file)";
+  if(banner){
+    banner.textContent = "📁 Proyek: " + nama + " (" + jml + " file) ✏️";
+    banner.style.cursor = "pointer";
+    banner.title = "Pencet untuk ganti nama proyek";
+    banner.onclick = function(){
+      if(typeof gantiNamaProyek === "function") gantiNamaProyek(App.idProyekAktif);
+    };
+  }
   let info = document.getElementById("infoProyek");
   if(info) info.textContent = "Proyek: " + nama;
   let infoBaris = document.getElementById("infoBaris");
   if(infoBaris) infoBaris.textContent = "Proyek: " + nama + " • Berkas: " + App.activeFile + " (" + jml + " file) • Tersimpan otomatis";
+  let infoTop = document.getElementById("infoProyekTop");
+  if(infoTop) infoTop.textContent = nama;
 }
 
 // ---------- BARU: Lompat ke Error ----------
@@ -189,7 +198,7 @@ function renderTabs(){
     if(name === "index.html"){
       let kunci = document.createElement("span");
       kunci.textContent = "🔒";
-      kunci.title = "index.html tidak bisa dihapus";
+      kunci.title = "index.html tidak bisa dihapus, tapi bisa ganti nama";
       kunci.style.cssText = "font-size:11px;padding:0 4px;opacity:.6";
       wrap.appendChild(kunci);
     } else {
@@ -241,14 +250,22 @@ function addFile(){
   App.files[name]=""; App.activeFile=name; renderTabs(); simpanDB();
 }
 function manageFile(name){
-  let pilih = confirm("Kelola "+name+"?\nOK = Ganti Nama, Batal = Hapus File");
+  let pesan = "Kelola "+name+"?\nOK = Ganti Nama";
+  if(name !== "index.html") pesan += ", Batal = Hapus File";
+  else pesan += ", Batal = Batal";
+  let pilih = confirm(pesan);
   if(pilih){
-    let baru=prompt("Nama baru untuk "+name);
-    if(!baru||!baru.includes(".")){ alert("Harus ada titiknya"); return; }
-    if(baru in App.files){ alert("Nama "+baru+" sudah dipakai"); return; }
-    App.files[baru]=App.files[name]; delete App.files[name];
-    if(App.activeFile===name) App.activeFile=baru; renderTabs(); simpanDB();
+    if(typeof gantiNamaFile === "function"){
+      gantiNamaFile(name);
+    } else {
+      let baru=prompt("Nama baru untuk "+name);
+      if(!baru||!baru.includes(".")){ alert("Harus ada titiknya"); return; }
+      if(baru in App.files){ alert("Nama "+baru+" sudah dipakai"); return; }
+      App.files[baru]=App.files[name]; delete App.files[name];
+      if(App.activeFile===name) App.activeFile=baru; renderTabs(); simpanDB();
+    }
   } else {
+    if(name === "index.html") return;
     if(typeof hapusFile === "function") hapusFile(name);
     else {
       if(!confirm("Hapus "+name+"?")) return;
