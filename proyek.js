@@ -1,6 +1,7 @@
 // ================= proyek.js =================
 // Atur proyek, file, backup, story, tong sampah
-// Kata peringatan pendek, tapi tetap aman
+// PERBAIKAN: isiTerakhirBackup HANYA dibuat di sini, jangan di app.js lagi
+// PERBAIKAN: renderDaftarProyek sekarang panggil tampilNamaProyek, biar nama proyek selalu kelihatan
 
 try { App.proyek = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ App.proyek = []; }
 try { App.sampah = JSON.parse(localStorage.getItem("tong_sampah") || "[]"); } catch(e){ App.sampah = []; }
@@ -105,10 +106,8 @@ function hapusFile(namaFile){
   if(namaFile === FILE_KUNCI){ alert("index.html tidak bisa dihapus"); return; }
   if(!App.files[namaFile]) return;
   if(!confirm("Hapus "+namaFile+"?\nMasuk Sampah, bisa pulihkan 30 hari.")) return;
-  // Simpan dulu isi terakhir dari editor
   let editor = document.getElementById("codeBos");
   if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
-  // Pindah ke sampah file
   App.sampahFile = App.sampahFile || [];
   App.sampahFile.push({
     id: "f_" + Date.now(),
@@ -119,7 +118,6 @@ function hapusFile(namaFile){
     isi: App.files[namaFile] || ""
   });
   delete App.files[namaFile];
-  // Kalau yang dihapus adalah file yang lagi dibuka, pindah ke index.html
   if(App.activeFile === namaFile){
     App.activeFile = FILE_KUNCI;
     if(editor) editor.value = App.files[FILE_KUNCI] || "";
@@ -132,7 +130,6 @@ function hapusFile(namaFile){
 
 function pulihkanFileDariSampah(id){
   let s = (App.sampahFile || []).find(x => x.id === id); if(!s) return;
-  // Kalau beda proyek, tanya mau pulihkan ke proyek mana
   if(s.proyekId !== App.idProyekAktif){
     if(!confirm("File ini dari proyek "+s.proyekNama+".\nPulihkan ke proyek yang sedang dibuka?")) return;
   }
@@ -341,6 +338,7 @@ async function lihatStoryProyek(id){
 function tutupStory(){ let m = document.getElementById("storyModal"); if(m) m.remove(); }
 
 function renderDaftarProyek(){
+  if(typeof tampilNamaProyek === "function") tampilNamaProyek();
   let box = document.getElementById("daftarProyek"); if(!box) return; box.innerHTML = "";
   box.style.display = "flex"; box.style.flexDirection = "column"; box.style.gap = "8px";
   App.proyek.forEach(p => {
