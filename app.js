@@ -5,6 +5,8 @@
 // Yang boleh buat App.files hanya state.js
 // PERBAIKAN 2: error.js tidak lagi jadi bos
 // error.js cuma lapor. Kamu yang putuskan mau Tetap Jalankan atau tidak
+// PERBAIKAN 3: Hapus file sekarang lewat proyek.js
+// Jadi masuk Tong Sampah File, index.html dikunci
 
 if(!window.App){
   window.App = {
@@ -26,7 +28,9 @@ if(!App.files || Object.keys(App.files).length === 0){
 }
 
 let fileTerhapusTerakhir = null;
-let isiTerakhirBackup = "";
+// Jangan deklarasi ulang isiTerakhirBackup, sudah ada di proyek.js
+// Kalau proyek.js belum ke-load, baru buat
+if(typeof isiTerakhirBackup === "undefined"){ var isiTerakhirBackup = ""; }
 let pyodideSiap = null;
 let editor = document.getElementById("codeBos");
 let outputEl = document.getElementById("output");
@@ -171,10 +175,30 @@ function renderTabs(){
   if(!tabsEl) return; tabsEl.innerHTML="";
   const tampil = Object.keys(App.files);
   tampil.forEach(name=>{
+    // Wadah 1 tab + tombol x
+    let wrap = document.createElement("span");
+    wrap.style.cssText = "display:inline-flex;align-items:center;gap:2px;background:"+(name===App.activeFile ? "#E8E0D5" : "transparent")+";border-radius:99px;padding:2px 2px 2px 8px;margin-right:4px";
     let b=document.createElement("button"); b.textContent=name; b.className = name===App.activeFile ? "tab active" : "tab";
+    b.style.background = "transparent"; b.style.border = "none";
     b.addEventListener("click", ()=>{ saveEditor(); App.activeFile=name; editor.value=App.files[name]; updateInfo(); renderTabs(); simpanDB(); undoStack=[]; redoStack=[]; updateTombolUndo(); cekSyntaxOtomatis(); });
     b.addEventListener("contextmenu", (e)=>{ e.preventDefault(); manageFile(name); });
-    tabsEl.appendChild(b);
+    wrap.appendChild(b);
+    // Tombol hapus file, kecuali index.html dikunci
+    if(name === "index.html"){
+      let kunci = document.createElement("span");
+      kunci.textContent = "🔒";
+      kunci.title = "index.html tidak bisa dihapus";
+      kunci.style.cssText = "font-size:11px;padding:0 4px;opacity:.6";
+      wrap.appendChild(kunci);
+    } else {
+      let x = document.createElement("button");
+      x.textContent = "✕";
+      x.title = "Hapus "+name;
+      x.style.cssText = "border:none;background:#fff;border-radius:99px;width:20px;height:20px;font-size:11px;cursor:pointer;color:#8A4A3A";
+      x.addEventListener("click", (e)=>{ e.stopPropagation(); hapusFile(name); });
+      wrap.appendChild(x);
+    }
+    tabsEl.appendChild(wrap);
   });
   let add=document.createElement("button"); add.textContent="+ File"; add.className="tab add"; add.addEventListener("click", addFile); tabsEl.appendChild(add);
   editor.value=App.files[App.activeFile]||""; updateInfo(); updateTombolUndo(); cekSyntaxOtomatis();
@@ -202,7 +226,9 @@ function onKetik(){
   clearTimeout(timerCek); timerCek = setTimeout(()=>{ cekSyntaxOtomatis(); }, 1000);
 }
 function addFile(){
-  if(Object.keys(App.files).length>=20){ alert("Sudah 20 file, hapus dulu satu"); return; }
+  // Pakai aturan dari proyek.js, biar konsisten 20 file
+  if(typeof cekBatasFile === "function"){ if(!cekBatasFile()) return; }
+  else if(Object.keys(App.files).length>=20){ alert("Sudah 20 file, hapus dulu satu"); return; }
   let name=prompt("Nama file baru (contoh: player.js, musuh.css):");
   if(!name) return; name=name.trim();
   if(!name.includes(".")){ alert("Harus ada titiknya, contoh: player.js"); return; }
@@ -210,23 +236,29 @@ function addFile(){
   App.files[name]=""; App.activeFile=name; renderTabs(); simpanDB();
 }
 function manageFile(name){
-  let pilih=prompt("File: "+name+"\nKetik: GANTI / HAPUS / batal");
-  if(!pilih) return; pilih=pilih.toLowerCase().trim();
-  if(pilih==="hapus"){
-    if(Object.keys(App.files).length<=1){ alert("Minimal 1 file"); return; }
-    if(!confirm("Hapus "+name+"?")) return;
-    fileTerhapusTerakhir={nama:name, isi:App.files[name]};
-    delete App.files[name]; App.activeFile=Object.keys(App.files)[0]; renderTabs(); simpanDB();
-  }
-  if(pilih==="ganti"){
+  // Klik kanan / tahan di tab file
+  // Sekarang tidak pakai prompt GANTI / HAPUS lagi yang bikin bingung
+  // Langsung tanya pakai confirm pendek
+  let pilih = confirm("Kelola "+name+"?\nOK = Ganti Nama, Batal = Hapus File");
+  if(pilih){
+    // GANTI NAMA
     let baru=prompt("Nama baru untuk "+name);
     if(!baru||!baru.includes(".")){ alert("Harus ada titiknya"); return; }
     if(baru in App.files){ alert("Nama "+baru+" sudah dipakai"); return; }
     App.files[baru]=App.files[name]; delete App.files[name];
     if(App.activeFile===name) App.activeFile=baru; renderTabs(); simpanDB();
+  } else {
+    // HAPUS - lewat proyek.js, masuk Tong Sampah
+    if(typeof hapusFile === "function") hapusFile(name);
+    else {
+      if(!confirm("Hapus "+name+"?")) return;
+      delete App.files[name]; App.activeFile=Object.keys(App.files)[0]; renderTabs(); simpanDB();
+    }
   }
 }
 function kembalikanFileTerhapus(){
+  // Sekarang buka Tong Sampah File, biar bisa pilih file mana yang mau dipulihkan
+  if(typeof lihatTongSampahFile === "function"){ lihatTongSampahFile(); return; }
   if(!fileTerhapusTerakhir){ alert("Tidak ada file yang baru dihapus"); return; }
   if(fileTerhapusTerakhir.nama in App.files){ alert("File itu sudah ada lagi"); return; }
   App.files[fileTerhapusTerakhir.nama]=fileTerhapusTerakhir.isi; App.activeFile=fileTerhapusTerakhir.nama; fileTerhapusTerakhir=null; renderTabs(); simpanDB();
