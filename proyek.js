@@ -1,8 +1,9 @@
 // ================= proyek.js =================
 // Atur proyek, file, backup, story, tong sampah
 // PERBAIKAN: isiTerakhirBackup HANYA dibuat di sini, jangan di app.js lagi
-// PERBAIKAN: renderDaftarProyek sekarang panggil tampilNamaProyek, biar nama proyek selalu kelihatan
+// PERBAIKAN: renderDaftarProyek sekarang panggil tampilNamaProyek saja, daftar bawah DIHAPUS
 // BARU: gantiNamaProyek, gantiNamaFile, Commit ala GitHub, Catatan ala Issues
+// BARU: proyek di atas ada ✏️ dan ✕, sama seperti tab file
 
 try { App.proyek = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ App.proyek = []; }
 try { App.sampah = JSON.parse(localStorage.getItem("tong_sampah") || "[]"); } catch(e){ App.sampah = []; }
@@ -136,6 +137,9 @@ function bukaProyek(id){
   if(outputEl) outputEl.textContent = "Dibuka: " + p.nama;
   tampilLayar('kode');
 }
+
+// Alias biar app.js yang pakai pindahProyek tetap jalan
+function pindahProyek(id){ bukaProyek(id); }
 
 // ============ COMMIT ala GitHub ============
 function simpanCommit(){
@@ -482,45 +486,59 @@ async function lihatStoryProyek(id){
 }
 function tutupStory(){ let m = document.getElementById("storyModal"); if(m) m.remove(); }
 
+// ============ DAFTAR BAWAH DIHAPUS, PROYEK HANYA DI ATAS ============
 function renderDaftarProyek(){
   if(typeof tampilNamaProyek === "function") tampilNamaProyek();
-  let box = document.getElementById("daftarProyek"); if(!box) return; box.innerHTML = "";
-  box.style.display = "flex"; box.style.flexDirection = "column"; box.style.gap = "8px";
-  App.proyek.forEach(p => {
-    let jml = Object.keys(p.files || {}).length;
-    let jmlTerisi = Object.keys(p.files || {}).filter(k => p.files[k] && p.files[k].trim() !== "").length;
-    let wrap = document.createElement("div");
-    wrap.style.cssText = "display:flex;align-items:center;gap:6px;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:8px";
-    if(p.id === App.idProyekAktif) wrap.style.borderColor = "#8A9A7B";
+  // Sengaja kosong. Dulu di sini bikin daftar proyek di bawah editor.
+  // Sekarang daftar proyek hanya di proyekBar atas, lewat renderProyekBarKe di bawah.
+  // Jangan isi lagi, biar bawah editor kosong.
+  let box = document.getElementById("daftarProyek");
+  if(box) box.innerHTML = "";
+}
+
+// ============ BAR PROYEK DI ATAS, ADA ✏️ DAN ✕ ============
+function renderProyekBarKe(idEl){
+  let el = document.getElementById(idEl);
+  if(!el) return;
+  el.innerHTML = "";
+  let tambah = document.createElement("button");
+  tambah.textContent = "+ Proyek";
+  tambah.className = "proyek-chip add";
+  tambah.addEventListener("click", function(){ buatProyekBaru(); });
+  el.appendChild(tambah);
+  (App.proyek || []).forEach(function(p){
+    let wrap = document.createElement("span");
+    wrap.className = "proyek-wrap";
     let b = document.createElement("button");
-    b.textContent = (p.id === App.idProyekAktif ? "● " : "") + p.nama + " (" + jmlTerisi + " / " + jml + " file)";
-    b.className = p.id === App.idProyekAktif ? "tab active" : "tab";
-    b.style.flex = "1"; b.style.textAlign = "left";
-    b.addEventListener("click", () => bukaProyek(p.id));
-    let btnRename = document.createElement("button");
-    btnRename.textContent = "✏️"; btnRename.className = "tab"; btnRename.style.flexShrink = "0";
-    btnRename.title = "Ganti nama proyek";
-    btnRename.addEventListener("click", (e)=>{ e.stopPropagation(); gantiNamaProyek(p.id); });
-    let btnStory = document.createElement("button");
-    btnStory.textContent = "📖 Story"; btnStory.className = "tab"; btnStory.style.flexShrink = "0";
-    btnStory.addEventListener("click", (e)=>{ e.stopPropagation(); lihatStoryProyek(p.id); });
+    b.textContent = p.nama;
+    b.className = p.id === App.idProyekAktif ? "proyek-chip aktif" : "proyek-chip";
+    b.title = "Tekan untuk pindah ke " + p.nama;
+    b.addEventListener("click", function(){ bukaProyek(p.id); });
+    let btnEdit = document.createElement("button");
+    btnEdit.textContent = "✏️";
+    btnEdit.className = "btn-hapus-proyek";
+    btnEdit.title = "Ganti nama proyek";
+    btnEdit.addEventListener("click", function(e){ e.stopPropagation(); gantiNamaProyek(p.id); });
     let btnHapus = document.createElement("button");
-    btnHapus.textContent = "🗑"; btnHapus.className = "tab"; btnHapus.style.flexShrink = "0";
-    btnHapus.addEventListener("click", (e)=>{ e.stopPropagation(); hapusProyek(p.id); });
-    wrap.appendChild(b); wrap.appendChild(btnRename); wrap.appendChild(btnStory); wrap.appendChild(btnHapus);
-    box.appendChild(wrap);
+    btnHapus.textContent = "✕";
+    btnHapus.className = "btn-hapus-proyek";
+    btnHapus.title = "Hapus " + p.nama;
+    btnHapus.addEventListener("click", function(e){ e.stopPropagation(); hapusProyek(p.id); });
+    wrap.appendChild(b);
+    wrap.appendChild(btnEdit);
+    wrap.appendChild(btnHapus);
+    el.appendChild(wrap);
   });
-  let tambah = document.createElement("button"); tambah.textContent = "+ Proyek Baru"; tambah.className = "tab add"; tambah.style.alignSelf = "flex-start"; tambah.addEventListener("click", () => buatProyekBaru()); box.appendChild(tambah);
   let btnSampah = document.createElement("button");
-  btnSampah.textContent = "🗑 Tong Sampah Proyek ("+(App.sampah||[]).length+")";
-  btnSampah.className = "tab"; btnSampah.style.alignSelf = "flex-start";
+  btnSampah.textContent = "🗑 Tong Sampah (" + (App.sampah || []).length + ")";
+  btnSampah.className = "proyek-chip";
+  btnSampah.style.opacity = ".7";
   btnSampah.addEventListener("click", lihatTongSampah);
-  box.appendChild(btnSampah);
-  let btnSampahFile = document.createElement("button");
-  btnSampahFile.textContent = "🗑 Tong Sampah File ("+(App.sampahFile||[]).length+")";
-  btnSampahFile.className = "tab"; btnSampahFile.style.alignSelf = "flex-start";
-  btnSampahFile.addEventListener("click", lihatTongSampahFile);
-  box.appendChild(btnSampahFile);
+  el.appendChild(btnSampah);
+}
+function renderProyekBar(){
+  renderProyekBarKe("proyekBar");
+  renderProyekBarKe("proyekBarDiskusi");
 }
 
 // ---------- IndexedDB ----------
