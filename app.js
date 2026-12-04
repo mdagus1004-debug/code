@@ -3,6 +3,7 @@
 // PERBAIKAN: isiTerakhirBackup TIDAK dibuat lagi di sini, sudah ada di proyek.js
 // Kalau dibuat lagi, semua tombol mati total
 // BARU: MODE PINTAR - klik file, mode pindah sendiri
+// PERBAIKAN: gantiProyek TIDAK sembunyikan fileTabs lagi, biar bisa klik balik
 
 if (!window.App) {
   window.App = {
@@ -22,7 +23,6 @@ if (!App.files || Object.keys(App.files).length === 0) {
 }
 
 let fileTerhapusTerakhir = null;
-// isiTerakhirBackup sudah ada di proyek.js, JANGAN buat lagi di sini
 let pyodideSiap = null;
 let editor = document.getElementById("codeBos");
 let outputEl = document.getElementById("output");
@@ -36,7 +36,6 @@ function gantiMode() {
   localStorage.setItem("modeGelap", gelap ? "1" : "0");
 }
 
-// ---------- Nama Proyek ----------
 function tampilNamaProyek() {
   let p = (App.proyek || []).find(x => x.id === App.idProyekAktif) || App.proyek[0];
   let nama = p ? p.nama : "Proyek Pertama";
@@ -58,7 +57,6 @@ function tampilNamaProyek() {
   if (infoTop) infoTop.textContent = nama;
 }
 
-// ---------- Lompat ke Error ----------
 let lokasiErrorTerakhir = null;
 
 function loncatKeError() {
@@ -103,7 +101,6 @@ setTimeout(() => {
   }
 }, 500);
 
-// ---------- Undo / Redo ----------
 let undoStack = [];
 let redoStack = [];
 let sedangUndoRedo = false;
@@ -177,7 +174,6 @@ function sembunyikanErrorPreview() {
   if (baru) baru.style.display = "none";
 }
 
-// ---------- Python ----------
 let pythonWorker = null;
 
 function tampilLoadingPython(tampil, teks, persen) {
@@ -190,7 +186,6 @@ function tampilLoadingPython(tampil, teks, persen) {
   if (persen !== undefined && bar) bar.style.width = persen + "%";
 }
 
-// ---------- File dan Tab ----------
 function editNamaFileLangsung(name) {
   let baru = prompt("Ganti nama " + name + " jadi apa?", name);
   if (!baru) return;
@@ -284,7 +279,6 @@ function renderTabsKe(idEl) {
     b.textContent = name;
     b.className = name === App.activeFile ? "tab active" : "tab";
     b.title = "Klik untuk buka, klik 2x untuk ganti nama";
-    // Klik 1x = buka file + MODE PINTAR
     b.addEventListener("click", () => {
       saveEditor();
       App.activeFile = name;
@@ -630,9 +624,7 @@ function jalankanLua() {
   } catch (e) { tampilkanError("Error Lua: " + e.message); }
 }
 
-// ============ MODE PINTAR - VERSI BENAR ============
-// .html / .css / .json / .md -> 5 (File Dinamis)
-// .js / .py / .lua / .php / .cpp / .java / .go / .rb -> 1 (1 File)
+// ============ MODE PINTAR ============
 let sedangModePintar = false;
 function modePintarDariFile(namaFile){
   if(!namaFile) namaFile = App.activeFile;
@@ -653,6 +645,7 @@ function modePintarDariFile(namaFile){
   setTimeout(function(){ sedangModePintar = false; }, 300);
 }
 
+// INI YANG SUDAH DIBETULKAN - fileTabs TIDAK disembunyikan lagi
 function gantiProyek(mode) {
   App.proyekMode = mode;
   document.getElementById("btn1File")?.classList.toggle("aktif", mode === "1");
@@ -660,7 +653,7 @@ function gantiProyek(mode) {
   let t1 = document.getElementById("tabs1");
   let ft = document.getElementById("fileTabs");
   if (t1) t1.style.display = mode === "1" ? "flex" : "none";
-  if (ft) ft.style.display = mode === "1" ? "none" : "flex";
+  if (ft) ft.style.display = "flex";
   tampilNamaProyek();
 }
 
