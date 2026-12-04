@@ -636,3 +636,8 @@ setInterval(function(){
     modePintarDariFile(App.activeFile);
   }catch(e){}
 }, 400);
+
+// Render ulang, karena app.js tadi render saat fungsi proyek belum ada
+setTimeout(function(){
+  if(typeof renderTabs === "function") renderTabs();
+}, 50);
