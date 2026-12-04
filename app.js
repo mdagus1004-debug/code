@@ -1,9 +1,10 @@
 // ================= app.js =================
 // File ini yang atur editor, tab file, dan jalankan
+// PERBAIKAN: renderProyekBarKe DIHAPUS dari sini, pindah ke proyek.js saja
+// Kalau ada 2, tombol proyek rebutan dan tidak bisa ditekan
 // PERBAIKAN: isiTerakhirBackup TIDAK dibuat lagi di sini, sudah ada di proyek.js
-// Kalau dibuat lagi, semua tombol mati total
 // BARU: MODE PINTAR - klik file, mode pindah sendiri
-// PERBAIKAN: gantiProyek TIDAK sembunyikan fileTabs lagi, biar bisa klik balik
+// BARU: GITHUB STYLE - update breadcrumb Proyek / File di atas
 
 if (!window.App) {
   window.App = {
@@ -55,6 +56,11 @@ function tampilNamaProyek() {
   if (infoBaris) infoBaris.textContent = "Proyek: " + nama + " • Berkas: " + App.activeFile + " (" + jml + " file) • Tersimpan otomatis";
   let infoTop = document.getElementById("infoProyekTop");
   if (infoTop) infoTop.textContent = nama;
+  // GITHUB STYLE - breadcrumb atas
+  let ghP = document.getElementById("ghProyekNama");
+  if (ghP) ghP.textContent = nama;
+  let ghF = document.getElementById("ghFileNama");
+  if (ghF) ghF.textContent = App.activeFile || "index.html";
 }
 
 let lokasiErrorTerakhir = null;
@@ -204,7 +210,15 @@ function getFileTerisi() {
   return Object.keys(App.files).filter(n => App.files[n] && App.files[n].trim() !== "");
 }
 
+// pindahProyek sekarang cuma jembatan ke bukaProyek di proyek.js, biar 1 jalur saja
 function pindahProyek(id) {
+  if (typeof bukaProyek === "function" && bukaProyek !== pindahProyek) {
+    // Kalau proyek.js sudah dimuat, pakai bukaProyek-nya
+    // Tapi hati-hati, bukaProyek di proyek.js sudah dibungkus mode pintar
+    // Jadi kita langsung panggil, jangan simpan 2x
+    bukaProyek(id);
+    return;
+  }
   saveEditor();
   let p = (App.proyek || []).find(x => x.id === id);
   if (!p) return;
@@ -223,44 +237,12 @@ function pindahProyek(id) {
   if (typeof simpanDB === "function") simpanDB();
 }
 
-function renderProyekBarKe(idEl) {
-  let el = document.getElementById(idEl);
-  if (!el) return;
-  el.innerHTML = "";
-  let tambah = document.createElement("button");
-  tambah.textContent = "+ Proyek";
-  tambah.className = "proyek-chip add";
-  tambah.addEventListener("click", function () {
-    if (typeof buatProyekBaru === "function") {
-      buatProyekBaru();
-    } else {
-      let nama = prompt("Nama proyek baru:");
-      if (!nama) return;
-      let idBaru = "p_" + Date.now();
-      App.proyek.push({
-        id: idBaru,
-        nama: nama,
-        tanggal: new Date().toISOString(),
-        files: JSON.parse(JSON.stringify(App.files)),
-        fileAktif: App.activeFile
-      });
-      pindahProyek(idBaru);
-    }
-  });
-  el.appendChild(tambah);
-  (App.proyek || []).forEach(function (p) {
-    let b = document.createElement("button");
-    b.textContent = p.nama;
-    b.className = p.id === App.idProyekAktif ? "proyek-chip aktif" : "proyek-chip";
-    b.title = "Tekan untuk pindah ke proyek " + p.nama;
-    b.addEventListener("click", function () { pindahProyek(p.id); });
-    el.appendChild(b);
-  });
-}
-
+// renderProyekBarKe TIDAK ada lagi di sini, sudah pindah ke proyek.js
 function renderProyekBar() {
-  renderProyekBarKe("proyekBar");
-  renderProyekBarKe("proyekBarDiskusi");
+  if (typeof renderProyekBarKe === "function") {
+    renderProyekBarKe("proyekBar");
+    renderProyekBarKe("proyekBarDiskusi");
+  }
 }
 
 function renderTabsKe(idEl) {
@@ -279,6 +261,7 @@ function renderTabsKe(idEl) {
     b.textContent = name;
     b.className = name === App.activeFile ? "tab active" : "tab";
     b.title = "Klik untuk buka, klik 2x untuk ganti nama";
+    b.setAttribute("data-file", name);
     b.addEventListener("click", () => {
       saveEditor();
       App.activeFile = name;
@@ -624,7 +607,6 @@ function jalankanLua() {
   } catch (e) { tampilkanError("Error Lua: " + e.message); }
 }
 
-// ============ MODE PINTAR ============
 let sedangModePintar = false;
 function modePintarDariFile(namaFile){
   if(!namaFile) namaFile = App.activeFile;
@@ -645,7 +627,6 @@ function modePintarDariFile(namaFile){
   setTimeout(function(){ sedangModePintar = false; }, 300);
 }
 
-// INI YANG SUDAH DIBETULKAN - fileTabs TIDAK disembunyikan lagi
 function gantiProyek(mode) {
   App.proyekMode = mode;
   document.getElementById("btn1File")?.classList.toggle("aktif", mode === "1");
