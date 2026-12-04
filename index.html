@@ -53,9 +53,15 @@ body{background:#F2EEE7;color:#3A3733;min-height:100dvh;display:flex;flex-direct
 #statusSyntax{font-size:12px;font-weight:600;padding:8px 10px;border-radius:10px;background:#EDE9E1;color:#4A463F}
 #statusSyntax.ok{background:#E2EADF;color:#4A6B4F}
 #statusSyntax.err{background:#F3DDD9;color:#8A4A3A}
-.editor-wrap{display:flex;gap:8px;flex:1;min-height:0}
-#symbols{display:flex;flex-direction:column;gap:6px;overflow-y:auto;width:54px;flex-shrink:0;padding:2px}
-#symbols button{border:1px solid #E0D9CE;background:#FDFBF7;padding:12px 0;border-radius:10px;font-family:monospace;font-size:16px;width:100%;flex-shrink:0;color:#4A463F}
+/* KUNCI 2 & 3: Editor lebar penuh, simbol jadi pop-up */
+.editor-wrap{display:block;flex:1;min-height:0}
+.simbol-bar{display:flex;gap:6px;margin-bottom:8px}
+#btnSimbol{border:1px solid #E0D9CE;background:#FDFBF7;padding:9px 14px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;color:#4A463F}
+#btnSimbol.aktif{background:#8A9A7B;color:#fff;border-color:#8A9A7B}
+#panelSimbol{display:none;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:8px;margin-bottom:8px}
+#panelSimbol.buka{display:block}
+#symbols{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#symbols button{border:1px solid #E0D9CE;background:#FDFBF7;padding:12px 0;border-radius:10px;font-family:monospace;font-size:16px;width:100%;color:#4A463F;cursor:pointer}
 #codeBos{width:100%;flex:1;min-height:280px;border:1px solid #E8E0D5;border-radius:12px;padding:12px;font-family:monospace;font-size:14px;resize:none;outline:none;background:#FFFFFF;color:#3A3733;line-height:1.6}
 #codeBos.error{border:2px solid #C48A7A;background:#FDF2EF}
 #infoBaris,#nomorBaris,#jatahBox,#infoProyek,#diskusiInfo{font-size:11px;color:#9A938A}
@@ -121,14 +127,14 @@ body.mode-hasil .bottom .run-btn,body.mode-hasil .bottom .hint{display:none!impo
 #gambarNama{font-size:12px;flex:1;word-break:break-word}
 body.dark{background:#2A2825;color:#E8E0D5}
 body.dark .top,body.dark .bottom,body.dark .menu-box{background:#33302B;border-color:#4A463F}
-body.dark .top-btn,body.dark .menu-box button,body.dark .menu-box input,body.dark .menu-box label,body.dark .modes button,body.dark .tab,body.dark .layar-tabs button,body.dark #symbols button,body.dark #undoRow button,body.dark #pilihanModel button,body.dark #stopRow button,body.dark #tombolErrorHasil button,body.dark .btn-biasa{background:#3A3733;color:#E8E0D5;border-color:#55504A}
-body.dark .modes button.aktif,body.dark .tab.active,body.dark .layar-tabs button.aktif,body.dark #pilihanModel button.aktif,body.dark .btn-biasa.aktif{background:#8A9A7B;color:#fff;border-color:#8A9A7B}
+body.dark .top-btn,body.dark .menu-box button,body.dark .menu-box input,body.dark .menu-box label,body.dark .modes button,body.dark .tab,body.dark .layar-tabs button,body.dark #symbols button,body.dark #btnSimbol,body.dark #undoRow button,body.dark #pilihanModel button,body.dark #stopRow button,body.dark #tombolErrorHasil button,body.dark .btn-biasa{background:#3A3733;color:#E8E0D5;border-color:#55504A}
+body.dark .modes button.aktif,body.dark .tab.active,body.dark .layar-tabs button.aktif,body.dark #pilihanModel button.aktif,body.dark .btn-biasa.aktif,body.dark #btnSimbol.aktif{background:#8A9A7B;color:#fff;border-color:#8A9A7B}
 body.dark #codeBos{background:#33302B;color:#E8E0D5;border-color:#4A463F}
 body.dark #codeBos.error{background:#4A322E;border-color:#C48A7A}
 body.dark #statusSyntax{background:#3A3733;color:#E8E0D5}
 body.dark #statusSyntax.ok{background:#3A4638;color:#A8C4A0}
 body.dark #statusSyntax.err{background:#4A322E;color:#E8AFA0}
-body.dark #output,body.dark .hasil-judul,body.dark #linkBox,body.dark #riwayatList,body.dark .diskusi-judul,body.dark #diskusiWrap,body.dark #indoBox{background:#33302B;color:#E8E0D5;border-color:#4A463F}
+body.dark #output,body.dark .hasil-judul,body.dark #linkBox,body.dark #riwayatList,body.dark .diskusi-judul,body.dark #diskusiWrap,body.dark #indoBox,body.dark #panelSimbol{background:#33302B;color:#E8E0D5;border-color:#4A463F}
 body.dark #chatInput,body.dark .diskusi-input input{background:#3A3733;color:#E8E0D5;border-color:#55504A}
 body.dark .bubble{background:#3A3733;color:#E8E0D5}
 body.dark .bubble.me{background:#8A9A7B;color:#fff}
@@ -145,15 +151,17 @@ body{max-width:1100px;margin:0 auto;border-left:1px solid #E8E0D5;border-right:1
 .scrollArea{overflow-y:auto}
 #codeBos,#preview{min-height:420px}
 .bottom{max-width:1100px;margin:0 auto}
-.main{flex-direction:row}
-.files-bar{margin:0;width:220px;flex-shrink:0;border-radius:12px;padding:8px}
-#fileTabs{flex-direction:column;overflow:visible}
-#fileTabs .file-tab-wrap{width:100%;justify-content:space-between;background:#FDFBF7;border:1px solid #E0D9CE;margin-bottom:6px;padding:4px 4px 4px 10px}
-#fileTabs .file-tab-wrap:has(.tab.active){background:#8A9A7B}
-#fileTabs .file-tab-wrap:has(.tab.active) .tab{color:#fff}
-.tab{width:100%;text-align:left;border-radius:10px}
+/* KUNCI 1: Laptop sama dengan HP, file tetap di atas mendatar */
+.main{flex-direction:column}
+.files-bar{margin:0;width:100%;flex-shrink:0;border-radius:12px;padding:8px}
+#fileTabs{flex-direction:row;overflow-x:auto;overflow-y:hidden;padding-bottom:8px}
+#fileTabs .file-tab-wrap{width:auto;justify-content:flex-start;background:transparent;border:none;margin-bottom:0;padding:2px 2px 2px 8px}
+#fileTabs .file-tab-wrap:has(.tab.active){background:#E8E0D5}
+#fileTabs .file-tab-wrap:has(.tab.active) .tab{color:#4A463F}
+.tab{width:auto;text-align:center;border-radius:999px}
 #codeBos{margin-top:0;border-radius:12px;border:1px solid #E8E0D5;flex:1}
 .editor-col{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+#symbols{grid-template-columns:repeat(5,1fr)}
 }
 @media (max-width:767px){
 html,body{overflow-y:auto!important;height:auto!important} body{display:block;min-height:100dvh}
@@ -242,9 +250,13 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <div class="editor-col">
 <div id="statusSyntax">✅ Aman — belum ada error</div>
 <div style="display:flex;justify-content:space-between"><span id="nomorBaris"></span><span style="font-size:11px;color:#888">Ketik, lalu JALANKAN</span></div>
+<div class="simbol-bar">
+<button id="btnSimbol" type="button">&lt; &gt; Simbol</button>
+<span style="font-size:11px;color:#9A938A;align-self:center">Tekan untuk buka, tekan simbol untuk masukkan</span>
+</div>
+<div id="panelSimbol"><div id="symbols"></div></div>
 <div class="editor-wrap">
 <textarea id="codeBos" placeholder="Kode kamu di sini..."></textarea>
-<div id="symbols"></div>
 </div>
 <div style="display:flex;gap:6px;flex-wrap:wrap">
 <button id="btnTemplateTugas" style="flex:1;border:1px solid #E0D9CE;background:#FDFBF7;padding:8px;border-radius:999px;font-size:12px;color:#4A463F">Template Tugas</button>
