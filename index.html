@@ -231,7 +231,7 @@ body.layout-laptop .files-bar{width:100%!important;margin:0 12px!important}
   body.dark #barSimbolA button{ background:#3A3733; color:#E8E0D5; border-color:#55504A }
   body.dark #barSimbolA button:first-child{ background:#8A9A7B; color:#fff }
 }
-/* === TOOLBAR KANAN LAPTOP - ICON KALEM === */
+/* === TOOLBAR KANAN LAPTOP - ICON KALEM, HOVER MUNCUL LABEL === */
 #toolbarKanan{display:none}
 @media (min-width:768px){
   body.layout-laptop #toolbarKanan,
@@ -254,6 +254,13 @@ body.layout-laptop .files-bar{width:100%!important;margin:0 12px!important}
   body.layout-otomatis .main{flex-direction:row!important;align-items:flex-start}
   body.layout-laptop .editor-col,
   body.layout-otomatis .editor-col{flex:1}
+  /* FIX 4: Bar Proyek+File di bawah tab, full lebar di laptop */
+  body.layout-laptop .files-bar,
+  body.layout-otomatis .files-bar{width:auto!important;margin:0 12px!important}
+  body.layout-laptop .proyek-bar, body.layout-otomatis .proyek-bar,
+  body.layout-laptop #fileTabs, body.layout-otomatis #fileTabs{flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important}
+  body.layout-laptop .proyek-chip, body.layout-otomatis .proyek-chip,
+  body.layout-laptop .file-tab-wrap, body.layout-otomatis .file-tab-wrap{width:auto!important}
 }
 .tb-btn{
   position:relative;width:38px;height:40px;border:1px solid #E0D9CE;
@@ -275,6 +282,14 @@ body.dark #toolbarKanan{background:#33302B;border-color:#4A463F}
 body.dark .tb-btn{background:#3A3733;color:#E8E0D5;border-color:#55504A}
 body.dark .tb-btn:hover{background:#55504A;color:#fff}
 body.dark .tb-btn.jalankan{background:#8A9A7B;color:#fff}
+/* FIX 3: Popup Ubah / Hapus pengganti pensil */
+#popupHapus{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:999;display:none;align-items:flex-end;justify-content:center;padding:12px}
+#popupHapus.buka{display:flex}
+#popupHapus .kotak{background:#FDFBF7;width:100%;max-width:360px;border-radius:16px;padding:16px}
+#popupHapus button{width:100%;padding:12px;border-radius:99px;border:1px solid #E0D9CE;background:#FDFBF7;font-weight:700;margin-bottom:8px;cursor:pointer;color:#4A463F}
+#popupHapus button.bahaya{color:#8A4A3A}
+body.dark #popupHapus .kotak{background:#33302B}
+body.dark #popupHapus button{background:#3A3733;color:#E8E0D5;border-color:#55504A}
 </style>
 </head>
 <body class="layout-otomatis">
@@ -299,8 +314,7 @@ body.dark .tb-btn.jalankan{background:#8A9A7B;color:#fff}
 <div class="modes"><button id="btn1File">1 File</button><button id="btn5File" class="aktif">File Dinamis</button></div>
 <div style="padding:0 12px 8px"><span id="infoProyek">Proyek: File Dinamis</span></div>
 <div class="layar-tabs"><button id="tabKode" class="aktif">✏️ Kode</button><button id="tabPreview">👀 Preview</button><button id="tabDiskusi">💬 Diskusi</button><button id="tabHasil">📄 Hasil</button></div>
-<div id="layarKode">
-<div class="main">
+<!-- FIX 4: Bar Proyek + File di bawah tab, bukan di dalam .main -->
 <div class="files-bar">
 <div id="bannerProyek" title="Pencet untuk ganti nama proyek">📁 Proyek: ...</div>
 <div class="files-head"><span>📁 Proyek Kamu</span><span>Tekan proyek untuk pindah</span></div>
@@ -309,10 +323,12 @@ body.dark .tb-btn.jalankan{background:#8A9A7B;color:#fff}
 <div id="fileTabs"></div>
 <div id="tabs1" style="display:none;font-size:12px;color:#888;margin-bottom:6px">Mode 1 File aktif</div>
 </div>
+<div id="layarKode">
+<div class="main">
 <div class="editor-col">
 <div id="statusSyntax">✅ Aman — belum ada error</div>
 <div class="gh-file-head"><span>📄 <span id="ghFileNama2">index.html</span></span><button id="btnJalankanAtas">▶ JALANKAN</button></div>
-<div style="display:flex;justify-content:space-between"><span id="nomorBaris"></span><span style="font-size:11px;color:#888">Ketik, lalu JALANKAN</span></div>
+<div style="display:flex;justify-content:space-between"><span id="nomorBaris">Baris 1 • Kolom 1</span><span style="font-size:11px;color:#888">Ketik, lalu JALANKAN</span></div>
 <div id="barSimbolA">
   <button type="button" data-sisip="    ">⇥ Tab</button>
   <button type="button" data-sisip="<">&lt;</button>
@@ -381,9 +397,12 @@ body.dark .tb-btn.jalankan{background:#8A9A7B;color:#fff}
 <div id="stopRow"><button id="btnStopAI">■ Berhenti</button></div>
 <div class="hint">Enter = Kirim / Buatkan • Shift + Enter = baris baru • Ketik, cek error, perbaiki, jalankan.</div>
 </div>
+<!-- FIX 3: Popup Ubah / Hapus -->
+<div id="popupHapus"><div class="kotak"><b id="popupHapusJudul" style="display:block;margin-bottom:12px">Proyek</b><button id="popupBtnUbah">Ubah Nama</button><button id="popupBtnHapus" class="bahaya">Hapus</button><button id="popupBtnBatal">Batal</button></div></div>
 <script>
 let diskusiDiBawah = true; let diskusiBoxEl = null;
 let modeDiskusiTerakhir = "buat";
+let popupTargetJenis = ""; let popupTargetId = "";
 function pasangDiskusiPintar(){ let b=document.getElementById("diskusiBox"); if(!b||diskusiBoxEl) return; diskusiBoxEl=b; b.addEventListener("scroll",function(){ let sisa=b.scrollHeight-b.scrollTop-b.clientHeight; diskusiDiBawah=sisa<100; let btn=document.getElementById("btnKeBawah"); if(btn) btn.style.display=diskusiDiBawah?"none":"block"; }); }
 function scrollDiskusiPintar(paksa){ let b=document.getElementById("diskusiBox"); if(!b) return; if(paksa||diskusiDiBawah){ b.scrollTop=b.scrollHeight; diskusiDiBawah=true; let btn=document.getElementById("btnKeBawah"); if(btn) btn.style.display="none"; } }
 function toggleBawah(){ let el=document.getElementById('bawahLainnya'); let btn=document.getElementById('btnBawah'); let buka=!el.classList.contains('open'); if(buka){ el.style.display='block'; requestAnimationFrame(function(){ el.classList.add('open'); }); } else { el.classList.remove('open'); setTimeout(function(){ if(!el.classList.contains('open')) el.style.display='none'; },200); } if(btn) btn.textContent=buka?'⌄ Tutup Menu Bawah':'⋯ Menu Bawah Lainnya'; }
@@ -401,7 +420,25 @@ function setLayout(mode){
   if(info) info.textContent = mode==='hp' ? 'Mode HP: file di atas, editor full lebar' : mode==='laptop' ? 'Mode Laptop: file di kiri, editor lebar' : 'Otomatis: HP = tab atas, Laptop = sidebar kiri';
 }
 function loadLayout(){ var m='otomatis'; try{ m=localStorage.getItem('mavix_layout')||'otomatis'; }catch(e){} setLayout(m); }
-function jelaskanError(){ let out=document.getElementById("output"); let cek=typeof cekSyntax==="function"?cekSyntax():{aman:true,baris:0,pesan:""}; let errTerakhir=(typeof errorTerakhir!=="undefined"&&errorTerakhir)?errorTerakhir:""; if(cek.aman&&!errTerakhir){ if(out) out.textContent="Tidak ada error yang perlu dijelaskan. Kodenya aman."; tampilLayar('hasil'); return; } let teks="Error di Baris "+(cek.baris||"?")+": "+(cek.pesan||errTerakhir); if(out) out.textContent="Penjelasan error:\n"+teks+"\n\nCoba pencet </> Perbaiki Syntax, lalu JALANKAN lagi."; tampilLayar('hasil'); }
+// FIX 3: Nomor baris beneran
+function updateNomorBaris(){
+  var code=document.getElementById("codeBos"); if(!code) return;
+  var pos=code.selectionStart||0; var sebelum=code.value.slice(0,pos);
+  var baris=sebelum.split("\n").length; var kolom=pos - sebelum.lastIndexOf("\n");
+  var teks="Baris "+baris+" • Kolom "+kolom;
+  var a=document.getElementById("nomorBaris"); if(a) a.textContent=teks;
+  var b=document.getElementById("vsBaris"); if(b) b.textContent=teks;
+  var total=code.value.split("\n").length;
+  var info=document.getElementById("infoBaris"); if(info) info.textContent=total+" baris";
+}
+// FIX 3: Popup Ubah / Hapus
+function bukaPopupHapus(jenis,id,nama){
+  popupTargetJenis=jenis; popupTargetId=id;
+  var judul=document.getElementById("popupHapusJudul"); if(judul) judul.textContent=(jenis==="proyek"?"Proyek: ":"File: ")+nama;
+  var pop=document.getElementById("popupHapus"); if(pop) pop.classList.add("buka");
+}
+function tutupPopupHapus(){ var pop=document.getElementById("popupHapus"); if(pop) pop.classList.remove("buka"); }
+function jelaskanError(){ let out=document.getElementById("output"); let cek=typeof cekSyntax==="function"?cekSyntax():{aman:true,baris:0,pesan:""}; let errTerakhir=(typeof errorTerakhir!=="undefined"&&errorTerakhir)?errorTerakhir:""; if(cek.aman&&!errTerakhir){ if(out) out.textContent="Tidak ada error yang perlu dijelaskan. Kodenya aman."; tampilLayar('hasil'); return; } let teks="Error di Baris "+(cek.baris||"?")+": "+(cek.pesan||errTerakhir); if(out) out.textContent="Penjelasan error:\n"+teks+"\n\nCoba pencet Perbaiki Syntax, lalu JALANKAN lagi."; tampilLayar('hasil'); }
 function tanyaDiskusiError(){ tampilLayar('diskusi'); let inp=document.getElementById("diskusiInput"); let cek=typeof cekSyntax==="function"?cekSyntax():{aman:true,pesan:""}; let errTerakhir=(typeof errorTerakhir!=="undefined"&&errorTerakhir)?errorTerakhir:""; if(inp) inp.value="Tolong jelaskan error ini: "+(cek.pesan||errTerakhir||"di kode saya"); if(inp) inp.focus(); }
 function perbaikiSyntax(){ if(typeof betulkanOtomatis==="function") betulkanOtomatis(); }
 function perbaikiKodeAI(teks){
@@ -458,11 +495,16 @@ pasang("tbPengaturan",function(){ toggleMenu('pengaturan'); });
 pasang("btnGaleri",function(){ document.getElementById('inputGaleri').click(); }); pasang("btnKamera",function(){ document.getElementById('inputKamera').click(); }); pasang("btnJalankanRender",function(){ if(typeof jalankanDiRender==="function") jalankanDiRender(); }); pasang("btnKeJS",function(){ if(typeof terjemahkanKe==="function") terjemahkanKe('javascript'); }); pasang("btnKePython",function(){ if(typeof terjemahkanKe==="function") terjemahkanKe('python'); }); pasang("btnTerjemahDropdown",function(){ if(typeof terjemahkanDariDropdown==="function") terjemahkanDariDropdown(); }); pasang("btnTesLokal",function(){ if(typeof tesSemuaLokal==="function") tesSemuaLokal(); }); pasang("btnTesServer",function(){ if(typeof tesSemua==="function") tesSemua(); });
 pasang("btnModelCepat",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'cepat'); }); pasang("btnModelBikin",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'bikin'); }); pasang("btnModelPintar",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'pintar'); }); pasang("btnModelGambar",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'gambar'); }); pasang("btnStopAI",function(){ if(typeof stopAI==="function") stopAI(); });
 pasang("btnSimpanVersi",function(){ if(typeof simpanCommit==="function") simpanCommit(); else alert("proyek.js belum terbaru"); }); pasang("btnRiwayat",function(){ if(typeof lihatRiwayatCommit==="function") lihatRiwayatCommit(); else alert("proyek.js belum terbaru"); }); pasang("btnCatatan",function(){ if(typeof lihatCatatan==="function") lihatCatatan(); else alert("proyek.js belum terbaru"); });
+// Popup Ubah / Hapus
+pasang("popupBtnBatal",function(){ tutupPopupHapus(); });
+pasang("popupBtnUbah",function(){ tutupPopupHapus(); if(popupTargetJenis==="proyek"){ if(typeof gantiNamaProyek==="function") gantiNamaProyek(popupTargetId); } else { if(typeof gantiNamaFile==="function") gantiNamaFile(popupTargetId); } });
+pasang("popupBtnHapus",function(){ tutupPopupHapus(); if(popupTargetJenis==="proyek"){ if(typeof hapusProyek==="function") hapusProyek(popupTargetId); } else { if(typeof hapusFile==="function") hapusFile(popupTargetId); } });
+var popEl=document.getElementById("popupHapus"); if(popEl) popEl.addEventListener("click",function(e){ if(e.target===popEl) tutupPopupHapus(); });
 pasangEnter("chatInput",function(){ if(typeof chatAI==="function") chatAI(); }); pasangEnter("diskusiInput",function(){ kirimDiskusiSesuaiModeTerakhir(); });
 let inputBackup=document.getElementById("inputPulihkanBackup"); if(inputBackup) inputBackup.addEventListener("change",function(){ if(this.files[0]&&typeof pulihkanBackup==="function") pulihkanBackup(this.files[0]); });
 let inputGaleri=document.getElementById("inputGaleri"); if(inputGaleri) inputGaleri.addEventListener("change",function(){ if(this.files[0]&&typeof pilihGambar==="function") pilihGambar(this.files[0],'Galeri'); });
 let inputKamera=document.getElementById("inputKamera"); if(inputKamera) inputKamera.addEventListener("change",function(){ if(this.files[0]&&typeof pilihGambar==="function") pilihGambar(this.files[0],'Kamera'); });
-let codeBos=document.getElementById("codeBos"); if(codeBos){ codeBos.addEventListener("input",function(){ if(typeof onKetik==="function") onKetik(); }); codeBos.addEventListener("keyup",function(){ if(typeof updateNomorBaris==="function") updateNomorBaris(); }); codeBos.addEventListener("click",function(){ if(typeof updateNomorBaris==="function") updateNomorBaris(); }); codeBos.addEventListener("keydown",function(e){ if(e.key==="Enter"){ return; } if(typeof autoTutupKurung==="function") autoTutupKurung(e); }); }
+let codeBos=document.getElementById("codeBos"); if(codeBos){ codeBos.addEventListener("input",function(){ if(typeof onKetik==="function") onKetik(); updateNomorBaris(); }); codeBos.addEventListener("keyup",function(){ updateNomorBaris(); }); codeBos.addEventListener("click",function(){ updateNomorBaris(); }); codeBos.addEventListener("keydown",function(e){ if(e.key==="Enter"){ return; } if(typeof autoTutupKurung==="function") autoTutupKurung(e); }); }
 document.querySelectorAll('#barSimbolA button').forEach(function(btn){
   btn.addEventListener('click', function(){
     var code = document.getElementById('codeBos');
@@ -475,9 +517,11 @@ document.querySelectorAll('#barSimbolA button').forEach(function(btn){
     code.focus();
     code.selectionStart = code.selectionEnd = awal + sisip.length;
     if(typeof onKetik === 'function') onKetik();
+    updateNomorBaris();
   });
 });
 loadLayout();
+updateNomorBaris();
 }
 if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",pasangSemuaTombol); } else { pasangSemuaTombol(); }
 if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js?v=3').catch(function(){}); }); }
