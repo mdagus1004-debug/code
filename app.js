@@ -2,6 +2,7 @@
 // File ini yang atur editor, tab file, dan jalankan
 // PERBAIKAN: isiTerakhirBackup TIDAK dibuat lagi di sini, sudah ada di proyek.js
 // Kalau dibuat lagi, semua tombol mati total
+// BARU: MODE PINTAR - klik file, mode pindah sendiri
 
 if (!window.App) {
   window.App = {
@@ -190,7 +191,6 @@ function tampilLoadingPython(tampil, teks, persen) {
 }
 
 // ---------- File dan Tab ----------
-// KUNCI: Tekan nama file = langsung edit, tanpa tombol pensil, tanpa konfirmasi
 function editNamaFileLangsung(name) {
   let baru = prompt("Ganti nama " + name + " jadi apa?", name);
   if (!baru) return;
@@ -201,6 +201,7 @@ function editNamaFileLangsung(name) {
   App.files[baru] = App.files[name];
   delete App.files[name];
   if (App.activeFile === name) App.activeFile = baru;
+  if(typeof modePintarDariFile === "function") modePintarDariFile(App.activeFile);
   renderTabs(); simpanDB();
 }
 
@@ -208,15 +209,10 @@ function getFileTerisi() {
   return Object.keys(App.files).filter(n => App.files[n] && App.files[n].trim() !== "");
 }
 
-// ---------- PERBAIKAN: Bar Proyek di Atas ----------
-// KUNCI 5 & 6: Bar proyek di atas, di Kode dan di Diskusi.
-// Tekan proyek = langsung pindah, file ikut ganti.
-// Tombol + Proyek paling depan, sama seperti + File paling depan.
 function pindahProyek(id) {
   saveEditor();
   let p = (App.proyek || []).find(x => x.id === id);
   if (!p) return;
-  // Simpan proyek lama dulu, biar tidak hilang
   let lama = (App.proyek || []).find(x => x.id === App.idProyekAktif);
   if (lama) {
     lama.files = JSON.parse(JSON.stringify(App.files));
@@ -225,6 +221,7 @@ function pindahProyek(id) {
   App.idProyekAktif = id;
   App.files = JSON.parse(JSON.stringify(p.files || { "index.html": "" }));
   App.activeFile = p.fileAktif && App.files[p.fileAktif] ? p.fileAktif : Object.keys(App.files)[0];
+  if(typeof modePintarDariFile === "function") modePintarDariFile(App.activeFile);
   renderTabs();
   if (typeof simpanDaftarProyek === "function") simpanDaftarProyek();
   if (typeof renderDaftarProyek === "function") renderDaftarProyek();
@@ -235,7 +232,6 @@ function renderProyekBarKe(idEl) {
   let el = document.getElementById(idEl);
   if (!el) return;
   el.innerHTML = "";
-  // + Proyek paling depan
   let tambah = document.createElement("button");
   tambah.textContent = "+ Proyek";
   tambah.className = "proyek-chip add";
@@ -257,7 +253,6 @@ function renderProyekBarKe(idEl) {
     }
   });
   el.appendChild(tambah);
-  // Daftar proyek
   (App.proyek || []).forEach(function (p) {
     let b = document.createElement("button");
     b.textContent = p.nama;
@@ -277,46 +272,34 @@ function renderTabsKe(idEl) {
   let tabsEl = document.getElementById(idEl);
   if (!tabsEl) return;
   tabsEl.innerHTML = "";
-
-  // KUNCI 1: Tombol + File paling depan
   let tambah = document.createElement("button");
   tambah.textContent = "+ File";
   tambah.className = "tab add";
   tambah.addEventListener("click", addFile);
   tabsEl.appendChild(tambah);
-
-  // Daftar file
   Object.keys(App.files).forEach(name => {
     let wrap = document.createElement("span");
     wrap.className = "file-tab-wrap";
-
     let b = document.createElement("button");
     b.textContent = name;
     b.className = name === App.activeFile ? "tab active" : "tab";
     b.title = "Klik untuk buka, klik 2x untuk ganti nama";
-
-    // Klik 1x = buka file
+    // Klik 1x = buka file + MODE PINTAR
     b.addEventListener("click", () => {
       saveEditor();
       App.activeFile = name;
+      if(typeof modePintarDariFile === "function") modePintarDariFile(name);
       editor.value = App.files[name];
       updateInfo(); renderTabs(); simpanDB();
       undoStack = []; redoStack = [];
       updateTombolUndo(); cekSyntaxOtomatis();
     });
-
-    // KUNCI: Klik 2x pada nama = langsung edit nama
     b.addEventListener("dblclick", (e) => {
       e.stopPropagation();
       editNamaFileLangsung(name);
     });
-
-    // Klik kanan tetap bisa kelola (cadangan)
     b.addEventListener("contextmenu", (e) => { e.preventDefault(); manageFile(name); });
     wrap.appendChild(b);
-
-    // KUNCI: Tombol pensil ✏️ DIHAPUS, tidak dibuat lagi
-
     if (name === "index.html") {
       let kunci = document.createElement("span");
       kunci.textContent = "🔒";
@@ -338,7 +321,6 @@ function renderTabsKe(idEl) {
 function renderTabs() {
   tampilNamaProyek();
   renderProyekBar();
-  // PERBAIKAN: File juga muncul di Diskusi, sama seperti di Kode
   renderTabsKe("fileTabs");
   renderTabsKe("fileTabsDiskusi");
   if (editor) editor.value = App.files[App.activeFile] || "";
@@ -391,7 +373,9 @@ function addFile() {
   name = name.trim();
   if (!name.includes(".")) { alert("Harus ada titiknya, contoh: player.js"); return; }
   if (name in App.files) { alert("File " + name + " sudah ada, ganti namanya dulu"); return; }
-  App.files[name] = ""; App.activeFile = name; renderTabs(); simpanDB();
+  App.files[name] = ""; App.activeFile = name;
+  if(typeof modePintarDariFile === "function") modePintarDariFile(name);
+  renderTabs(); simpanDB();
 }
 
 function manageFile(name) {
@@ -457,7 +441,6 @@ function bersihkan() {
   renderTabs(); simpanDB();
 }
 
-// ---------- Jalankan ----------
 function cekSemuaFileDenganParserBrowser() {
   if (typeof cekSemuaFileSebelumJalan === "function") {
     let hasilSemua = cekSemuaFileSebelumJalan();
@@ -647,6 +630,29 @@ function jalankanLua() {
   } catch (e) { tampilkanError("Error Lua: " + e.message); }
 }
 
+// ============ MODE PINTAR - VERSI BENAR ============
+// .html / .css / .json / .md -> 5 (File Dinamis)
+// .js / .py / .lua / .php / .cpp / .java / .go / .rb -> 1 (1 File)
+let sedangModePintar = false;
+function modePintarDariFile(namaFile){
+  if(!namaFile) namaFile = App.activeFile;
+  if(!namaFile) return;
+  if(sedangModePintar) return;
+  let nama = String(namaFile).toLowerCase();
+  let mauMode = "";
+  if(nama.endsWith(".html") || nama.endsWith(".css") || nama.endsWith(".json") || nama.endsWith(".md")){
+    mauMode = "5";
+  } else if(nama.endsWith(".js") || nama.endsWith(".py") || nama.endsWith(".lua") || nama.endsWith(".php") || nama.endsWith(".cpp") || nama.endsWith(".java") || nama.endsWith(".go") || nama.endsWith(".rb") || nama.endsWith(".txt")){
+    mauMode = "1";
+  } else {
+    return;
+  }
+  if(App.proyekMode === mauMode) return;
+  sedangModePintar = true;
+  try{ gantiProyek(mauMode); }catch(e){}
+  setTimeout(function(){ sedangModePintar = false; }, 300);
+}
+
 function gantiProyek(mode) {
   App.proyekMode = mode;
   document.getElementById("btn1File")?.classList.toggle("aktif", mode === "1");
@@ -669,7 +675,6 @@ function layarPenuh() {
   else document.documentElement.requestFullscreen?.();
 }
 
-// ---------- Install PWA ----------
 let deferredPrompt = null;
 let sudahInstall = false;
 
@@ -709,7 +714,6 @@ async function installPWA() {
   }
 }
 
-// ---------- Template ----------
 function pakaiTemplate5(jenis) {
   if (!confirm("Ganti semua file di proyek ini dengan template " + jenis + "?")) return;
   if (jenis === "ular") {
@@ -743,9 +747,6 @@ function pakaiTemplate5(jenis) {
   renderTabs(); simpanDB(); jalankan();
 }
 
-// ---------- Simbol Pop-up: KUNCI 3 & 4 ----------
-// Tempat ketik lebar penuh, simbol tidak makan tempat.
-// Tombol #btnSimbol di index.html, panel #panelSimbol, isi #symbols
 (function () {
   let panel = document.getElementById("panelSimbol");
   let tombol = document.getElementById("btnSimbol");
@@ -764,7 +765,6 @@ function pakaiTemplate5(jenis) {
       editor.focus();
       editor.selectionStart = editor.selectionEnd = pos + 1;
       saveEditor(); simpanDB();
-      // KUNCI: setelah tekan 1 simbol, panel langsung hilang sendiri
       if (panel) panel.style.display = "none";
     });
     wadah.appendChild(b);
@@ -777,7 +777,6 @@ function pakaiTemplate5(jenis) {
   }
 })();
 
-// ---------- Mulai Aplikasi ----------
 (async () => {
   let jatahBox = document.getElementById("jatahBox");
   if (jatahBox) jatahBox.textContent = "Hari ini sudah tanya: " + getJatah().hitung + " / 50 kali";
