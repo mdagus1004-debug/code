@@ -1,45 +1,84 @@
 // ================= proyek.js =================
-// File ini yang atur daftar proyek, simpan, buka, backup
-// Semua sudah dibetulkan, komentar pakai Bahasa Indonesia
+// Atur proyek, file, backup, story, tong sampah
+// Kata peringatan pendek, tapi tetap aman
 
 try { App.proyek = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ App.proyek = []; }
+try { App.sampah = JSON.parse(localStorage.getItem("tong_sampah") || "[]"); } catch(e){ App.sampah = []; }
+try { App.sampahFile = JSON.parse(localStorage.getItem("tong_sampah_file") || "[]"); } catch(e){ App.sampahFile = []; }
 App.idProyekAktif = localStorage.getItem("id_proyek_aktif") || "";
 const MAX_PROYEK = 30;
 const MAX_FILE = 20;
+const HARI_SAMPAH = 30;
+const FILE_KUNCI = "index.html";
+const DB_NAMA_BARU = "MavixDB";
+const DB_NAMA_LAMA = "KodingKamuDB";
+let isiTerakhirBackup = "";
+try{ isiTerakhirBackup = JSON.stringify(App.files || {}); }catch(e){ isiTerakhirBackup = ""; }
+let sedangSimpan = false;
+
+function fileDefault(nama){
+  return {
+    "index.html": "<h1>"+nama+"</h1>\n<p>Mulai buat dengan tombol Buatkan di bawah</p>",
+    "style.css": "body{font-family:sans-serif;padding:20px;}",
+    "script.js": "console.log('jalan');",
+    "data.json": "{}",
+    "README.md": "# "+nama+"\n\nProyek dibuat di M@vix Code"
+  };
+}
 
 function simpanDaftarProyek(){
   try{
     localStorage.setItem("daftar_proyek", JSON.stringify(App.proyek));
     localStorage.setItem("id_proyek_aktif", App.idProyekAktif);
-  }catch(e){ alert("Memori HP penuh, hapus 1 proyek lama dulu"); }
+    localStorage.setItem("tong_sampah", JSON.stringify(App.sampah || []));
+    localStorage.setItem("tong_sampah_file", JSON.stringify(App.sampahFile || []));
+  }catch(e){ alert("Memori penuh, hapus 1 proyek dulu"); }
 }
 
-// Simpan proyek yang sedang dibuka ke dalam daftar
+function bersihkanSampahLama(){
+  let sekarang = Date.now();
+  let batas = HARI_SAMPAH * 24 * 60 * 60 * 1000;
+  if(App.sampah) App.sampah = App.sampah.filter(s => sekarang - new Date(s.tanggalHapus).getTime() < batas);
+  if(App.sampahFile) App.sampahFile = App.sampahFile.filter(s => sekarang - new Date(s.tanggalHapus).getTime() < batas);
+  simpanDaftarProyek();
+}
+bersihkanSampahLama();
+
 function simpanProyekAktif(){
   if(!App || !App.files) return;
   if(!App.idProyekAktif) return;
-  let editor = document.getElementById("codeBos");
-  if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
-  let p = App.proyek.find(x => x.id === App.idProyekAktif);
-  if(p){ p.files = JSON.parse(JSON.stringify(App.files)); p.fileAktif = App.activeFile; p.tanggal = new Date().toISOString(); simpanDaftarProyek(); }
+  if(sedangSimpan) return;
+  sedangSimpan = true;
+  try{
+    let editor = document.getElementById("codeBos");
+    if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
+    let p = App.proyek.find(x => x.id === App.idProyekAktif);
+    if(p){ p.files = JSON.parse(JSON.stringify(App.files)); p.fileAktif = App.activeFile; p.tanggal = new Date().toISOString(); simpanDaftarProyek(); }
+  }finally{ sedangSimpan = false; }
 }
 
+function cekBatasFile(){
+  let jml = Object.keys(App.files || {}).length;
+  if(jml >= MAX_FILE){ alert("Sudah "+MAX_FILE+" file, hapus 1 file dulu"); return false; }
+  return true;
+}
+function bisaTambahFile(){ return cekBatasFile(); }
+function bisaHapusFile(namaFile){ return namaFile !== FILE_KUNCI; }
+
 function buatProyekBaru(nama){
-  if(!nama){ nama = prompt("Nama proyek baru, contoh: Toko Online, Game Ular"); if(!nama) return; nama = nama.trim(); }
+  if(!nama){ nama = prompt("Nama proyek baru"); if(!nama) return; nama = nama.trim(); }
   if(App.proyek.length >= MAX_PROYEK){ alert("Sudah "+MAX_PROYEK+" proyek, hapus 1 dulu"); return; }
-  if(App.proyek.some(p => p.nama.toLowerCase() === nama.toLowerCase())){
-    alert("Proyek " + nama + " sudah ada, ganti namanya dulu");
-    return;
-  }
+  if(App.proyek.some(p => p.nama.toLowerCase() === nama.toLowerCase())){ alert("Proyek "+nama+" sudah ada"); return; }
   simpanProyekAktif();
   let id = "p_" + Date.now();
-  let baru = { id: id, nama: nama, tanggal: new Date().toISOString(), files: { "index.html": "<h1>"+nama+"</h1>\n<p>Mulai buat dengan tombol Buatkan di bawah</p>", "style.css": "body{font-family:sans-serif;padding:20px;}", "script.js": "console.log('jalan');" }, fileAktif: "index.html" };
+  let baru = { id: id, nama: nama, tanggal: new Date().toISOString(), files: fileDefault(nama), fileAktif: "index.html" };
   App.proyek.push(baru); App.idProyekAktif = id;
   App.files = JSON.parse(JSON.stringify(baru.files));
   App.activeFile = "index.html";
+  isiTerakhirBackup = JSON.stringify(App.files);
   simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB();
   let outputEl = document.getElementById("output");
-  if(outputEl) outputEl.textContent = "Proyek baru dibuat: " + nama;
+  if(outputEl) outputEl.textContent = "Proyek baru: " + nama;
   tampilLayar('hasil');
 }
 
@@ -49,62 +88,423 @@ function bukaProyek(id){
   App.idProyekAktif = id;
   App.files = JSON.parse(JSON.stringify(p.files));
   App.activeFile = p.fileAktif && p.files[p.fileAktif] ? p.fileAktif : Object.keys(App.files)[0];
+  isiTerakhirBackup = JSON.stringify(App.files);
   if(typeof diskusiHistory !== "undefined") diskusiHistory = [];
   let diskusiBox = document.getElementById("diskusiBox"); if(diskusiBox) diskusiBox.innerHTML = "";
   if(typeof updateDiskusiInfo === "function") updateDiskusiInfo();
-  simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB(); jalankan();
+  simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB();
   let outputEl = document.getElementById("output");
   if(outputEl) outputEl.textContent = "Dibuka: " + p.nama;
+  tampilLayar('kode');
 }
+
+// ============ HAPUS FILE ============
+function hapusFile(namaFile){
+  if(!namaFile) namaFile = App.activeFile;
+  if(!namaFile) return;
+  if(namaFile === FILE_KUNCI){ alert("index.html tidak bisa dihapus"); return; }
+  if(!App.files[namaFile]) return;
+  if(!confirm("Hapus "+namaFile+"?\nMasuk Sampah, bisa pulihkan 30 hari.")) return;
+  // Simpan dulu isi terakhir dari editor
+  let editor = document.getElementById("codeBos");
+  if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
+  // Pindah ke sampah file
+  App.sampahFile = App.sampahFile || [];
+  App.sampahFile.push({
+    id: "f_" + Date.now(),
+    nama: namaFile,
+    proyekId: App.idProyekAktif,
+    proyekNama: (App.proyek.find(x=>x.id===App.idProyekAktif)||{}).nama || "Proyek",
+    tanggalHapus: new Date().toISOString(),
+    isi: App.files[namaFile] || ""
+  });
+  delete App.files[namaFile];
+  // Kalau yang dihapus adalah file yang lagi dibuka, pindah ke index.html
+  if(App.activeFile === namaFile){
+    App.activeFile = FILE_KUNCI;
+    if(editor) editor.value = App.files[FILE_KUNCI] || "";
+  }
+  isiTerakhirBackup = JSON.stringify(App.files);
+  simpanProyekAktif(); simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB();
+  let outputEl = document.getElementById("output");
+  if(outputEl) outputEl.textContent = namaFile+" masuk Sampah.";
+}
+
+function pulihkanFileDariSampah(id){
+  let s = (App.sampahFile || []).find(x => x.id === id); if(!s) return;
+  // Kalau beda proyek, tanya mau pulihkan ke proyek mana
+  if(s.proyekId !== App.idProyekAktif){
+    if(!confirm("File ini dari proyek "+s.proyekNama+".\nPulihkan ke proyek yang sedang dibuka?")) return;
+  }
+  if(App.files[s.nama]){ alert(s.nama+" sudah ada"); return; }
+  if(!cekBatasFile()) return;
+  App.sampahFile = App.sampahFile.filter(x => x.id !== id);
+  App.files[s.nama] = s.isi;
+  App.activeFile = s.nama;
+  let editor = document.getElementById("codeBos");
+  if(editor) editor.value = s.isi;
+  isiTerakhirBackup = JSON.stringify(App.files);
+  simpanProyekAktif(); simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB(); tutupTongSampahFile();
+  let outputEl = document.getElementById("output");
+  if(outputEl) outputEl.textContent = "Dipulihkan: "+s.nama;
+  tampilLayar('kode');
+}
+
+function hapusPermanenFile(id){
+  let s = (App.sampahFile || []).find(x => x.id === id); if(!s) return;
+  if(!confirm("Hapus permanen "+s.nama+"?\nTidak bisa dibatalkan.")) return;
+  if(!confirm("Yakin hapus selamanya?")) return;
+  App.sampahFile = App.sampahFile.filter(x => x.id !== id);
+  simpanDaftarProyek(); renderDaftarProyek();
+  let m = document.getElementById("tongSampahFileModal");
+  if(m){ tutupTongSampahFile(); lihatTongSampahFile(); }
+  let outputEl = document.getElementById("output");
+  if(outputEl) outputEl.textContent = "Dihapus permanen: "+s.nama;
+}
+
+function lihatTongSampahFile(){
+  tutupTongSampahFile(); tutupTongSampah(); tutupStory();
+  bersihkanSampahLama();
+  let modal = document.createElement("div");
+  modal.id = "tongSampahFileModal";
+  modal.style.cssText = "position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px";
+  let isi = "";
+  if(!App.sampahFile || !App.sampahFile.length){
+    isi = "<div style='text-align:center;padding:20px;color:#888;font-size:13px'>Tong Sampah File kosong.</div>";
+  } else {
+    isi = App.sampahFile.map(s => {
+      let sisa = HARI_SAMPAH - Math.floor((Date.now() - new Date(s.tanggalHapus).getTime()) / (24*60*60*1000));
+      if(sisa < 0) sisa = 0;
+      return "<div style='border:1px solid #E8E0D5;border-radius:12px;padding:10px;margin-bottom:8px'>"
+        + "<div style='display:flex;justify-content:space-between'><b>📄 "+s.nama+"</b><span style='font-size:11px;color:#888'>Sisa "+sisa+" hari</span></div>"
+        + "<div style='font-size:11px;color:#888;margin:4px 0'>Dari: "+s.proyekNama+" • Dihapus: "+new Date(s.tanggalHapus).toLocaleString()+"</div>"
+        + "<div style='display:flex;gap:6px'><button data-pulih='"+s.id+"' style='flex:1;background:#8A9A7B;color:#fff;border:none;padding:9px;border-radius:99px;font-weight:700'>↩ Pulihkan</button><button data-hapus='"+s.id+"' style='flex:1;background:#fff;color:#8A4A3A;border:1px solid #E0D9CE;padding:9px;border-radius:99px'>🗑 Permanen</button></div></div>";
+    }).join("");
+  }
+  modal.innerHTML =
+    "<div style='background:#FDFBF7;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;border-radius:16px;padding:16px'>"
+    + "<div style='display:flex;justify-content:space-between'><b>🗑 Tong Sampah File ("+(App.sampahFile||[]).length+")</b><button id='btnTutupSampahFile' style='border:none;background:#EDE9E1;padding:8px 12px;border-radius:99px'>✕</button></div>"
+    + "<div style='font-size:11px;color:#888;margin:8px 0'>File dihapus masuk sini 30 hari.</div>" + isi + "</div>";
+  document.body.appendChild(modal);
+  modal.addEventListener("click", function(e){ if(e.target === modal) tutupTongSampahFile(); });
+  document.getElementById("btnTutupSampahFile").addEventListener("click", tutupTongSampahFile);
+  modal.querySelectorAll("[data-pulih]").forEach(b => b.addEventListener("click", ()=> pulihkanFileDariSampah(b.getAttribute("data-pulih"))));
+  modal.querySelectorAll("[data-hapus]").forEach(b => b.addEventListener("click", ()=> hapusPermanenFile(b.getAttribute("data-hapus"))));
+}
+function tutupTongSampahFile(){ let m = document.getElementById("tongSampahFileModal"); if(m) m.remove(); }
+
+// ============ HAPUS PROYEK -> TONG SAMPAH ============
+function hapusProyek(id){
+  let p = App.proyek.find(x => x.id === id); if(!p) return;
+  if(!confirm("Hapus "+p.nama+"?\nMasuk Sampah, bisa pulihkan 30 hari.")) return;
+  if(id === App.idProyekAktif){
+    let editor = document.getElementById("codeBos");
+    if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
+    p.files = JSON.parse(JSON.stringify(App.files));
+  }
+  App.sampah = App.sampah || [];
+  App.sampah.push({ id: p.id, nama: p.nama, tanggal: p.tanggal, tanggalHapus: new Date().toISOString(), files: JSON.parse(JSON.stringify(p.files)), fileAktif: p.fileAktif });
+  App.proyek = App.proyek.filter(x => x.id !== id);
+  if(App.idProyekAktif === id){
+    if(App.proyek.length > 0){
+      let ganti = App.proyek[0];
+      App.idProyekAktif = ganti.id;
+      App.files = JSON.parse(JSON.stringify(ganti.files));
+      App.activeFile = ganti.fileAktif || Object.keys(App.files)[0];
+    } else {
+      App.idProyekAktif = "";
+      App.files = fileDefault("Proyek Saya");
+      App.activeFile = "index.html";
+    }
+    isiTerakhirBackup = JSON.stringify(App.files);
+  }
+  simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB(); tutupStory(); tutupTongSampah();
+  let outputEl = document.getElementById("output");
+  if(outputEl) outputEl.textContent = p.nama+" masuk Sampah.";
+  tampilLayar('hasil');
+}
+
+function pulihkanDariSampah(id){
+  let s = (App.sampah || []).find(x => x.id === id); if(!s) return;
+  if(App.proyek.some(p => p.nama.toLowerCase() === s.nama.toLowerCase())){
+    let namaBaru = prompt("Nama "+s.nama+" sudah dipakai. Ganti nama:", s.nama + " (Pulihkan)");
+    if(!namaBaru) return; s.nama = namaBaru.trim();
+  }
+  if(App.proyek.length >= MAX_PROYEK){ alert("Proyek penuh ("+MAX_PROYEK+")"); return; }
+  App.sampah = App.sampah.filter(x => x.id !== id);
+  let baru = { id: s.id, nama: s.nama, tanggal: s.tanggal, files: JSON.parse(JSON.stringify(s.files)), fileAktif: s.fileAktif };
+  App.proyek.push(baru);
+  App.idProyekAktif = baru.id;
+  App.files = JSON.parse(JSON.stringify(baru.files));
+  App.activeFile = baru.fileAktif || Object.keys(App.files)[0];
+  isiTerakhirBackup = JSON.stringify(App.files);
+  simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB(); tutupTongSampah();
+  let outputEl = document.getElementById("output");
+  if(outputEl) outputEl.textContent = "Dipulihkan: " + baru.nama;
+  tampilLayar('kode');
+}
+
+function hapusPermanenDariSampah(id){
+  let s = (App.sampah || []).find(x => x.id === id); if(!s) return;
+  if(!confirm("Hapus permanen "+s.nama+"?\nTidak bisa dibatalkan.")) return;
+  if(!confirm("Yakin hapus selamanya?")) return;
+  App.sampah = App.sampah.filter(x => x.id !== id);
+  simpanDaftarProyek(); renderDaftarProyek();
+  let m = document.getElementById("tongSampahModal");
+  if(m){ tutupTongSampah(); lihatTongSampah(); }
+  let outputEl = document.getElementById("output");
+  if(outputEl) outputEl.textContent = "Dihapus permanen: "+s.nama;
+}
+
+function kosongkanSampah(){
+  if(!App.sampah || !App.sampah.length){ alert("Tong Sampah sudah kosong"); return; }
+  if(!confirm("Kosongkan Tong Sampah?\n"+App.sampah.length+" proyek hilang permanen.")) return;
+  if(!confirm("Yakin hapus selamanya?")) return;
+  App.sampah = [];
+  simpanDaftarProyek(); renderDaftarProyek(); tutupTongSampah();
+  let outputEl = document.getElementById("output");
+  if(outputEl) outputEl.textContent = "Tong Sampah dikosongkan.";
+  tampilLayar('hasil');
+}
+
+function lihatTongSampah(){
+  tutupTongSampah(); tutupTongSampahFile(); tutupStory();
+  bersihkanSampahLama();
+  let modal = document.createElement("div");
+  modal.id = "tongSampahModal";
+  modal.style.cssText = "position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px";
+  let isi = "";
+  if(!App.sampah || !App.sampah.length){
+    isi = "<div style='text-align:center;padding:20px;color:#888;font-size:13px'>Tong Sampah kosong.</div>";
+  } else {
+    isi = App.sampah.map(s => {
+      let sisa = HARI_SAMPAH - Math.floor((Date.now() - new Date(s.tanggalHapus).getTime()) / (24*60*60*1000));
+      if(sisa < 0) sisa = 0;
+      return "<div style='border:1px solid #E8E0D5;border-radius:12px;padding:10px;margin-bottom:8px'>"
+        + "<div style='display:flex;justify-content:space-between'><b>"+s.nama+"</b><span style='font-size:11px;color:#888'>Sisa "+sisa+" hari</span></div>"
+        + "<div style='font-size:11px;color:#888;margin:4px 0'>Dihapus: "+new Date(s.tanggalHapus).toLocaleString()+" • "+Object.keys(s.files||{}).length+" file</div>"
+        + "<div style='display:flex;gap:6px'><button data-pulih='"+s.id+"' style='flex:1;background:#8A9A7B;color:#fff;border:none;padding:9px;border-radius:99px;font-weight:700'>↩ Pulihkan</button><button data-hapus='"+s.id+"' style='flex:1;background:#fff;color:#8A4A3A;border:1px solid #E0D9CE;padding:9px;border-radius:99px'>🗑 Permanen</button></div></div>";
+    }).join("");
+  }
+  modal.innerHTML =
+    "<div style='background:#FDFBF7;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;border-radius:16px;padding:16px'>"
+    + "<div style='display:flex;justify-content:space-between'><b>🗑 Tong Sampah ("+(App.sampah||[]).length+")</b><button id='btnTutupSampah' style='border:none;background:#EDE9E1;padding:8px 12px;border-radius:99px'>✕</button></div>"
+    + "<div style='font-size:11px;color:#888;margin:8px 0'>Proyek dihapus masuk sini 30 hari.</div>" + isi
+    + ((App.sampah||[]).length ? "<button id='btnKosongkanSampah' style='width:100%;margin-top:8px;background:#fff;color:#8A4A3A;border:1px solid #E0D9CE;padding:10px;border-radius:99px;font-weight:700'>Kosongkan Semua</button>" : "")
+    + "</div>";
+  document.body.appendChild(modal);
+  modal.addEventListener("click", function(e){ if(e.target === modal) tutupTongSampah(); });
+  document.getElementById("btnTutupSampah").addEventListener("click", tutupTongSampah);
+  let btnKosong = document.getElementById("btnKosongkanSampah");
+  if(btnKosong) btnKosong.addEventListener("click", kosongkanSampah);
+  modal.querySelectorAll("[data-pulih]").forEach(b => b.addEventListener("click", ()=> pulihkanDariSampah(b.getAttribute("data-pulih"))));
+  modal.querySelectorAll("[data-hapus]").forEach(b => b.addEventListener("click", ()=> hapusPermanenDariSampah(b.getAttribute("data-hapus"))));
+}
+function tutupTongSampah(){ let m = document.getElementById("tongSampahModal"); if(m) m.remove(); }
+
+// ============ STORY ============
+async function lihatStoryProyek(id){
+  let p = App.proyek.find(x => x.id === id); if(!p) return;
+  tutupStory();
+  let files = p.files || {};
+  let listFile = Object.keys(files).map(k => {
+    let isi = files[k] || "";
+    let besar = new Blob([isi]).size;
+    let besarTeks = besar > 1024 ? (besar/1024).toFixed(1)+" KB" : besar+" byte";
+    let btnHapus = k === FILE_KUNCI ? "<span style='font-size:11px;color:#888'>🔒 Kunci</span>" : "<button data-hapusfile='"+k+"' style='border:none;background:#fff;color:#8A4A3A;padding:4px 8px;border-radius:99px;font-size:11px'>🗑 Hapus</button>";
+    return "<div style='display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #EDE9E1;font-size:13px'><span>📄 "+k+"</span><span style='color:#888;font-size:11px'>"+besarTeks+" • "+isi.split('\n').length+" baris</span>"+btnHapus+"</div>";
+  }).join("");
+  let versiHtml = "<div style='font-size:12px;color:#888'>Belum ada riwayat versi</div>";
+  try{
+    let db = await bukaDB();
+    let versi = await new Promise((res)=>{ let tx = db.transaction("files","readonly"); let req = tx.objectStore("files").get("backup_versi"); req.onsuccess = ()=>res(req.result || []); req.onerror = ()=>res([]); });
+    if(versi.length) versiHtml = versi.slice().reverse().map(v => "<div style='padding:6px 0;border-bottom:1px solid #EDE9E1;font-size:12px'>🕒 "+new Date(v.tanggal).toLocaleString()+" • "+Object.keys(v.files||{}).length+" file</div>").join("");
+  }catch(e){}
+  let modal = document.createElement("div");
+  modal.id = "storyModal";
+  modal.style.cssText = "position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px";
+  modal.innerHTML =
+    "<div style='background:#FDFBF7;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;border-radius:16px;padding:16px'>"
+    + "<div style='display:flex;justify-content:space-between'><b>📖 Story: "+p.nama+"</b><button id='btnTutupStory' style='border:none;background:#EDE9E1;padding:8px 12px;border-radius:99px'>✕</button></div>"
+    + "<div style='font-size:12px;color:#888;margin:8px 0'>Dibuat: "+new Date(p.tanggal).toLocaleString()+"</div>"
+    + "<b style='font-size:13px'>File ("+Object.keys(files).length+" / "+MAX_FILE+")</b>" + listFile
+    + "<b style='font-size:13px;display:block;margin-top:12px'>Riwayat Versi</b>" + versiHtml
+    + "<div style='display:flex;gap:8px;margin-top:16px'><button id='btnStoryBuka' style='flex:1;background:#8A9A7B;color:#fff;border:none;padding:12px;border-radius:99px;font-weight:700'>Buka Proyek</button><button id='btnStoryHapus' style='flex:1;background:#fff;color:#8A4A3A;border:1px solid #E0D9CE;padding:12px;border-radius:99px;font-weight:700'>🗑 Ke Sampah</button></div>"
+    + "</div>";
+  document.body.appendChild(modal);
+  modal.addEventListener("click", function(e){ if(e.target === modal) tutupStory(); });
+  document.getElementById("btnTutupStory").addEventListener("click", tutupStory);
+  document.getElementById("btnStoryBuka").addEventListener("click", function(){ tutupStory(); bukaProyek(id); });
+  document.getElementById("btnStoryHapus").addEventListener("click", function(){ hapusProyek(id); });
+  modal.querySelectorAll("[data-hapusfile]").forEach(b => b.addEventListener("click", ()=>{ let f = b.getAttribute("data-hapusfile"); tutupStory(); hapusFile(f); }));
+}
+function tutupStory(){ let m = document.getElementById("storyModal"); if(m) m.remove(); }
 
 function renderDaftarProyek(){
   let box = document.getElementById("daftarProyek"); if(!box) return; box.innerHTML = "";
+  box.style.display = "flex"; box.style.flexDirection = "column"; box.style.gap = "8px";
   App.proyek.forEach(p => {
     let jml = Object.keys(p.files || {}).length;
     let jmlTerisi = Object.keys(p.files || {}).filter(k => p.files[k] && p.files[k].trim() !== "").length;
+    let wrap = document.createElement("div");
+    wrap.style.cssText = "display:flex;align-items:center;gap:6px;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:8px";
+    if(p.id === App.idProyekAktif) wrap.style.borderColor = "#8A9A7B";
     let b = document.createElement("button");
-    b.textContent = (p.id === App.idProyekAktif ? "● " : "") + p.nama + " (" + jmlTerisi + " terisi / " + jml + " file)";
+    b.textContent = (p.id === App.idProyekAktif ? "● " : "") + p.nama + " (" + jmlTerisi + " / " + jml + " file)";
     b.className = p.id === App.idProyekAktif ? "tab active" : "tab";
+    b.style.flex = "1"; b.style.textAlign = "left";
     b.addEventListener("click", () => bukaProyek(p.id));
-    box.appendChild(b);
+    let btnStory = document.createElement("button");
+    btnStory.textContent = "📖 Story"; btnStory.className = "tab"; btnStory.style.flexShrink = "0";
+    btnStory.addEventListener("click", (e)=>{ e.stopPropagation(); lihatStoryProyek(p.id); });
+    let btnHapus = document.createElement("button");
+    btnHapus.textContent = "🗑"; btnHapus.className = "tab"; btnHapus.style.flexShrink = "0";
+    btnHapus.addEventListener("click", (e)=>{ e.stopPropagation(); hapusProyek(p.id); });
+    wrap.appendChild(b); wrap.appendChild(btnStory); wrap.appendChild(btnHapus);
+    box.appendChild(wrap);
   });
-  let tambah = document.createElement("button"); tambah.textContent = "+ Proyek Baru"; tambah.className = "tab add"; tambah.addEventListener("click", () => buatProyekBaru()); box.appendChild(tambah);
+  let tambah = document.createElement("button"); tambah.textContent = "+ Proyek Baru"; tambah.className = "tab add"; tambah.style.alignSelf = "flex-start"; tambah.addEventListener("click", () => buatProyekBaru()); box.appendChild(tambah);
+  let btnSampah = document.createElement("button");
+  btnSampah.textContent = "🗑 Tong Sampah Proyek ("+(App.sampah||[]).length+")";
+  btnSampah.className = "tab"; btnSampah.style.alignSelf = "flex-start";
+  btnSampah.addEventListener("click", lihatTongSampah);
+  box.appendChild(btnSampah);
+  let btnSampahFile = document.createElement("button");
+  btnSampahFile.textContent = "🗑 Tong Sampah File ("+(App.sampahFile||[]).length+")";
+  btnSampahFile.className = "tab"; btnSampahFile.style.alignSelf = "flex-start";
+  btnSampahFile.addEventListener("click", lihatTongSampahFile);
+  box.appendChild(btnSampahFile);
 }
 
-// ---------- Simpan ke HP (IndexedDB) ----------
+// ---------- IndexedDB ----------
 let DB = null; let DB_JANJI = null;
-function bukaDB(){ if(DB) return Promise.resolve(DB); if(DB_JANJI) return DB_JANJI; DB_JANJI = new Promise((res, rej)=>{ let req = indexedDB.open("KodingKamuDB", 1); req.onupgradeneeded = ()=>{ if(!req.result.objectStoreNames.contains("files")) req.result.createObjectStore("files"); }; req.onsuccess = ()=>{ DB = req.result; res(DB); }; req.onerror = ()=>rej(req.error); }); return DB_JANJI; }
-async function simpanDB(){ try{ let editor = document.getElementById("codeBos"); if(editor && App.activeFile) App.files[App.activeFile] = editor.value; simpanProyekAktif(); let db = await bukaDB(); let tx = db.transaction("files","readwrite"); let store = tx.objectStore("files"); store.put(App.files, "proyek_terakhir"); store.put(App.activeFile, "file_aktif"); }catch(e){} }
+function bukaDB(){
+  if(DB) return Promise.resolve(DB);
+  if(DB_JANJI) return DB_JANJI;
+  DB_JANJI = new Promise((res, rej)=>{
+    let req = indexedDB.open(DB_NAMA_BARU, 1);
+    req.onupgradeneeded = ()=>{ if(!req.result.objectStoreNames.contains("files")) req.result.createObjectStore("files"); };
+    req.onsuccess = async ()=>{
+      DB = req.result;
+      try{
+        let sudah = localStorage.getItem("mavix_migrasi_db");
+        if(!sudah){
+          let dataLama = await new Promise((r)=>{
+            try{
+              let req2 = indexedDB.open(DB_NAMA_LAMA, 1);
+              req2.onsuccess = ()=>{
+                try{
+                  let db2 = req2.result;
+                  if(!db2.objectStoreNames.contains("files")){ r(null); return; }
+                  let tx = db2.transaction("files","readonly");
+                  let q = tx.objectStore("files").get("proyek_terakhir");
+                  q.onsuccess = ()=>r(q.result); q.onerror = ()=>r(null);
+                }catch(e){ r(null); }
+              };
+              req2.onerror = ()=>r(null);
+            }catch(e){ r(null); }
+          });
+          if(dataLama){ let tx = DB.transaction("files","readwrite"); tx.objectStore("files").put(dataLama, "proyek_terakhir"); }
+          localStorage.setItem("mavix_migrasi_db","1");
+        }
+      }catch(e){}
+      res(DB);
+    };
+    req.onerror = ()=>rej(req.error);
+  });
+  return DB_JANJI;
+}
+async function simpanDB(){
+  try{
+    let editor = document.getElementById("codeBos");
+    if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
+    let db = await bukaDB();
+    let tx = db.transaction("files","readwrite");
+    let store = tx.objectStore("files");
+    store.put(App.files, "proyek_terakhir");
+    store.put(App.activeFile, "file_aktif");
+  }catch(e){}
+}
 async function muatDB(){ try{ let db = await bukaDB(); return await new Promise((res)=>{ let tx = db.transaction("files","readonly"); let req = tx.objectStore("files").get("proyek_terakhir"); req.onsuccess = ()=>res(req.result || null); req.onerror = ()=>res(null); }); }catch(e){ return null; } }
 async function muatFileAktifDB(){ try{ let db = await bukaDB(); return await new Promise((res)=>{ let tx = db.transaction("files","readonly"); let req = tx.objectStore("files").get("file_aktif"); req.onsuccess = ()=>res(req.result || null); req.onerror = ()=>res(null); }); }catch(e){ return null; } }
-async function hapusSimpanan(){ if(!confirm("Hapus semua simpanan di HP ini? Semua proyek akan hilang.")) return; try{ let db = await bukaDB(); let tx = db.transaction("files","readwrite"); tx.objectStore("files").clear(); }catch(e){} App.proyek = []; App.idProyekAktif = ""; simpanDaftarProyek(); App.files = { "index.html": "<h1>Halo</h1>", "style.css": "body{font-family:sans-serif;padding:20px;}", "script.js": "console.log('jalan');", "data.json": "{}", "README.md": "# Proyek Saya" }; App.activeFile = "index.html"; renderTabs(); renderDaftarProyek(); let outputEl = document.getElementById("output"); if(outputEl) outputEl.textContent = "Simpanan dihapus."; tampilLayar('hasil'); }
-window.addEventListener("beforeunload", ()=>{ simpanDB(); });
+async function hapusSimpanan(){
+  if(!confirm("Hapus semua?\nMasuk Sampah, bisa pulihkan 30 hari.")) return;
+  try{
+    App.proyek.forEach(p => {
+      App.sampah.push({ id: p.id, nama: p.nama, tanggal: p.tanggal, tanggalHapus: new Date().toISOString(), files: JSON.parse(JSON.stringify(p.files)), fileAktif: p.fileAktif });
+    });
+  }catch(e){}
+  try{ let db = await bukaDB(); let tx = db.transaction("files","readwrite"); tx.objectStore("files").clear(); }catch(e){}
+  App.proyek = []; App.idProyekAktif = "";
+  simpanDaftarProyek();
+  App.files = fileDefault("Proyek Saya");
+  App.activeFile = "index.html"; isiTerakhirBackup = JSON.stringify(App.files);
+  renderTabs(); renderDaftarProyek();
+  let outputEl = document.getElementById("output"); if(outputEl) outputEl.textContent = "Semua masuk Sampah.";
+  tampilLayar('hasil');
+}
+window.addEventListener("beforeunload", ()=>{ try{ simpanProyekAktif(); }catch(e){} });
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden) simpanDB(); });
 
 // ---------- Backup ----------
-function unduhBackup(){ let editor = document.getElementById("codeBos"); if(editor && App.activeFile) App.files[App.activeFile] = editor.value; simpanProyekAktif(); let data = { tanggal: new Date().toISOString(), proyekAktif: App.idProyekAktif, daftarProyek: App.proyek }; let blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}); let a = document.createElement("a"); a.href = URL.createObjectURL(blob); let t = new Date(); a.download = "backup-semua-proyek-" + t.getFullYear() + "-" + (t.getMonth()+1) + "-" + t.getDate() + ".json"; a.click(); let outputEl = document.getElementById("output"); if(outputEl) outputEl.textContent = "Backup " + App.proyek.length + " proyek diunduh."; tampilLayar('hasil'); }
+function unduhBackup(){ let editor = document.getElementById("codeBos"); if(editor && App.activeFile) App.files[App.activeFile] = editor.value; simpanProyekAktif(); let data = { tanggal: new Date().toISOString(), proyekAktif: App.idProyekAktif, daftarProyek: App.proyek, tongSampah: App.sampah || [], tongSampahFile: App.sampahFile || [] }; let blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}); let a = document.createElement("a"); a.href = URL.createObjectURL(blob); let t = new Date(); a.download = "backup-semua-proyek-" + t.getFullYear() + "-" + (t.getMonth()+1) + "-" + t.getDate() + ".json"; a.click(); let outputEl = document.getElementById("output"); if(outputEl) outputEl.textContent = "Backup "+App.proyek.length+" proyek diunduh."; tampilLayar('hasil'); }
 function pulihkanBackup(file){
   if(!file) return; let reader = new FileReader(); reader.onload = function(){
     try{
       let data = JSON.parse(reader.result);
       if(data.daftarProyek){
-        if(!confirm("Ganti semua proyek dengan backup ini? "+data.daftarProyek.length+" proyek")) return;
-        App.proyek = data.daftarProyek; App.idProyekAktif = data.proyekAktif || App.proyek[0]?.id || "";
+        if(!confirm("Ganti semua proyek?\n"+data.daftarProyek.length+" proyek")) return;
+        App.proyek = data.daftarProyek; App.sampah = data.tongSampah || App.sampah || []; App.sampahFile = data.tongSampahFile || App.sampahFile || [];
+        App.idProyekAktif = data.proyekAktif || App.proyek[0]?.id || "";
         let p = App.proyek.find(x=>x.id===App.idProyekAktif) || App.proyek[0];
         if(p){ App.files = JSON.parse(JSON.stringify(p.files)); App.activeFile = p.fileAktif; }
       } else if(data.files){
-        if(!confirm("Ganti proyek ini dengan backup lama?")) return;
+        if(!confirm("Ganti proyek ini?")) return;
         App.files = data.files; App.activeFile = data.fileAktif && App.files[data.fileAktif] ? data.fileAktif : Object.keys(App.files)[0];
       } else throw new Error("bukan backup");
+      isiTerakhirBackup = JSON.stringify(App.files);
       simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB();
-      let outputEl = document.getElementById("output"); if(outputEl) outputEl.textContent = "Dipulihkan dari backup " + (data.tanggal||""); tampilLayar('hasil');
+      let outputEl = document.getElementById("output"); if(outputEl) outputEl.textContent = "Dipulihkan dari backup."; tampilLayar('hasil');
     }catch(e){ alert("File backup rusak"); }
   }; reader.readAsText(file);
 }
-async function simpanBackupVersi(){ try{ let editor = document.getElementById("codeBos"); if(editor && App.activeFile) App.files[App.activeFile] = editor.value; simpanProyekAktif(); let db = await bukaDB(); let lama = await new Promise((res)=>{ let tx = db.transaction("files","readonly"); let req = tx.objectStore("files").get("backup_versi"); req.onsuccess = ()=>res(req.result || []); req.onerror = ()=>res([]); }); lama.push({ tanggal: new Date().toISOString(), fileAktif: App.activeFile, files: JSON.parse(JSON.stringify(App.files)) }); if(lama.length > 5) lama = lama.slice(-5); let tx2 = db.transaction("files","readwrite"); tx2.objectStore("files").put(lama, "backup_versi"); }catch(e){} }
-// BARU - Pulihkan versi sekarang juga simpan ke daftar proyek, biar hasil Perbaiki tidak hilang
-async function pulihkanVersiTerakhir(){ try{ let db = await bukaDB(); let versi = await new Promise((res)=>{ let tx = db.transaction("files","readonly"); let req = tx.objectStore("files").get("backup_versi"); req.onsuccess = ()=>res(req.result || []); req.onerror = ()=>res([]); }); if(!versi.length){ alert("Belum ada backup versi"); return; } let terakhir = versi[versi.length-1]; if(!confirm("Pulihkan ke versi " + new Date(terakhir.tanggal).toLocaleString() + "?")) return; App.files = JSON.parse(JSON.stringify(terakhir.files)); App.activeFile = terakhir.fileAktif && App.files[terakhir.fileAktif] ? terakhir.fileAktif : Object.keys(App.files)[0]; simpanProyekAktif(); simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB(); let outputEl = document.getElementById("output"); if(outputEl) outputEl.textContent = "Dipulihkan ke versi " + new Date(terakhir.tanggal).toLocaleString(); tampilLayar('hasil'); }catch(e){ alert("Gagal pulihkan versi"); } }
+async function simpanBackupVersi(){
+  try{
+    let editor = document.getElementById("codeBos");
+    if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
+    let db = await bukaDB();
+    let lama = await new Promise((res)=>{ let tx = db.transaction("files","readonly"); let req = tx.objectStore("files").get("backup_versi"); req.onsuccess = ()=>res(req.result || []); req.onerror = ()=>res([]); });
+    lama.push({ tanggal: new Date().toISOString(), fileAktif: App.activeFile, files: JSON.parse(JSON.stringify(App.files)) });
+    if(lama.length > 5) lama = lama.slice(-5);
+    let tx2 = db.transaction("files","readwrite"); tx2.objectStore("files").put(lama, "backup_versi");
+  }catch(e){}
+}
+async function pulihkanVersiTerakhir(){
+  try{
+    let db = await bukaDB();
+    let versi = await new Promise((res)=>{ let tx = db.transaction("files","readonly"); let req = tx.objectStore("files").get("backup_versi"); req.onsuccess = ()=>res(req.result || []); req.onerror = ()=>res([]); });
+    if(!versi.length){ alert("Belum ada backup versi"); return; }
+    let terakhir = versi[versi.length-1];
+    if(!confirm("Pulihkan ke versi "+new Date(terakhir.tanggal).toLocaleString()+"?")) return;
+    await simpanBackupVersi();
+    App.files = JSON.parse(JSON.stringify(terakhir.files));
+    App.activeFile = terakhir.fileAktif && App.files[terakhir.fileAktif] ? terakhir.fileAktif : Object.keys(App.files)[0];
+    isiTerakhirBackup = JSON.stringify(App.files);
+    simpanProyekAktif(); simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB();
+    let outputEl = document.getElementById("output"); if(outputEl) outputEl.textContent = "Dipulihkan ke versi " + new Date(terakhir.tanggal).toLocaleString(); tampilLayar('hasil');
+  }catch(e){ alert("Gagal pulihkan versi"); }
+}
 
-// ---------- Simpan Otomatis ----------
-setInterval(()=>{ let isiSekarang = JSON.stringify(App.files||{}); if(isiSekarang !== isiTerakhirBackup){ isiTerakhirBackup = isiSekarang; simpanBackupVersi(); } }, 5 * 60 * 1000);
+setInterval(()=>{
+  let isiSekarang = "";
+  try{
+    let editor = document.getElementById("codeBos");
+    if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
+    isiSekarang = JSON.stringify(App.files||{});
+  }catch(e){}
+  if(isiSekarang && isiSekarang !== isiTerakhirBackup){
+    isiTerakhirBackup = isiSekarang;
+    simpanBackupVersi();
+  }
+}, 5 * 60 * 1000);
 setInterval(()=>{ simpanProyekAktif(); }, 5000);
