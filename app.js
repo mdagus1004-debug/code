@@ -1,6 +1,7 @@
-// ================= app.js - FIXED LENGKAP =================
+// ================= app.js - FIXED LENGKAP + FIX DOBEL =================
 // FIX: semua let di luar fungsi jadi var, biar tidak bentrok sama proyek.js
 // FIX: semua panggilan ke fungsi file lain dikasih pengaman typeof
+// FIX DOBEL: renderTabs() tidak lagi render ke fileTabsDiskusi
 if (!window.App) {
   window.App = {
     files: {},
@@ -260,7 +261,7 @@ function renderTabs() {
   try{ tampilNamaProyek(); }catch(e){}
   if (typeof renderProyekBar === "function") renderProyekBar();
   renderTabsKe("fileTabs");
-  renderTabsKe("fileTabsDiskusi");
+  // FIX DOBEL: renderTabsKe("fileTabsDiskusi") DIHAPUS
   if (editor) editor.value = App.files[App.activeFile] || "";
   updateInfo(); updateTombolUndo(); cekSyntaxOtomatis();
 }
@@ -548,7 +549,6 @@ function jalankanLua() {
     tampilLayar('hasil');
   } catch (e) { tampilkanError("Error Lua: " + e.message); }
 }
-// FIX UTAMA: ini tadinya let, bentrok sama proyek.js. Sekarang var, boleh dobel.
 var sedangModePintar = false;
 function gantiProyek(mode) {
   App.proyekMode = mode;
@@ -738,6 +738,5 @@ function pakaiTemplate5(jenis) {
   if (typeof renderDaftarProyek === "function") renderDaftarProyek();
   try { if (typeof isiTerakhirBackup !== "undefined") isiTerakhirBackup = JSON.stringify(App.files); } catch (e) {}
 })();
-// FIX: jangan langsung panggil kalau fungsi belum ada
 if (typeof updateDiskusiInfo === "function") updateDiskusiInfo();
 updateTombolUndo();
