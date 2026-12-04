@@ -169,40 +169,52 @@ function tampilLoadingPython(tampil, teks, persen){
 }
 
 // ---------- File dan Tab ----------
+// KUNCI: Tekan nama file = langsung edit, tanpa tombol pensil, tanpa konfirmasi
+function editNamaFileLangsung(name){
+  let baru = prompt("Ganti nama " + name + " jadi apa?", name);
+  if(!baru) return;
+  baru = baru.trim();
+  if(!baru || baru === name) return;
+  if(!baru.includes(".")){ alert("Harus ada titiknya, contoh: player.js"); return; }
+  if(baru in App.files){ alert("Nama " + baru + " sudah dipakai"); return; }
+  App.files[baru] = App.files[name];
+  delete App.files[name];
+  if(App.activeFile === name) App.activeFile = baru;
+  renderTabs(); simpanDB();
+}
+
 function getFileTerisi(){ return Object.keys(App.files).filter(n => App.files[n] && App.files[n].trim() !== ""); }
 function renderTabs(){
   tampilNamaProyek();
   let tabsEl = document.getElementById("fileTabs");
   if(!tabsEl) return; tabsEl.innerHTML="";
 
-  // NOMOR 1: Tombol + File paling depan
+  // KUNCI 1: Tombol + File paling depan
   let tambah = document.createElement("button");
   tambah.textContent = "+ File";
   tambah.className = "tab add";
   tambah.addEventListener("click", addFile);
   tabsEl.appendChild(tambah);
 
-  // NOMOR 2 dan seterusnya: Daftar file
+  // Daftar file
   const tampil = Object.keys(App.files);
   tampil.forEach(name=>{
     let wrap = document.createElement("span");
     wrap.className = "file-tab-wrap";
     let b=document.createElement("button"); b.textContent=name; b.className = name===App.activeFile ? "tab active" : "tab";
+    b.title = "Klik untuk buka, klik 2x untuk ganti nama";
+    // Klik 1x = buka file
     b.addEventListener("click", ()=>{ saveEditor(); App.activeFile=name; editor.value=App.files[name]; updateInfo(); renderTabs(); simpanDB(); undoStack=[]; redoStack=[]; updateTombolUndo(); cekSyntaxOtomatis(); });
+    // KUNCI: Klik 2x pada nama = langsung edit nama
+    b.addEventListener("dblclick", (e)=>{
+      e.stopPropagation();
+      editNamaFileLangsung(name);
+    });
+    // Klik kanan tetap bisa kelola (cadangan)
     b.addEventListener("contextmenu", (e)=>{ e.preventDefault(); manageFile(name); });
     wrap.appendChild(b);
 
-    // Tombol Rename - selalu kelihatan
-    let tombolRename = document.createElement("button");
-    tombolRename.textContent = "✏️";
-    tombolRename.title = "Ganti nama "+name;
-    tombolRename.className = "btn-hapus-file";
-    tombolRename.addEventListener("click", (e)=>{
-      e.stopPropagation();
-      if(typeof gantiNamaFile === "function") gantiNamaFile(name);
-      else manageFile(name);
-    });
-    wrap.appendChild(tombolRename);
+    // KUNCI: Tombol pensil ✏️ DIHAPUS, tidak dibuat lagi
 
     if(name === "index.html"){
       let kunci = document.createElement("span");
@@ -262,21 +274,10 @@ function manageFile(name){
   else pesan += ", Batal = Batal";
   let pilih = confirm(pesan);
   if(pilih){
-    if(typeof gantiNamaFile === "function") gantiNamaFile(name);
-    else {
-      let baru=prompt("Nama baru untuk "+name);
-      if(!baru||!baru.includes(".")){ alert("Harus ada titiknya"); return; }
-      if(baru in App.files){ alert("Nama "+baru+" sudah dipakai"); return; }
-      App.files[baru]=App.files[name]; delete App.files[name];
-      if(App.activeFile===name) App.activeFile=baru; renderTabs(); simpanDB();
-    }
+    editNamaFileLangsung(name);
   } else {
     if(name === "index.html") return;
     if(typeof hapusFile === "function") hapusFile(name);
-    else {
-      if(!confirm("Hapus "+name+"?")) return;
-      delete App.files[name]; App.activeFile=Object.keys(App.files)[0]; renderTabs(); simpanDB();
-    }
   }
 }
 function kembalikanFileTerhapus(){
@@ -439,7 +440,40 @@ function pakaiTemplate5(jenis){
   if(jenis==="kalkulator"){ App.files={ "index.html":"<!DOCTYPE html><html><head><link rel='stylesheet' href='style.css'></head><body><h2>Kalkulator</h2><input id='a' type='number' placeholder='Angka 1'><input id='b' type='number' placeholder='Angka 2'><br><button id='btnTambah'>+</button><button id='btnKurang'>-</button><button id='btnKali'>x</button><button id='btnBagi'>:</button><p id='hasil'>Hasil: -</p></body></html>", "style.css":"body{font-family:sans-serif;text-align:center;padding:20px}input{padding:10px;margin:4px}button{padding:10px 16px;margin:4px}", "script.js":"function hitung(op){let a=Number(document.getElementById('a').value);let b=Number(document.getElementById('b').value);let h=0;if(op==='+')h=a+b;if(op==='-')h=a-b;if(op==='*')h=a*b;if(op==='/')h=a/b;document.getElementById('hasil').textContent='Hasil: '+h}document.getElementById('btnTambah').onclick=function(){hitung('+')};document.getElementById('btnKurang').onclick=function(){hitung('-')};document.getElementById('btnKali').onclick=function(){hitung('*')};document.getElementById('btnBagi').onclick=function(){hitung('/')};", "data.json":'{}', "README.md":"# Kalkulator" }; }
   App.activeFile="index.html"; renderTabs(); simpanDB(); jalankan();
 }
-(function(){ let s=document.getElementById("symbols"); if(!s) return; ["<",">","{","}","(",")","[","]",";","=","\"","'","/","_","-"].forEach(ch=>{ let b=document.createElement("button"); b.textContent=ch; b.addEventListener("click", ()=>{ simpanUndo(); let pos=editor.selectionStart; editor.value=editor.value.slice(0,pos)+ch+editor.value.slice(pos); editor.focus(); editor.selectionStart=editor.selectionEnd=pos+1; saveEditor(); simpanDB(); }); s.appendChild(b); }); })();
+
+// ---------- Simbol Pop-up: KUNCI 3 & 4 ----------
+// Tempat ketik lebar penuh, simbol tidak makan tempat.
+// Tombol #btnSimbol di index.html, panel #panelSimbol, isi #symbols
+(function(){
+  let panel = document.getElementById("panelSimbol");
+  let tombol = document.getElementById("btnSimbol");
+  let wadah = document.getElementById("symbols");
+  if(!wadah) return;
+  wadah.innerHTML = "";
+  ["<",">","{","}","(",")","[","]",";","=","\"","'","/","_","-"].forEach(ch=>{
+    let b=document.createElement("button");
+    b.textContent=ch;
+    b.type="button";
+    b.addEventListener("click", ()=>{
+      simpanUndo();
+      if(!editor) return;
+      let pos=editor.selectionStart;
+      editor.value=editor.value.slice(0,pos)+ch+editor.value.slice(pos);
+      editor.focus();
+      editor.selectionStart=editor.selectionEnd=pos+1;
+      saveEditor(); simpanDB();
+      // KUNCI: setelah tekan 1 simbol, panel langsung hilang sendiri
+      if(panel) panel.style.display = "none";
+    });
+    wadah.appendChild(b);
+  });
+  if(tombol && panel){
+    tombol.addEventListener("click", ()=>{
+      let buka = panel.style.display === "none" || panel.style.display === "";
+      panel.style.display = buka ? "grid" : "none";
+    });
+  }
+})();
 
 // ---------- Mulai Aplikasi ----------
 (async()=>{
