@@ -56,9 +56,8 @@ function tampilNamaProyek(){
   if(infoTop) infoTop.textContent = nama;
 }
 
-// ---------- BARU: Lompat ke Error ----------
+// ---------- Lompat ke Error ----------
 let lokasiErrorTerakhir = null;
-
 function loncatKeError(){
   if(!lokasiErrorTerakhir || !editor) return;
   let baris = lokasiErrorTerakhir.baris || 1;
@@ -67,32 +66,20 @@ function loncatKeError(){
   if(baris < 1) baris = 1;
   if(baris > semuaBaris.length) baris = semuaBaris.length;
   let pos = 0;
-  for(let i = 0; i < baris - 1; i++){
-    pos += (semuaBaris[i] || "").length + 1;
-  }
+  for(let i = 0; i < baris - 1; i++){ pos += (semuaBaris[i] || "").length + 1; }
   pos += (kolom - 1);
   if(typeof tampilLayar === "function") tampilLayar('kode');
   editor.focus();
   editor.selectionStart = pos;
   editor.selectionEnd = pos + (lokasiErrorTerakhir.panjangKata || 1);
-  setTimeout(()=>{
-    let tinggiSatuBaris = 24;
-    editor.scrollTop = Math.max(0, (baris * tinggiSatuBaris) - 120);
-  }, 50);
+  setTimeout(()=>{ let tinggiSatuBaris = 24; editor.scrollTop = Math.max(0, (baris * tinggiSatuBaris) - 120); }, 50);
   updateNomorBaris();
   updateInfo();
 }
-
 setTimeout(()=>{
   let statusEl = document.getElementById("statusSyntax");
-  if(statusEl){
-    statusEl.style.cursor = "pointer";
-    statusEl.addEventListener("click", function(){ loncatKeError(); });
-  }
-  if(outputEl){
-    outputEl.style.cursor = "pointer";
-    outputEl.addEventListener("click", function(){ loncatKeError(); });
-  }
+  if(statusEl){ statusEl.style.cursor = "pointer"; statusEl.addEventListener("click", function(){ loncatKeError(); }); }
+  if(outputEl){ outputEl.style.cursor = "pointer"; outputEl.addEventListener("click", function(){ loncatKeError(); }); }
   let wadahTombol = document.getElementById("tombolErrorHasil");
   if(wadahTombol && !document.getElementById("btnLoncatError")){
     let b = document.createElement("button");
@@ -187,6 +174,15 @@ function renderTabs(){
   tampilNamaProyek();
   let tabsEl = document.getElementById("fileTabs");
   if(!tabsEl) return; tabsEl.innerHTML="";
+
+  // NOMOR 1: Tombol + File paling depan
+  let tambah = document.createElement("button");
+  tambah.textContent = "+ File";
+  tambah.className = "tab add";
+  tambah.addEventListener("click", addFile);
+  tabsEl.appendChild(tambah);
+
+  // NOMOR 2 dan seterusnya: Daftar file
   const tampil = Object.keys(App.files);
   tampil.forEach(name=>{
     let wrap = document.createElement("span");
@@ -195,6 +191,19 @@ function renderTabs(){
     b.addEventListener("click", ()=>{ saveEditor(); App.activeFile=name; editor.value=App.files[name]; updateInfo(); renderTabs(); simpanDB(); undoStack=[]; redoStack=[]; updateTombolUndo(); cekSyntaxOtomatis(); });
     b.addEventListener("contextmenu", (e)=>{ e.preventDefault(); manageFile(name); });
     wrap.appendChild(b);
+
+    // Tombol Rename - selalu kelihatan
+    let tombolRename = document.createElement("button");
+    tombolRename.textContent = "✏️";
+    tombolRename.title = "Ganti nama "+name;
+    tombolRename.className = "btn-hapus-file";
+    tombolRename.addEventListener("click", (e)=>{
+      e.stopPropagation();
+      if(typeof gantiNamaFile === "function") gantiNamaFile(name);
+      else manageFile(name);
+    });
+    wrap.appendChild(tombolRename);
+
     if(name === "index.html"){
       let kunci = document.createElement("span");
       kunci.textContent = "🔒";
@@ -211,7 +220,6 @@ function renderTabs(){
     }
     tabsEl.appendChild(wrap);
   });
-  let add=document.createElement("button"); add.textContent="+ File"; add.className="tab add"; add.addEventListener("click", addFile); tabsEl.appendChild(add);
   editor.value=App.files[App.activeFile]||""; updateInfo(); updateTombolUndo(); cekSyntaxOtomatis();
 }
 function updateInfo(){
@@ -232,7 +240,6 @@ function updateNomorBaris(){
   el.textContent = "Baris " + baris + " / " + jml + " • Kolom " + kolom + " • Huruf ke-" + hurufKe;
 }
 function saveEditor(){ if(App.activeFile && editor) App.files[App.activeFile]=editor.value; }
-
 let timerSimpan; let timerUndo; let timerCek;
 function onKetik(){
   saveEditor(); updateInfo();
@@ -255,9 +262,8 @@ function manageFile(name){
   else pesan += ", Batal = Batal";
   let pilih = confirm(pesan);
   if(pilih){
-    if(typeof gantiNamaFile === "function"){
-      gantiNamaFile(name);
-    } else {
+    if(typeof gantiNamaFile === "function") gantiNamaFile(name);
+    else {
       let baru=prompt("Nama baru untuk "+name);
       if(!baru||!baru.includes(".")){ alert("Harus ada titiknya"); return; }
       if(baru in App.files){ alert("Nama "+baru+" sudah dipakai"); return; }
@@ -289,9 +295,7 @@ function bersihkan(){ simpanUndo(); if(!confirm("Hapus isi file "+App.activeFile
 function cekSemuaFileDenganParserBrowser(){
   if(typeof cekSemuaFileSebelumJalan === "function"){
     let hasilSemua = cekSemuaFileSebelumJalan();
-    if(!hasilSemua.aman){
-      return { aman: false, file: hasilSemua.file, baris: hasilSemua.baris, kolom: 1, kataSalah: "", kataBetul: "", pesan: hasilSemua.pesan, contohSalah: "", contohBetul: "", sumber: "parser-browser" };
-    }
+    if(!hasilSemua.aman){ return { aman: false, file: hasilSemua.file, baris: hasilSemua.baris, kolom: 1, kataSalah: "", kataBetul: "", pesan: hasilSemua.pesan, contohSalah: "", contohBetul: "", sumber: "parser-browser" }; }
     return { aman: true, baris: 0, pesan: "Aman" };
   }
   let namaFiles = Object.keys(App.files || {});
@@ -299,18 +303,12 @@ function cekSemuaFileDenganParserBrowser(){
     let isi = App.files[nama] || "";
     if(!isi.trim()) continue;
     let hasilParser = null;
-    if(typeof cekDenganParserBrowser === "function"){
-      hasilParser = cekDenganParserBrowser(isi, nama);
-    }
-    if(hasilParser && !hasilParser.aman){
-      return { aman: false, file: nama, baris: hasilParser.baris, kolom: 1, kataSalah: "", kataBetul: "", pesan: hasilParser.pesan, contohSalah: "", contohBetul: "", sumber: "parser-browser" };
-    }
+    if(typeof cekDenganParserBrowser === "function"){ hasilParser = cekDenganParserBrowser(isi, nama); }
+    if(hasilParser && !hasilParser.aman){ return { aman: false, file: nama, baris: hasilParser.baris, kolom: 1, kataSalah: "", kataBetul: "", pesan: hasilParser.pesan, contohSalah: "", contohBetul: "", sumber: "parser-browser" }; }
   }
   return { aman: true, baris: 0, pesan: "Aman" };
 }
-
 let paksaJalan = false;
-
 function jalankan(paksa){
   saveEditor(); simpanDB();
   sembunyikanErrorPreview();
@@ -330,14 +328,9 @@ function jalankan(paksa){
     let semuaBaris = (editor.value || "").split("\n");
     let isiBarisSalah = semuaBaris[(cek.baris || 1) - 1] || "";
     let teks = "❌ Ada error!\n\nFile: " + fileError + "\nBaris: " + cek.baris + ", Kolom: " + (cek.kolom || 1) + "\nLokasi seperti GitHub: " + cek.baris + ":" + (cek.kolom || 1) + "\nKata yang salah: " + cek.kataSalah + (cek.kataBetul ? "\nYang betul: " + cek.kataBetul : "") + "\n\nArtinya: " + cek.pesan + "\n\nContoh salah: " + cek.contohSalah + "\nContoh betul: " + cek.contohBetul;
-    if(isiBarisSalah){
-      teks += "\n\nIsi barisnya:\n" + isiBarisSalah + "\n" + " ".repeat(Math.max(0, (cek.kolom || 1) - 1)) + "^ di sini, huruf ke-" + (cek.kolom || 1);
-    }
+    if(isiBarisSalah){ teks += "\n\nIsi barisnya:\n" + isiBarisSalah + "\n" + " ".repeat(Math.max(0, (cek.kolom || 1) - 1)) + "^ di sini, huruf ke-" + (cek.kolom || 1); }
     teks += "\n\nKalau kamu yakin kodenya benar, pencet tombol Tetap Jalankan di bawah.";
-    if(outputEl){
-      outputEl.textContent = teks;
-      outputEl.onclick = function(){ loncatKeError(); };
-    }
+    if(outputEl){ outputEl.textContent = teks; outputEl.onclick = function(){ loncatKeError(); }; }
     let indo = document.getElementById("indoBox");
     if(indo){ indo.style.display = "block"; indo.textContent = teks; indo.style.cursor = "pointer"; indo.onclick = function(){ loncatKeError(); }; }
     let tombol = document.getElementById("tombolErrorHasil");
@@ -347,11 +340,7 @@ function jalankan(paksa){
         let b = document.createElement("button");
         b.id = "btnPaksaJalan";
         b.textContent = "▶ Tetap Jalankan";
-        b.addEventListener("click", function(){
-          paksaJalan = true;
-          jalankan(true);
-          setTimeout(function(){ paksaJalan = false; }, 500);
-        });
+        b.addEventListener("click", function(){ paksaJalan = true; jalankan(true); setTimeout(function(){ paksaJalan = false; }, 500); });
         tombol.appendChild(b);
       }
     }
@@ -361,9 +350,7 @@ function jalankan(paksa){
   paksaJalan = false;
   try{ errorTerakhir = ""; }catch(e){}
   lokasiErrorTerakhir = null;
-  if(cek && cek.aman && cek.sumber === "peringatan-typo"){
-    if(outputEl) outputEl.textContent = "⚠️ Baris " + cek.baris + ": " + cek.pesan + "\nTetap menjalankan...";
-  }
+  if(cek && cek.aman && cek.sumber === "peringatan-typo"){ if(outputEl) outputEl.textContent = "⚠️ Baris " + cek.baris + ": " + cek.pesan + "\nTetap menjalankan..."; }
   if(App.proyekMode==="1"){ if(App.activeFile.endsWith(".py")) return jalankanPython(); if(App.activeFile.endsWith(".lua")) return jalankanLua(); if(App.activeFile.endsWith(".js")) return jalankanJS1File(); if(outputEl) outputEl.textContent="Mode 1 File tidak bisa ditampilkan sebagai web."; tampilLayar('hasil'); return; }
   if(App.activeFile.endsWith(".py")) return jalankanPython(); if(App.activeFile.endsWith(".lua")) return jalankanLua();
   let html=App.files["index.html"]||"<h1>Belum ada index.html</h1>";
@@ -371,17 +358,7 @@ function jalankan(paksa){
   let js=Object.keys(App.files).filter(n=>n.endsWith(".js")).map(n=>App.files[n]).join("\n");
   let gabung = html.replace(/<script[^>]*src=["'][^"']+["'][^>]*><\/script>/gi, "");
   if(gabung.includes("</head>")) gabung=gabung.replace("</head>","<style>"+css+"</style></head>"); else gabung="<style>"+css+"</style>"+gabung;
-  let jsAman = "<script>\n" +
-    "window.onerror=function(m, src, baris, kolom, err){\n" +
-    "  let teks = String(m || 'Error di preview');\n" +
-    "  let stack = err && err.stack ? String(err.stack) : '';\n" +
-    "  parent.postMessage({type:'err', msg: teks, baris: baris || 0, kolom: kolom || 0, stack: stack}, '*');\n" +
-    "  return true;\n" +
-    "};\n" +
-    "window.addEventListener('unhandledrejection', function(e){\n" +
-    "  parent.postMessage({type:'err', msg: 'Janji gagal: ' + String(e.reason || ''), baris: 0, kolom: 0, stack: ''}, '*');\n" +
-    "});\n" +
-    js + "\n</script>";
+  let jsAman = "<script>\n" + "window.onerror=function(m, src, baris, kolom, err){\n" + "  let teks = String(m || 'Error di preview');\n" + "  let stack = err && err.stack ? String(err.stack) : '';\n" + "  parent.postMessage({type:'err', msg: teks, baris: baris || 0, kolom: kolom || 0, stack: stack}, '*');\n" + "  return true;\n" + "};\n" + "window.addEventListener('unhandledrejection', function(e){\n" + "  parent.postMessage({type:'err', msg: 'Janji gagal: ' + String(e.reason || ''), baris: 0, kolom: 0, stack: ''}, '*');\n" + "});\n" + js + "\n</script>";
   if(gabung.includes("</body>")) gabung=gabung.replace("</body>", jsAman + "</body>"); else gabung += jsAman;
   if(previewEl) previewEl.srcdoc=gabung; if(previewWrap) previewWrap.style.display="block"; if(outputEl) outputEl.textContent="Jalankan Web berhasil. File terisi: "+getFileTerisi().join(", ");
   tampilLayar('preview');
@@ -391,13 +368,9 @@ window.addEventListener("message", (e)=>{
     let msg = String(e.data.msg || "Error di Preview");
     let rendah = msg.toLowerCase();
     let arti = msg;
-    if(rendah.includes("cannot read properties") && rendah.includes("null")){
-      arti = "Ada elemen yang tidak ketemu. Mungkin id di HTML salah, atau id di JS salah. Cek getElementById kamu. Pastikan id di HTML sama persis dengan id di JS.";
-    } else if(rendah.includes("is not defined")){
-      arti = msg + ". Mungkin nama function atau variabel belum dibuat, atau salah ketik namanya.";
-    } else if(rendah.includes("cannot read properties")){
-      arti = "Ada yang belum ada tapi sudah dipakai di preview. Cek id dan variabel kamu.";
-    }
+    if(rendah.includes("cannot read properties") && rendah.includes("null")){ arti = "Ada elemen yang tidak ketemu. Mungkin id di HTML salah, atau id di JS salah. Cek getElementById kamu. Pastikan id di HTML sama persis dengan id di JS."; }
+    else if(rendah.includes("is not defined")){ arti = msg + ". Mungkin nama function atau variabel belum dibuat, atau salah ketik namanya."; }
+    else if(rendah.includes("cannot read properties")){ arti = "Ada yang belum ada tapi sudah dipakai di preview. Cek id dan variabel kamu."; }
     let teks = "❌ Error di Preview";
     if(e.data.baris) teks += " Baris " + e.data.baris;
     teks += ": " + arti;
@@ -416,11 +389,7 @@ async function jalankanPython(){
   tampilLayar('hasil');
   if(!pythonWorker){
     try{ pythonWorker = new Worker("worker.js"); }
-    catch(err){
-      tampilLoadingPython(false);
-      tampilkanError("Browser ini tidak dukung Worker: " + err.message + "\nCoba buka lewat GitHub Pages, jangan buka file langsung (file://).");
-      return;
-    }
+    catch(err){ tampilLoadingPython(false); tampilkanError("Browser ini tidak dukung Worker: " + err.message + "\nCoba buka lewat GitHub Pages, jangan buka file langsung (file://)."); return; }
     pythonWorker.onmessage = function(e){
       let data = e.data || {};
       if(data.tipe === "status"){ tampilLoadingPython(true, data.teks, data.persen); }
