@@ -36,6 +36,11 @@ body{background:#F2EEE7;color:#3A3733;min-height:100dvh;display:flex;flex-direct
 .files-head{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin:0 4px 6px;color:#4A463F}
 #fileTabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
 #fileTabs::-webkit-scrollbar{display:none}
+#fileTabs .file-tab-wrap{display:inline-flex;align-items:center;gap:2px;background:transparent;border-radius:99px;padding:2px 2px 2px 8px;margin-right:4px;flex-shrink:0}
+#fileTabs .file-tab-wrap .tab{border:none;background:transparent;padding:8px 4px}
+#fileTabs .file-tab-wrap .tab.active{background:transparent;color:#4A463F}
+#fileTabs .file-tab-wrap:has(.tab.active){background:#E8E0D5}
+#fileTabs .file-tab-wrap .btn-hapus-file{border:none;background:#fff;border-radius:99px;width:22px;height:22px;font-size:11px;cursor:pointer;color:#8A4A3A;flex-shrink:0}
 .tab{white-space:nowrap;border:1px solid #E0D9CE;background:#FDFBF7;padding:8px 12px;border-radius:999px;font-size:12px;cursor:pointer;flex-shrink:0;color:#4A463F}
 .tab.active{background:#8A9A7B;color:#fff;border-color:#8A9A7B;font-weight:700}
 .tab.add{border-style:dashed}
@@ -84,7 +89,6 @@ body.mode-diskusi .bottom{display:none!important}
 body.mode-preview .bottom .ask-row{display:none!important}
 body.mode-preview #pilihanModel,body.mode-preview #keteranganModel,body.mode-preview .hint{display:none!important}
 body.mode-hasil .bottom .run-btn,body.mode-hasil .bottom .hint{display:none!important}
-/* BOTTOM - ZONA JEMPOL */
 .bottom{background:#FDFBF7;border-top:1px solid #E8E0D5;padding:10px 12px calc(10px + env(safe-area-inset-bottom));flex-shrink:0}
 #undoRow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 #undoRow button{border:1px solid #E0D9CE;background:#FDFBF7;padding:10px 6px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;flex:1;white-space:nowrap;color:#4A463F}
@@ -96,7 +100,6 @@ body.mode-hasil .bottom .run-btn,body.mode-hasil .bottom .hint{display:none!impo
 #stopRow{display:none;justify-content:center;margin-top:6px}
 #stopRow button{border:1px solid #E0D9CE;background:#FDFBF7;padding:6px 12px;border-radius:999px;color:#4A463F}
 .hint{font-size:11px;color:#9A938A;text-align:center;margin-top:6px}
-/* WINDOWS FLYOUT */
 #bawahLainnya{display:none;overflow:hidden}
 #bawahLainnya.open{display:block}
 #bawahLainnya.open > *{animation:naikWindows .35s cubic-bezier(.2,.9,.3,1.2) both}
@@ -132,7 +135,9 @@ body.dark .run-btn,body.dark .ask-row button{background:#8A9A7B;color:#fff}
 body.dark .diskusi-input button{background:#3A3733;color:#E8E0D5;border-color:#55504A}
 body.dark .diskusi-input button:active,body.dark .diskusi-input button.tekan{background:#8A9A7B!important;color:#fff!important;border-color:#8A9A7B!important}
 body.dark #loadingPython{background:#33302B;border-color:#4A463F}
-/* LAPTOP */
+body.dark #fileTabs .file-tab-wrap{background:#3A3733;border-color:#55504A}
+body.dark #fileTabs .file-tab-wrap:has(.tab.active){background:#8A9A7B}
+body.dark #fileTabs .file-tab-wrap .btn-hapus-file{background:#55504A;color:#fff}
 @media (min-width:768px){
 body{max-width:1100px;margin:0 auto;border-left:1px solid #E8E0D5;border-right:1px solid #E8E0D5;height:100dvh;overflow:hidden}
 .scrollArea{overflow-y:auto}
@@ -141,6 +146,9 @@ body{max-width:1100px;margin:0 auto;border-left:1px solid #E8E0D5;border-right:1
 .main{flex-direction:row}
 .files-bar{margin:0;width:220px;flex-shrink:0;border-radius:12px;padding:8px}
 #fileTabs{flex-direction:column;overflow:visible}
+#fileTabs .file-tab-wrap{width:100%;justify-content:space-between;background:#FDFBF7;border:1px solid #E0D9CE;margin-bottom:6px;padding:4px 4px 4px 10px}
+#fileTabs .file-tab-wrap:has(.tab.active){background:#8A9A7B}
+#fileTabs .file-tab-wrap:has(.tab.active) .tab{color:#fff}
 .tab{width:100%;text-align:left;border-radius:10px}
 #codeBos{margin-top:0;border-radius:12px;border:1px solid #E8E0D5;flex:1}
 .editor-col{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -187,7 +195,7 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <button id="btnJelaskanErrorMenu">💡 Jelaskan Error</button>
 <button id="btnPerbaikiSyntaxMenu">&lt;/&gt; Perbaiki Syntax</button>
 <button id="btnPerbaikiKodeMenu">✨ Perbaiki Kode</button>
-<button id="btnKembalikanFile">↩ Kembalikan File</button>
+<button id="btnKembalikanFile">🗑 Tong Sampah File</button>
 <button id="btnBagikan">🔗 Bagikan</button>
 <button id="btnBackup">💾 Backup Semua</button>
 <button id="btnDownload">⬇ Unduh File Ini</button>
