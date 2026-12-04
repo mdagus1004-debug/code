@@ -1,4 +1,4 @@
-// ================= app.js - FIXED =================
+// ================= app.js - FIXED 1-4 =================
 if (!window.App) {
   window.App = {
     files: {},
@@ -31,11 +31,13 @@ function tampilNamaProyek() {
   let jml = p ? Object.keys(p.files || App.files || {}).length : Object.keys(App.files || {}).length;
   let banner = document.getElementById("bannerProyek");
   if (banner) {
-    banner.textContent = "📁 Proyek: " + nama + " (" + jml + " file) ✏️";
+    // FIX 3: Pensil dihapus dari banner
+    banner.textContent = "📁 Proyek: " + nama + " (" + jml + " file)";
     banner.style.cursor = "pointer";
     banner.title = "Pencet untuk ganti nama proyek";
     banner.onclick = function () {
-      if (typeof gantiNamaProyek === "function") gantiNamaProyek(App.idProyekAktif);
+      if (typeof bukaPopupHapus === "function") bukaPopupHapus("proyek", App.idProyekAktif, nama);
+      else if (typeof gantiNamaProyek === "function") gantiNamaProyek(App.idProyekAktif);
     };
   }
   let info = document.getElementById("infoProyek");
@@ -240,9 +242,14 @@ function renderTabsKe(idEl) {
     } else {
       let x = document.createElement("button");
       x.textContent = "✕";
-      x.title = "Hapus " + name;
+      x.title = "Ubah / Hapus " + name;
       x.className = "btn-hapus-file";
-      x.addEventListener("click", (e) => { e.stopPropagation(); hapusFile(name); });
+      // FIX 1: File X buka popup Ubah / Hapus, bukan langsung hapus
+      x.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (typeof bukaPopupHapus === "function") bukaPopupHapus("file", name, name);
+        else if (typeof hapusFile === "function") hapusFile(name);
+      });
       wrap.appendChild(x);
     }
     tabsEl.appendChild(wrap);
@@ -301,7 +308,9 @@ function addFile() {
   if(typeof modePintarDariFile === "function") modePintarDariFile(name);
   renderTabs(); simpanDB();
 }
+// FIX 1: manageFile (klik kanan) juga pakai popup
 function manageFile(name) {
+  if (typeof bukaPopupHapus === "function") { bukaPopupHapus("file", name, name); return; }
   let pesan = "Kelola " + name + "?\nOK = Ganti Nama";
   if (name !== "index.html") pesan += ", Batal = Hapus File";
   else pesan += ", Batal = Batal";
