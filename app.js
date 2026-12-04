@@ -1,11 +1,3 @@
-// ================= app.js =================
-// File ini yang atur editor, tab file, dan jalankan
-// PERBAIKAN: renderProyekBarKe DIHAPUS dari sini, pindah ke proyek.js saja
-// Kalau ada 2, tombol proyek rebutan dan tidak bisa ditekan
-// PERBAIKAN: isiTerakhirBackup TIDAK dibuat lagi di sini, sudah ada di proyek.js
-// BARU: MODE PINTAR - klik file, mode pindah sendiri
-// BARU: GITHUB STYLE - update breadcrumb Proyek / File di atas
-
 if (!window.App) {
   window.App = {
     files: {},
@@ -15,28 +7,23 @@ if (!window.App) {
     idProyekAktif: null
   };
 }
-
 if (!App.files || Object.keys(App.files).length === 0) {
   App.files = {
     "index.html": "<h1>Halo</h1>\n<p>Pilih template di atas, lalu Jalankan</p>"
   };
   App.activeFile = "index.html";
 }
-
 let fileTerhapusTerakhir = null;
 let pyodideSiap = null;
 let editor = document.getElementById("codeBos");
 let outputEl = document.getElementById("output");
 let previewEl = document.getElementById("preview");
 let previewWrap = document.getElementById("previewWrap");
-
 if (localStorage.getItem("modeGelap") === "1") document.body.classList.add("dark");
-
 function gantiMode() {
   let gelap = document.body.classList.toggle("dark");
   localStorage.setItem("modeGelap", gelap ? "1" : "0");
 }
-
 function tampilNamaProyek() {
   let p = (App.proyek || []).find(x => x.id === App.idProyekAktif) || App.proyek[0];
   let nama = p ? p.nama : "Proyek Pertama";
@@ -56,15 +43,12 @@ function tampilNamaProyek() {
   if (infoBaris) infoBaris.textContent = "Proyek: " + nama + " • Berkas: " + App.activeFile + " (" + jml + " file) • Tersimpan otomatis";
   let infoTop = document.getElementById("infoProyekTop");
   if (infoTop) infoTop.textContent = nama;
-  // GITHUB STYLE - breadcrumb atas
   let ghP = document.getElementById("ghProyekNama");
   if (ghP) ghP.textContent = nama;
   let ghF = document.getElementById("ghFileNama");
   if (ghF) ghF.textContent = App.activeFile || "index.html";
 }
-
 let lokasiErrorTerakhir = null;
-
 function loncatKeError() {
   if (!lokasiErrorTerakhir || !editor) return;
   let baris = lokasiErrorTerakhir.baris || 1;
@@ -86,7 +70,6 @@ function loncatKeError() {
   updateNomorBaris();
   updateInfo();
 }
-
 setTimeout(() => {
   let statusEl = document.getElementById("statusSyntax");
   if (statusEl) {
@@ -106,11 +89,9 @@ setTimeout(() => {
     wadahTombol.appendChild(b);
   }
 }, 500);
-
 let undoStack = [];
 let redoStack = [];
 let sedangUndoRedo = false;
-
 function simpanUndo() {
   if (sedangUndoRedo) return;
   if (!editor) return;
@@ -121,14 +102,12 @@ function simpanUndo() {
   redoStack = [];
   updateTombolUndo();
 }
-
 function updateTombolUndo() {
   let u = document.getElementById("btnUndo");
   let r = document.getElementById("btnRedo");
   if (u) u.disabled = undoStack.length === 0;
   if (r) r.disabled = redoStack.length === 0;
 }
-
 function undoEditor() {
   if (!editor || !undoStack.length) return;
   redoStack.push(editor.value);
@@ -138,7 +117,6 @@ function undoEditor() {
   saveEditor(); updateInfo(); updateTombolUndo(); cekSyntaxOtomatis();
   setTimeout(() => { sedangUndoRedo = false; }, 50);
 }
-
 function redoEditor() {
   if (!editor || !redoStack.length) return;
   undoStack.push(editor.value);
@@ -148,7 +126,6 @@ function redoEditor() {
   saveEditor(); updateInfo(); updateTombolUndo(); cekSyntaxOtomatis();
   setTimeout(() => { sedangUndoRedo = false; }, 50);
 }
-
 function autoTutupKurung(e) {
   if (!editor) return;
   let pasangan = { "(": ")", "{": "}", "[": "]", '"': '"', "'": "'" };
@@ -162,9 +139,7 @@ function autoTutupKurung(e) {
   editor.selectionStart = editor.selectionEnd = pos + 1;
   saveEditor(); updateInfo();
 }
-
 function jalankanLagi() { jalankan(); tampilLayar('preview'); }
-
 function tampilkanError(teks) {
   try { if (typeof errorTerakhir !== "undefined") errorTerakhir = String(teks || ""); } catch (e) {}
   if (outputEl) { outputEl.style.display = "block"; outputEl.textContent = teks; }
@@ -174,14 +149,11 @@ function tampilkanError(teks) {
   if (tombol) tombol.style.display = "flex";
   tampilLayar('hasil');
 }
-
 function sembunyikanErrorPreview() {
   let baru = document.getElementById("kotakErrorPreview");
   if (baru) baru.style.display = "none";
 }
-
 let pythonWorker = null;
-
 function tampilLoadingPython(tampil, teks, persen) {
   let box = document.getElementById("loadingPython");
   let teksEl = document.getElementById("loadingPythonTeks");
@@ -191,7 +163,6 @@ function tampilLoadingPython(tampil, teks, persen) {
   if (teks && teksEl) teksEl.textContent = teks;
   if (persen !== undefined && bar) bar.style.width = persen + "%";
 }
-
 function editNamaFileLangsung(name) {
   let baru = prompt("Ganti nama " + name + " jadi apa?", name);
   if (!baru) return;
@@ -205,20 +176,11 @@ function editNamaFileLangsung(name) {
   if(typeof modePintarDariFile === "function") modePintarDariFile(App.activeFile);
   renderTabs(); simpanDB();
 }
-
 function getFileTerisi() {
   return Object.keys(App.files).filter(n => App.files[n] && App.files[n].trim() !== "");
 }
-
-// pindahProyek sekarang cuma jembatan ke bukaProyek di proyek.js, biar 1 jalur saja
 function pindahProyek(id) {
-  if (typeof bukaProyek === "function" && bukaProyek !== pindahProyek) {
-    // Kalau proyek.js sudah dimuat, pakai bukaProyek-nya
-    // Tapi hati-hati, bukaProyek di proyek.js sudah dibungkus mode pintar
-    // Jadi kita langsung panggil, jangan simpan 2x
-    bukaProyek(id);
-    return;
-  }
+  if (typeof bukaProyek === "function") { bukaProyek(id); return; }
   saveEditor();
   let p = (App.proyek || []).find(x => x.id === id);
   if (!p) return;
@@ -236,15 +198,6 @@ function pindahProyek(id) {
   if (typeof renderDaftarProyek === "function") renderDaftarProyek();
   if (typeof simpanDB === "function") simpanDB();
 }
-
-// renderProyekBarKe TIDAK ada lagi di sini, sudah pindah ke proyek.js
-function renderProyekBar() {
-  if (typeof renderProyekBarKe === "function") {
-    renderProyekBarKe("proyekBar");
-    renderProyekBarKe("proyekBarDiskusi");
-  }
-}
-
 function renderTabsKe(idEl) {
   let tabsEl = document.getElementById(idEl);
   if (!tabsEl) return;
@@ -294,16 +247,14 @@ function renderTabsKe(idEl) {
     tabsEl.appendChild(wrap);
   });
 }
-
 function renderTabs() {
   tampilNamaProyek();
-  renderProyekBar();
+  if (typeof renderProyekBar === "function") renderProyekBar();
   renderTabsKe("fileTabs");
   renderTabsKe("fileTabsDiskusi");
   if (editor) editor.value = App.files[App.activeFile] || "";
   updateInfo(); updateTombolUndo(); cekSyntaxOtomatis();
 }
-
 function updateInfo() {
   let infoBaris = document.getElementById("infoBaris");
   if (infoBaris) {
@@ -312,7 +263,6 @@ function updateInfo() {
   }
   updateNomorBaris();
 }
-
 function updateNomorBaris() {
   let el = document.getElementById("nomorBaris");
   if (!el || !editor) return;
@@ -326,22 +276,18 @@ function updateNomorBaris() {
   let hurufKe = pos + 1;
   el.textContent = "Baris " + baris + " / " + jml + " • Kolom " + kolom + " • Huruf ke-" + hurufKe;
 }
-
 function saveEditor() {
   if (App.activeFile && editor) App.files[App.activeFile] = editor.value;
 }
-
 let timerSimpan;
 let timerUndo;
 let timerCek;
-
 function onKetik() {
   saveEditor(); updateInfo();
   clearTimeout(timerUndo); timerUndo = setTimeout(() => { simpanUndo(); }, 800);
   clearTimeout(timerSimpan); timerSimpan = setTimeout(() => { simpanDB(); }, 500);
   clearTimeout(timerCek); timerCek = setTimeout(() => { cekSyntaxOtomatis(); }, 1000);
 }
-
 function addFile() {
   if (typeof cekBatasFile === "function") { if (!cekBatasFile()) return; }
   else if (Object.keys(App.files).length >= 20) { alert("Sudah 20 file, hapus dulu satu"); return; }
@@ -354,7 +300,6 @@ function addFile() {
   if(typeof modePintarDariFile === "function") modePintarDariFile(name);
   renderTabs(); simpanDB();
 }
-
 function manageFile(name) {
   let pesan = "Kelola " + name + "?\nOK = Ganti Nama";
   if (name !== "index.html") pesan += ", Batal = Hapus File";
@@ -367,7 +312,6 @@ function manageFile(name) {
     if (typeof hapusFile === "function") hapusFile(name);
   }
 }
-
 function kembalikanFileTerhapus() {
   if (typeof lihatTongSampahFile === "function") { lihatTongSampahFile(); return; }
   if (!fileTerhapusTerakhir) { alert("Tidak ada file yang baru dihapus"); return; }
@@ -377,7 +321,6 @@ function kembalikanFileTerhapus() {
   fileTerhapusTerakhir = null;
   renderTabs(); simpanDB();
 }
-
 function cariDiFile() {
   let kata = prompt("Cari kata apa di file " + App.activeFile + "?");
   if (!kata) return;
@@ -388,19 +331,16 @@ function cariDiFile() {
   editor.selectionStart = idx;
   editor.selectionEnd = idx + kata.length;
 }
-
 function salinSemuaFile() {
   saveEditor(); simpanDB();
   let terisi = getFileTerisi();
   let semua = terisi.map(n => "=== " + n + " ===\n" + App.files[n]).join("\n\n");
   navigator.clipboard.writeText(semua).then(() => alert("Semua " + terisi.length + " file terisi disalin"));
 }
-
 function salinKode() {
   saveEditor(); simpanDB();
   navigator.clipboard.writeText(editor.value).then(() => alert("Disalin: " + App.activeFile));
 }
-
 function download() {
   saveEditor(); simpanDB();
   let blob = new Blob([editor.value], { type: "text/plain" });
@@ -409,7 +349,6 @@ function download() {
   a.download = App.activeFile;
   a.click();
 }
-
 function bersihkan() {
   simpanUndo();
   if (!confirm("Hapus isi file " + App.activeFile + "?")) return;
@@ -417,7 +356,6 @@ function bersihkan() {
   editor.value = "";
   renderTabs(); simpanDB();
 }
-
 function cekSemuaFileDenganParserBrowser() {
   if (typeof cekSemuaFileSebelumJalan === "function") {
     let hasilSemua = cekSemuaFileSebelumJalan();
@@ -438,9 +376,7 @@ function cekSemuaFileDenganParserBrowser() {
   }
   return { aman: true, baris: 0, pesan: "Aman" };
 }
-
 let paksaJalan = false;
-
 function jalankan(paksa) {
   saveEditor(); simpanDB();
   sembunyikanErrorPreview();
@@ -517,7 +453,6 @@ function jalankan(paksa) {
   if (outputEl) outputEl.textContent = "Jalankan Web berhasil. File terisi: " + getFileTerisi().join(", ");
   tampilLayar('preview');
 }
-
 window.addEventListener("message", (e) => {
   if (e.data && e.data.type === 'err') {
     let msg = String(e.data.msg || "Error di Preview");
@@ -540,7 +475,6 @@ window.addEventListener("message", (e) => {
     tampilkanError(teks);
   }
 });
-
 function jalankanJS1File() {
   try {
     let logs = [];
@@ -552,7 +486,6 @@ function jalankanJS1File() {
     tampilLayar('hasil');
   } catch (e) { tampilkanError("Error JS: " + e.message); }
 }
-
 async function jalankanPython() {
   saveEditor(); simpanDB();
   let code = editor.value || "";
@@ -580,7 +513,6 @@ async function jalankanPython() {
   }
   pythonWorker.postMessage({ tipe: "python", kode: code });
 }
-
 function jalankanLua() {
   saveEditor(); simpanDB();
   if (!window.fengari) { tampilkanError("Error: Fengari belum dimuat."); return; }
@@ -606,7 +538,6 @@ function jalankanLua() {
     tampilLayar('hasil');
   } catch (e) { tampilkanError("Error Lua: " + e.message); }
 }
-
 let sedangModePintar = false;
 function modePintarDariFile(namaFile){
   if(!namaFile) namaFile = App.activeFile;
@@ -626,7 +557,6 @@ function modePintarDariFile(namaFile){
   try{ gantiProyek(mauMode); }catch(e){}
   setTimeout(function(){ sedangModePintar = false; }, 300);
 }
-
 function gantiProyek(mode) {
   App.proyekMode = mode;
   document.getElementById("btn1File")?.classList.toggle("aktif", mode === "1");
@@ -637,21 +567,17 @@ function gantiProyek(mode) {
   if (ft) ft.style.display = "flex";
   tampilNamaProyek();
 }
-
 let ukuranFont = 14;
 function ubahUkuran(d) {
   ukuranFont = Math.max(10, Math.min(22, ukuranFont + d));
   if (editor) editor.style.fontSize = ukuranFont + "px";
 }
-
 function layarPenuh() {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen?.();
 }
-
 let deferredPrompt = null;
 let sudahInstall = false;
-
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   deferredPrompt = e;
@@ -665,9 +591,7 @@ window.addEventListener("beforeinstallprompt", (e) => {
     }
   });
 });
-
 window.addEventListener("appinstalled", () => { deferredPrompt = null; sudahInstall = true; });
-
 async function installPWA() {
   if (sudahInstall || window.matchMedia("(display-mode: standalone)").matches) {
     alert("Koding Kamu sudah ter-install di HP kamu. Cek di menu HP / Layar Utama.");
@@ -687,7 +611,6 @@ async function installPWA() {
     alert("Belum bisa Install otomatis.\n\nCoba:\n1. Refresh halaman ini dulu, tunggu 5 detik\n2. Di Chrome: titik 3 (kanan atas) > Install aplikasi / Tambahkan ke Layar Utama\n\nPastikan buka lewat https (GitHub Pages), bukan file://");
   }
 }
-
 function pakaiTemplate5(jenis) {
   if (!confirm("Ganti semua file di proyek ini dengan template " + jenis + "?")) return;
   if (jenis === "ular") {
@@ -720,7 +643,6 @@ function pakaiTemplate5(jenis) {
   App.activeFile = "index.html";
   renderTabs(); simpanDB(); jalankan();
 }
-
 (function () {
   let panel = document.getElementById("panelSimbol");
   let tombol = document.getElementById("btnSimbol");
@@ -750,7 +672,6 @@ function pakaiTemplate5(jenis) {
     });
   }
 })();
-
 (async () => {
   let jatahBox = document.getElementById("jatahBox");
   if (jatahBox) jatahBox.textContent = "Hari ini sudah tanya: " + getJatah().hitung + " / 50 kali";
@@ -807,6 +728,5 @@ function pakaiTemplate5(jenis) {
   renderDaftarProyek();
   try { isiTerakhirBackup = JSON.stringify(App.files); } catch (e) {}
 })();
-
 updateDiskusiInfo();
 updateTombolUndo();
