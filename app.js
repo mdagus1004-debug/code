@@ -703,7 +703,15 @@ function pakaiTemplate5(jenis) {
     if (App.proyek.length) {
       let p = App.proyek.find(x => x.id === App.idProyekAktif) || App.proyek[0];
       App.idProyekAktif = p.id;
-      App.files = JSON.parse(JSON.stringify(p.files));
+      let isiProyek = p.files || {};
+      if (!isiProyek || Object.keys(isiProyek).length === 0) {
+        isiProyek = {
+          "index.html": "<h1>Halo</h1>\n<p>Pilih template di atas, lalu Jalankan</p>"
+        };
+        p.files = JSON.parse(JSON.stringify(isiProyek));
+        if (typeof simpanDaftarProyek === "function") simpanDaftarProyek();
+      }
+      App.files = JSON.parse(JSON.stringify(isiProyek));
       App.activeFile = p.fileAktif && p.files[p.fileAktif] ? p.fileAktif : Object.keys(App.files)[0];
     } else {
       let lama = await muatDB();
