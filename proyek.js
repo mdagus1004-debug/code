@@ -2,10 +2,13 @@
 // Atur proyek, file, backup, story, tong sampah
 // PERBAIKAN: isiTerakhirBackup HANYA dibuat di sini, jangan di app.js lagi
 // PERBAIKAN: renderDaftarProyek sekarang panggil tampilNamaProyek, biar nama proyek selalu kelihatan
+// BARU: gantiNamaProyek, gantiNamaFile, Commit ala GitHub, Catatan ala Issues
 
 try { App.proyek = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ App.proyek = []; }
 try { App.sampah = JSON.parse(localStorage.getItem("tong_sampah") || "[]"); } catch(e){ App.sampah = []; }
 try { App.sampahFile = JSON.parse(localStorage.getItem("tong_sampah_file") || "[]"); } catch(e){ App.sampahFile = []; }
+try { App.commitList = JSON.parse(localStorage.getItem("mavix_commit") || "[]"); } catch(e){ App.commitList = []; }
+try { App.catatanList = JSON.parse(localStorage.getItem("mavix_catatan") || "[]"); } catch(e){ App.catatanList = []; }
 App.idProyekAktif = localStorage.getItem("id_proyek_aktif") || "";
 const MAX_PROYEK = 30;
 const MAX_FILE = 20;
@@ -33,6 +36,8 @@ function simpanDaftarProyek(){
     localStorage.setItem("id_proyek_aktif", App.idProyekAktif);
     localStorage.setItem("tong_sampah", JSON.stringify(App.sampah || []));
     localStorage.setItem("tong_sampah_file", JSON.stringify(App.sampahFile || []));
+    localStorage.setItem("mavix_commit", JSON.stringify(App.commitList || []));
+    localStorage.setItem("mavix_catatan", JSON.stringify(App.catatanList || []));
   }catch(e){ alert("Memori penuh, hapus 1 proyek dulu"); }
 }
 
@@ -66,6 +71,39 @@ function cekBatasFile(){
 function bisaTambahFile(){ return cekBatasFile(); }
 function bisaHapusFile(namaFile){ return namaFile !== FILE_KUNCI; }
 
+// ============ RENAME PROYEK ============
+function gantiNamaProyek(id){
+  if(!id) id = App.idProyekAktif;
+  let p = App.proyek.find(x => x.id === id); if(!p) return;
+  let baru = prompt("Nama baru untuk proyek "+p.nama, p.nama);
+  if(!baru) return; baru = baru.trim(); if(!baru) return;
+  if(App.proyek.some(x => x.id !== id && x.nama.toLowerCase() === baru.toLowerCase())){ alert("Nama "+baru+" sudah ada"); return; }
+  p.nama = baru;
+  simpanDaftarProyek(); renderTabs(); renderDaftarProyek();
+  let o = document.getElementById("output");
+  if(o) o.textContent = "Proyek diganti jadi: " + baru;
+}
+
+// ============ RENAME FILE ============
+function gantiNamaFile(namaLama){
+  if(!namaLama) namaLama = App.activeFile;
+  if(!App.files[namaLama]) return;
+  let baru = prompt("Nama baru untuk "+namaLama, namaLama);
+  if(!baru) return; baru = baru.trim();
+  if(!baru || !baru.includes(".")){ alert("Harus ada titiknya, contoh: main.js"); return; }
+  if(baru in App.files){ alert("Nama "+baru+" sudah dipakai"); return; }
+  if(namaLama === FILE_KUNCI && baru !== FILE_KUNCI){
+    if(!confirm("Kamu yakin ganti index.html jadi "+baru+"?\nNanti Preview tidak jalan kalau tidak ada index.html.")) return;
+  }
+  let editor = document.getElementById("codeBos");
+  if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
+  App.files[baru] = App.files[namaLama];
+  delete App.files[namaLama];
+  if(App.activeFile === namaLama) App.activeFile = baru;
+  isiTerakhirBackup = JSON.stringify(App.files);
+  simpanProyekAktif(); simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB();
+}
+
 function buatProyekBaru(nama){
   if(!nama){ nama = prompt("Nama proyek baru"); if(!nama) return; nama = nama.trim(); }
   if(App.proyek.length >= MAX_PROYEK){ alert("Sudah "+MAX_PROYEK+" proyek, hapus 1 dulu"); return; }
@@ -98,6 +136,107 @@ function bukaProyek(id){
   if(outputEl) outputEl.textContent = "Dibuka: " + p.nama;
   tampilLayar('kode');
 }
+
+// ============ COMMIT ala GitHub ============
+function simpanCommit(){
+  let editor = document.getElementById("codeBos");
+  if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
+  let pesan = prompt("Apa yang kamu ubah? Contoh: Tambah tombol diskon");
+  if(!pesan) return; pesan = pesan.trim(); if(!pesan) return;
+  App.commitList = App.commitList || [];
+  App.commitList.push({
+    id: "c_" + Date.now(),
+    proyekId: App.idProyekAktif,
+    proyekNama: (App.proyek.find(x => x.id === App.idProyekAktif) || {}).nama || "Proyek",
+    pesan: pesan,
+    tanggal: new Date().toISOString(),
+    fileAktif: App.activeFile,
+    files: JSON.parse(JSON.stringify(App.files))
+  });
+  if(App.commitList.length > 50) App.commitList = App.commitList.slice(-50);
+  isiTerakhirBackup = JSON.stringify(App.files);
+  simpanProyekAktif(); simpanDaftarProyek(); simpanDB();
+  let o = document.getElementById("output");
+  if(o) o.textContent = "✅ Tersimpan: " + pesan;
+  tampilLayar('hasil');
+}
+function commitUntukProyek(id){ return (App.commitList || []).filter(c => c.proyekId === id).slice().reverse(); }
+function lihatRiwayatCommit(){
+  tutupRiwayatCommit();
+  let list = commitUntukProyek(App.idProyekAktif);
+  let nama = (App.proyek.find(x => x.id === App.idProyekAktif) || {}).nama || "Proyek";
+  let isi = "";
+  if(!list.length) isi = "<div style='text-align:center;padding:20px;color:#888;font-size:13px'>Belum ada versi tersimpan.<br>Pencet 💾 Simpan Versi dulu.</div>";
+  else isi = list.map(c => "<div style='border:1px solid #E8E0D5;border-radius:12px;padding:10px;margin-bottom:8px'><b>💾 "+c.pesan.replace(/</g,"&lt;")+"</b><div style='font-size:11px;color:#888;margin:4px 0'>"+new Date(c.tanggal).toLocaleString()+" • "+Object.keys(c.files||{}).length+" file</div><div style='display:flex;gap:6px'><button data-lihat='"+c.id+"' style='flex:1;background:#FDFBF7;border:1px solid #E0D9CE;padding:9px;border-radius:99px;font-weight:700'>👀 Lihat Isi</button><button data-pulih='"+c.id+"' style='flex:1;background:#8A9A7B;color:#fff;border:none;padding:9px;border-radius:99px;font-weight:700'>↩ Pulihkan</button></div></div>").join("");
+  let m = document.createElement("div");
+  m.id = "riwayatModal";
+  m.style.cssText = "position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px";
+  m.innerHTML = "<div style='background:#FDFBF7;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;border-radius:16px;padding:16px'><div style='display:flex;justify-content:space-between'><b>🕒 Riwayat: "+nama+" ("+list.length+")</b><button id='btnTutupRiwayat' style='border:none;background:#EDE9E1;padding:8px 12px;border-radius:99px'>✕</button></div>"+isi+"</div>";
+  document.body.appendChild(m);
+  m.addEventListener("click", function(e){ if(e.target === m) tutupRiwayatCommit(); });
+  document.getElementById("btnTutupRiwayat").addEventListener("click", tutupRiwayatCommit);
+  m.querySelectorAll("[data-lihat]").forEach(b => b.addEventListener("click", ()=> lihatIsiCommit(b.getAttribute("data-lihat"))));
+  m.querySelectorAll("[data-pulih]").forEach(b => b.addEventListener("click", ()=> pulihkanCommit(b.getAttribute("data-pulih"))));
+}
+function tutupRiwayatCommit(){ let m = document.getElementById("riwayatModal"); if(m) m.remove(); }
+function lihatIsiCommit(id){
+  let c = (App.commitList || []).find(x => x.id === id); if(!c) return;
+  let isiFile = Object.keys(c.files || {}).map(k => "<div style='border:1px solid #E8E0D5;border-radius:10px;padding:8px;margin-bottom:8px'><b>📄 "+k+"</b><pre style='white-space:pre-wrap;word-break:break-word;font-size:12px;background:#fff;padding:8px;border-radius:8px;max-height:200px;overflow-y:auto'>"+(c.files[k]||"").replace(/</g,"&lt;")+"</pre></div>").join("");
+  let m = document.createElement("div");
+  m.id = "isiCommitModal";
+  m.style.cssText = "position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px";
+  m.innerHTML = "<div style='background:#FDFBF7;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;border-radius:16px;padding:16px'><div style='display:flex;justify-content:space-between'><b>👀 "+c.pesan.replace(/</g,"&lt;")+"</b><button id='btnTutupIsiCommit' style='border:none;background:#EDE9E1;padding:8px 12px;border-radius:99px'>✕</button></div><div style='font-size:11px;color:#888;margin:8px 0'>"+new Date(c.tanggal).toLocaleString()+" • Ini cuma lihat saja, kode sekarang tidak berubah.</div>"+isiFile+"<button id='btnPulihDariLihat' style='width:100%;background:#8A9A7B;color:#fff;border:none;padding:12px;border-radius:99px;font-weight:700;margin-top:8px'>↩ Pulihkan Versi Ini</button></div>";
+  document.body.appendChild(m);
+  m.addEventListener("click", function(e){ if(e.target === m) m.remove(); });
+  document.getElementById("btnTutupIsiCommit").addEventListener("click", ()=> m.remove());
+  document.getElementById("btnPulihDariLihat").addEventListener("click", ()=>{ m.remove(); pulihkanCommit(id); });
+}
+function pulihkanCommit(id){
+  let c = (App.commitList || []).find(x => x.id === id); if(!c) return;
+  if(!confirm("Pulihkan ke versi:\n"+c.pesan+"?\nKode sekarang akan terganti.")) return;
+  App.files = JSON.parse(JSON.stringify(c.files));
+  App.activeFile = c.fileAktif && App.files[c.fileAktif] ? c.fileAktif : Object.keys(App.files)[0];
+  isiTerakhirBackup = JSON.stringify(App.files);
+  simpanProyekAktif(); simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB(); tutupRiwayatCommit();
+  let o = document.getElementById("output");
+  if(o) o.textContent = "Dipulihkan: " + c.pesan;
+  tampilLayar('kode');
+}
+
+// ============ CATATAN / ISSUES ============
+function catatanUntukProyek(id){ return (App.catatanList || []).filter(x => x.proyekId === id); }
+function lihatCatatan(){
+  tutupCatatan();
+  let nama = (App.proyek.find(x => x.id === App.idProyekAktif) || {}).nama || "Proyek";
+  let list = catatanUntukProyek(App.idProyekAktif);
+  let isi = "";
+  if(!list.length) isi = "<div style='text-align:center;padding:20px;color:#888;font-size:13px'>Belum ada catatan.<br>Tulis apa yang mau diperbaiki.</div>";
+  else isi = list.map(n => "<div style='border:1px solid #E8E0D5;border-radius:12px;padding:10px;margin-bottom:8px;display:flex;gap:8px;align-items:center'><input type='checkbox' "+(n.selesai?"checked":"")+" data-centang='"+n.id+"' style='width:20px;height:20px'><span style='flex:1;font-size:13px;"+(n.selesai?"text-decoration:line-through;color:#888":"")+"'>"+n.teks.replace(/</g,"&lt;")+"</span><button data-hapuscat='"+n.id+"' style='border:none;background:#fff;color:#8A4A3A;padding:6px 10px;border-radius:99px'>🗑</button></div>").join("");
+  let m = document.createElement("div");
+  m.id = "catatanModal";
+  m.style.cssText = "position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px";
+  m.innerHTML = "<div style='background:#FDFBF7;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;border-radius:16px;padding:16px'><div style='display:flex;justify-content:space-between'><b>📝 Catatan: "+nama+" ("+list.length+")</b><button id='btnTutupCatatan' style='border:none;background:#EDE9E1;padding:8px 12px;border-radius:99px'>✕</button></div><div style='display:flex;gap:6px;margin:12px 0'><input id='inputCatatanBaru' placeholder='Contoh: Tombol tambah belum jalan' style='flex:1;border:1px solid #E0D9CE;border-radius:99px;padding:10px'><button id='btnTambahCatatan' style='background:#8A9A7B;color:#fff;border:none;padding:10px 14px;border-radius:99px;font-weight:700'>+ Tambah</button></div>"+isi+"</div>";
+  document.body.appendChild(m);
+  m.addEventListener("click", function(e){ if(e.target === m) tutupCatatan(); });
+  document.getElementById("btnTutupCatatan").addEventListener("click", tutupCatatan);
+  document.getElementById("btnTambahCatatan").addEventListener("click", ()=>{
+    let inp = document.getElementById("inputCatatanBaru");
+    let t = inp.value.trim(); if(!t) return;
+    App.catatanList.push({ id: "n_"+Date.now(), proyekId: App.idProyekAktif, teks: t, selesai: false, tanggal: new Date().toISOString() });
+    simpanDaftarProyek(); tutupCatatan(); lihatCatatan();
+  });
+  m.querySelectorAll("[data-centang]").forEach(cb => cb.addEventListener("change", ()=>{
+    let n = App.catatanList.find(x => x.id === cb.getAttribute("data-centang"));
+    if(n) n.selesai = cb.checked;
+    simpanDaftarProyek(); tutupCatatan(); lihatCatatan();
+  }));
+  m.querySelectorAll("[data-hapuscat]").forEach(b => b.addEventListener("click", ()=>{
+    if(!confirm("Hapus catatan ini?")) return;
+    App.catatanList = App.catatanList.filter(x => x.id !== b.getAttribute("data-hapuscat"));
+    simpanDaftarProyek(); tutupCatatan(); lihatCatatan();
+  }));
+}
+function tutupCatatan(){ let m = document.getElementById("catatanModal"); if(m) m.remove(); }
 
 // ============ HAPUS FILE ============
 function hapusFile(namaFile){
@@ -160,7 +299,7 @@ function hapusPermanenFile(id){
 }
 
 function lihatTongSampahFile(){
-  tutupTongSampahFile(); tutupTongSampah(); tutupStory();
+  tutupTongSampahFile(); tutupTongSampah(); tutupStory(); tutupRiwayatCommit(); tutupCatatan();
   bersihkanSampahLama();
   let modal = document.createElement("div");
   modal.id = "tongSampahFileModal";
@@ -246,6 +385,8 @@ function hapusPermanenDariSampah(id){
   if(!confirm("Hapus permanen "+s.nama+"?\nTidak bisa dibatalkan.")) return;
   if(!confirm("Yakin hapus selamanya?")) return;
   App.sampah = App.sampah.filter(x => x.id !== id);
+  App.commitList = (App.commitList || []).filter(c => c.proyekId !== id);
+  App.catatanList = (App.catatanList || []).filter(n => n.proyekId !== id);
   simpanDaftarProyek(); renderDaftarProyek();
   let m = document.getElementById("tongSampahModal");
   if(m){ tutupTongSampah(); lihatTongSampah(); }
@@ -257,7 +398,10 @@ function kosongkanSampah(){
   if(!App.sampah || !App.sampah.length){ alert("Tong Sampah sudah kosong"); return; }
   if(!confirm("Kosongkan Tong Sampah?\n"+App.sampah.length+" proyek hilang permanen.")) return;
   if(!confirm("Yakin hapus selamanya?")) return;
+  let ids = App.sampah.map(s => s.id);
   App.sampah = [];
+  App.commitList = (App.commitList || []).filter(c => !ids.includes(c.proyekId));
+  App.catatanList = (App.catatanList || []).filter(n => !ids.includes(n.proyekId));
   simpanDaftarProyek(); renderDaftarProyek(); tutupTongSampah();
   let outputEl = document.getElementById("output");
   if(outputEl) outputEl.textContent = "Tong Sampah dikosongkan.";
@@ -265,7 +409,7 @@ function kosongkanSampah(){
 }
 
 function lihatTongSampah(){
-  tutupTongSampah(); tutupTongSampahFile(); tutupStory();
+  tutupTongSampah(); tutupTongSampahFile(); tutupStory(); tutupRiwayatCommit(); tutupCatatan();
   bersihkanSampahLama();
   let modal = document.createElement("div");
   modal.id = "tongSampahModal";
@@ -311,12 +455,12 @@ async function lihatStoryProyek(id){
     let btnHapus = k === FILE_KUNCI ? "<span style='font-size:11px;color:#888'>🔒 Kunci</span>" : "<button data-hapusfile='"+k+"' style='border:none;background:#fff;color:#8A4A3A;padding:4px 8px;border-radius:99px;font-size:11px'>🗑 Hapus</button>";
     return "<div style='display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #EDE9E1;font-size:13px'><span>📄 "+k+"</span><span style='color:#888;font-size:11px'>"+besarTeks+" • "+isi.split('\n').length+" baris</span>"+btnHapus+"</div>";
   }).join("");
-  let versiHtml = "<div style='font-size:12px;color:#888'>Belum ada riwayat versi</div>";
-  try{
-    let db = await bukaDB();
-    let versi = await new Promise((res)=>{ let tx = db.transaction("files","readonly"); let req = tx.objectStore("files").get("backup_versi"); req.onsuccess = ()=>res(req.result || []); req.onerror = ()=>res([]); });
-    if(versi.length) versiHtml = versi.slice().reverse().map(v => "<div style='padding:6px 0;border-bottom:1px solid #EDE9E1;font-size:12px'>🕒 "+new Date(v.tanggal).toLocaleString()+" • "+Object.keys(v.files||{}).length+" file</div>").join("");
-  }catch(e){}
+  let commits = commitUntukProyek(id);
+  let versiHtml = "<div style='font-size:12px;color:#888'>Belum ada riwayat versi - pencet 💾 Simpan Versi dulu</div>";
+  if(commits.length) versiHtml = commits.map(v => "<div style='padding:6px 0;border-bottom:1px solid #EDE9E1;font-size:12px'>🕒 "+new Date(v.tanggal).toLocaleString()+" • "+v.pesan.replace(/</g,"&lt;")+"</div>").join("");
+  let catatan = catatanUntukProyek(id);
+  let catatanHtml = "<div style='font-size:12px;color:#888'>Belum ada catatan</div>";
+  if(catatan.length) catatanHtml = catatan.map(n => "<div style='padding:6px 0;border-bottom:1px solid #EDE9E1;font-size:12px'>"+(n.selesai ? "✅ " : "⬜ ")+n.teks.replace(/</g,"&lt;")+"</div>").join("");
   let modal = document.createElement("div");
   modal.id = "storyModal";
   modal.style.cssText = "position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px";
@@ -325,7 +469,8 @@ async function lihatStoryProyek(id){
     + "<div style='display:flex;justify-content:space-between'><b>📖 Story: "+p.nama+"</b><button id='btnTutupStory' style='border:none;background:#EDE9E1;padding:8px 12px;border-radius:99px'>✕</button></div>"
     + "<div style='font-size:12px;color:#888;margin:8px 0'>Dibuat: "+new Date(p.tanggal).toLocaleString()+"</div>"
     + "<b style='font-size:13px'>File ("+Object.keys(files).length+" / "+MAX_FILE+")</b>" + listFile
-    + "<b style='font-size:13px;display:block;margin-top:12px'>Riwayat Versi</b>" + versiHtml
+    + "<b style='font-size:13px;display:block;margin-top:12px'>Riwayat Versi (Commit)</b>" + versiHtml
+    + "<b style='font-size:13px;display:block;margin-top:12px'>📝 Catatan</b>" + catatanHtml
     + "<div style='display:flex;gap:8px;margin-top:16px'><button id='btnStoryBuka' style='flex:1;background:#8A9A7B;color:#fff;border:none;padding:12px;border-radius:99px;font-weight:700'>Buka Proyek</button><button id='btnStoryHapus' style='flex:1;background:#fff;color:#8A4A3A;border:1px solid #E0D9CE;padding:12px;border-radius:99px;font-weight:700'>🗑 Ke Sampah</button></div>"
     + "</div>";
   document.body.appendChild(modal);
@@ -352,13 +497,17 @@ function renderDaftarProyek(){
     b.className = p.id === App.idProyekAktif ? "tab active" : "tab";
     b.style.flex = "1"; b.style.textAlign = "left";
     b.addEventListener("click", () => bukaProyek(p.id));
+    let btnRename = document.createElement("button");
+    btnRename.textContent = "✏️"; btnRename.className = "tab"; btnRename.style.flexShrink = "0";
+    btnRename.title = "Ganti nama proyek";
+    btnRename.addEventListener("click", (e)=>{ e.stopPropagation(); gantiNamaProyek(p.id); });
     let btnStory = document.createElement("button");
     btnStory.textContent = "📖 Story"; btnStory.className = "tab"; btnStory.style.flexShrink = "0";
     btnStory.addEventListener("click", (e)=>{ e.stopPropagation(); lihatStoryProyek(p.id); });
     let btnHapus = document.createElement("button");
     btnHapus.textContent = "🗑"; btnHapus.className = "tab"; btnHapus.style.flexShrink = "0";
     btnHapus.addEventListener("click", (e)=>{ e.stopPropagation(); hapusProyek(p.id); });
-    wrap.appendChild(b); wrap.appendChild(btnStory); wrap.appendChild(btnHapus);
+    wrap.appendChild(b); wrap.appendChild(btnRename); wrap.appendChild(btnStory); wrap.appendChild(btnHapus);
     box.appendChild(wrap);
   });
   let tambah = document.createElement("button"); tambah.textContent = "+ Proyek Baru"; tambah.className = "tab add"; tambah.style.alignSelf = "flex-start"; tambah.addEventListener("click", () => buatProyekBaru()); box.appendChild(tambah);
@@ -445,7 +594,7 @@ window.addEventListener("beforeunload", ()=>{ try{ simpanProyekAktif(); }catch(e
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden) simpanDB(); });
 
 // ---------- Backup ----------
-function unduhBackup(){ let editor = document.getElementById("codeBos"); if(editor && App.activeFile) App.files[App.activeFile] = editor.value; simpanProyekAktif(); let data = { tanggal: new Date().toISOString(), proyekAktif: App.idProyekAktif, daftarProyek: App.proyek, tongSampah: App.sampah || [], tongSampahFile: App.sampahFile || [] }; let blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}); let a = document.createElement("a"); a.href = URL.createObjectURL(blob); let t = new Date(); a.download = "backup-semua-proyek-" + t.getFullYear() + "-" + (t.getMonth()+1) + "-" + t.getDate() + ".json"; a.click(); let outputEl = document.getElementById("output"); if(outputEl) outputEl.textContent = "Backup "+App.proyek.length+" proyek diunduh."; tampilLayar('hasil'); }
+function unduhBackup(){ let editor = document.getElementById("codeBos"); if(editor && App.activeFile) App.files[App.activeFile] = editor.value; simpanProyekAktif(); let data = { tanggal: new Date().toISOString(), proyekAktif: App.idProyekAktif, daftarProyek: App.proyek, tongSampah: App.sampah || [], tongSampahFile: App.sampahFile || [], commit: App.commitList || [], catatan: App.catatanList || [] }; let blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}); let a = document.createElement("a"); a.href = URL.createObjectURL(blob); let t = new Date(); a.download = "backup-semua-proyek-" + t.getFullYear() + "-" + (t.getMonth()+1) + "-" + t.getDate() + ".json"; a.click(); let outputEl = document.getElementById("output"); if(outputEl) outputEl.textContent = "Backup "+App.proyek.length+" proyek diunduh."; tampilLayar('hasil'); }
 function pulihkanBackup(file){
   if(!file) return; let reader = new FileReader(); reader.onload = function(){
     try{
@@ -453,6 +602,8 @@ function pulihkanBackup(file){
       if(data.daftarProyek){
         if(!confirm("Ganti semua proyek?\n"+data.daftarProyek.length+" proyek")) return;
         App.proyek = data.daftarProyek; App.sampah = data.tongSampah || App.sampah || []; App.sampahFile = data.tongSampahFile || App.sampahFile || [];
+        App.commitList = data.commit || data.commitList || App.commitList || [];
+        App.catatanList = data.catatan || data.catatanList || App.catatanList || [];
         App.idProyekAktif = data.proyekAktif || App.proyek[0]?.id || "";
         let p = App.proyek.find(x=>x.id===App.idProyekAktif) || App.proyek[0];
         if(p){ App.files = JSON.parse(JSON.stringify(p.files)); App.activeFile = p.fileAktif; }
