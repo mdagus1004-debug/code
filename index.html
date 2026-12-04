@@ -160,129 +160,29 @@ body.dark .btn-hapus-proyek{background:#55504A;color:#fff}
 .layout-row{display:flex;gap:6px;flex-wrap:wrap;width:100%}
 .layout-row button.aktif{background:#8A9A7B!important;color:#fff!important;border-color:#8A9A7B!important}
 #btnJalankanAtas{display:none;border:none;background:#8A9A7B;color:#fff;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
-body.layout-laptop .main{flex-direction:row;align-items:flex-start}
-body.layout-laptop .files-bar{width:260px;flex-shrink:0;margin:0;border-radius:12px}
-body.layout-laptop .proyek-bar,body.layout-laptop #fileTabs{flex-direction:column;overflow-x:hidden;overflow-y:auto}
-body.layout-laptop .proyek-chip,body.layout-laptop .file-tab-wrap{width:100%}
-body.layout-laptop .editor-col{flex:1}
-body.layout-laptop #btnJalankanAtas{display:block}
-body.layout-laptop #codeBos{min-height:520px}
-body.layout-laptop{max-width:1400px;margin:0 auto}
-body.layout-hp .main{flex-direction:column!important}
-body.layout-hp .files-bar{width:100%!important;margin:0 12px!important}
-body.layout-hp #btnJalankanAtas{display:none!important}
-@media (min-width:768px){
-body{max-width:1100px;margin:0 auto;border-left:1px solid #E8E0D5;border-right:1px solid #E8E0D5;height:100dvh;overflow:hidden}
-.scrollArea{overflow-y:auto}
-#codeBos,#preview{min-height:420px}
-.bottom{max-width:1100px;margin:0 auto}
-.main{flex-direction:column}
-.files-bar{margin:0;width:100%;flex-shrink:0;border-radius:12px;padding:8px}
-#fileTabs,.fileTabsDuplikat{flex-direction:row;overflow-x:auto;overflow-y:hidden;padding-bottom:8px}
-.file-tab-wrap{width:auto;justify-content:flex-start;background:transparent;border:none;margin-bottom:0;padding:2px 2px 2px 8px}
-.file-tab-wrap:has(.tab.active){background:#E8E0D5}
-.file-tab-wrap:has(.tab.active) .tab{color:#4A463F}
-.tab{width:auto;text-align:center;border-radius:999px}
-#codeBos{margin-top:0;border-radius:12px;border:1px solid #E8E0D5;flex:1}
-.editor-col{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
-#symbols{grid-template-columns:repeat(5,1fr)}
-body.layout-otomatis .main{flex-direction:row;align-items:flex-start}
-body.layout-otomatis .files-bar{width:260px;flex-shrink:0;margin:0}
-body.layout-otomatis .proyek-bar,body.layout-otomatis #fileTabs{flex-direction:column;overflow-x:hidden}
-body.layout-otomatis #btnJalankanAtas{display:block}
-body.layout-otomatis #codeBos{min-height:520px}
-}
+#barSimbolA{display:none}
 @media (max-width:767px){
-html,body{overflow-y:auto!important;height:auto!important} body{display:block;min-height:100dvh}
-.top{position:sticky!important;top:0;left:0;right:0;z-index:50;background:#FDFBF7}
-body.dark .top{background:#33302B!important}
-.menu-box{position:relative!important;top:auto;left:auto;right:auto;z-index:1}
-.scrollArea{display:block;overflow:visible;padding-bottom:10px}
-#layarKode{display:block}
-.main{display:block}
-.layar-tabs button{min-height:48px!important;padding:12px 4px!important}
-#codeBos{min-height:320px!important;height:320px!important;font-size:15px!important}
-#preview{min-height:280px;height:280px}
-#layarDiskusi{min-height:380px} #diskusiWrap{min-height:340px} #diskusiBox{min-height:220px;max-height:340px}
-.bottom{position:sticky!important;bottom:0;left:0;right:0;z-index:40;box-shadow:0 -4px 16px rgba(0,0,0,.06)}
-#gambarWrap{position:relative!important;bottom:auto;left:auto;right:auto;z-index:1;margin:0 12px 8px}
-#undoRow button{min-height:46px!important}
-button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
-body.layout-laptop .main{display:block!important}
-body.layout-laptop .files-bar{width:100%!important;margin:0 12px!important}
+  #barSimbolA{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none;position:sticky;top:0;z-index:5;background:#FDFBF7}
+  #barSimbolA::-webkit-scrollbar{display:none}
+  #barSimbolA button{flex-shrink:0;min-width:44px;height:44px;border:1px solid #E0D9CE;background:#FDFBF7;border-radius:12px;font-family:monospace;font-size:15px;font-weight:700;color:#4A463F}
+  #barSimbolA button:first-child{background:#8A9A7B;color:#fff;border-color:#8A9A7B;min-width:56px}
+  body.dark #barSimbolA{background:#33302B}
+  body.dark #barSimbolA button{background:#3A3733;color:#E8E0D5;border-color:#55504A}
+  body.dark #barSimbolA button:first-child{background:#8A9A7B;color:#fff}
 }
-#barSimbolA{ display:none; }
-@media (max-width:767px){
-  #barSimbolA{
-    display:flex; gap:6px; overflow-x:auto; padding:4px 0 8px;
-    scrollbar-width:none; position:sticky; top:0; z-index:5;
-    background:#FDFBF7;
-  }
-  #barSimbolA::-webkit-scrollbar{ display:none }
-  #barSimbolA button{
-    flex-shrink:0; min-width:44px; height:44px;
-    border:1px solid #E0D9CE; background:#FDFBF7;
-    border-radius:12px; font-family:monospace; font-size:15px; font-weight:700; color:#4A463F;
-  }
-  #barSimbolA button:first-child{
-    background:#8A9A7B; color:#fff; border-color:#8A9A7B; min-width:56px;
-  }
-  body.dark #barSimbolA{ background:#33302B }
-  body.dark #barSimbolA button{ background:#3A3733; color:#E8E0D5; border-color:#55504A }
-  body.dark #barSimbolA button:first-child{ background:#8A9A7B; color:#fff }
-}
-/* === TOOLBAR KANAN LAPTOP - ICON KALEM, HOVER MUNCUL LABEL === */
 #toolbarKanan{display:none}
-@media (min-width:768px){
-  body.layout-laptop #toolbarKanan,
-  body.layout-otomatis #toolbarKanan{
-    display:flex;flex-direction:column;gap:6px;
-    width:52px;flex-shrink:0;position:sticky;top:12px;
-    background:#FDFBF7;border:1px solid #E8E0D5;border-radius:14px;padding:8px 6px;
-  }
-  body.layout-laptop .top-menus,
-  body.layout-otomatis .top-menus{display:none!important}
-  body.layout-laptop #undoRow,
-  body.layout-otomatis #undoRow{display:none!important}
-  body.layout-laptop #btnJalankan,
-  body.layout-otomatis #btnJalankan{display:none!important}
-  body.layout-laptop #btnBawah,
-  body.layout-otomatis #btnBawah{display:none!important}
-  body.layout-laptop #btnJalankanAtas,
-  body.layout-otomatis #btnJalankanAtas{display:none!important}
-  body.layout-laptop .main,
-  body.layout-otomatis .main{flex-direction:row!important;align-items:flex-start}
-  body.layout-laptop .editor-col,
-  body.layout-otomatis .editor-col{flex:1}
-  /* FIX 4: Bar Proyek+File di bawah tab, full lebar di laptop */
-  body.layout-laptop .files-bar,
-  body.layout-otomatis .files-bar{width:auto!important;margin:0 12px!important}
-  body.layout-laptop .proyek-bar, body.layout-otomatis .proyek-bar,
-  body.layout-laptop #fileTabs, body.layout-otomatis #fileTabs{flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important}
-  body.layout-laptop .proyek-chip, body.layout-otomatis .proyek-chip,
-  body.layout-laptop .file-tab-wrap, body.layout-otomatis .file-tab-wrap{width:auto!important}
-}
-.tb-btn{
-  position:relative;width:38px;height:40px;border:1px solid #E0D9CE;
-  background:#FDFBF7;border-radius:11px;cursor:pointer;
-  color:#4A463F;display:flex;align-items:center;justify-content:center;
-}
+.tb-btn{position:relative;width:38px;height:40px;border:1px solid #E0D9CE;background:#FDFBF7;border-radius:11px;cursor:pointer;color:#4A463F;display:flex;align-items:center;justify-content:center}
 .tb-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tb-btn:hover{background:#E8E0D5;color:#3A3733}
 .tb-btn.jalankan{background:#8A9A7B;color:#fff;border-color:#8A9A7B}
 .tb-btn.jalankan:hover{background:#7A8A6B}
-.tb-btn .tb-label{
-  display:none;position:absolute;right:46px;top:50%;transform:translateY(-50%);
-  background:#3A3733;color:#fff;font-size:12px;font-weight:700;
-  padding:6px 10px;border-radius:999px;white-space:nowrap;pointer-events:none;z-index:10;
-}
+.tb-btn .tb-label{display:none;position:absolute;right:46px;top:50%;transform:translateY(-50%);background:#3A3733;color:#fff;font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;white-space:nowrap;pointer-events:none;z-index:10}
 .tb-btn:hover .tb-label{display:block}
 .tb-sep{height:1px;background:#E8E0D5;margin:4px 2px}
 body.dark #toolbarKanan{background:#33302B;border-color:#4A463F}
 body.dark .tb-btn{background:#3A3733;color:#E8E0D5;border-color:#55504A}
 body.dark .tb-btn:hover{background:#55504A;color:#fff}
 body.dark .tb-btn.jalankan{background:#8A9A7B;color:#fff}
-/* FIX 3: Popup Ubah / Hapus pengganti pensil */
 #popupHapus{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:999;display:none;align-items:flex-end;justify-content:center;padding:12px}
 #popupHapus.buka{display:flex}
 #popupHapus .kotak{background:#FDFBF7;width:100%;max-width:360px;border-radius:16px;padding:16px}
@@ -290,6 +190,30 @@ body.dark .tb-btn.jalankan{background:#8A9A7B;color:#fff}
 #popupHapus button.bahaya{color:#8A4A3A}
 body.dark #popupHapus .kotak{background:#33302B}
 body.dark #popupHapus button{background:#3A3733;color:#E8E0D5;border-color:#55504A}
+/* ===== FIX PILIHAN 1 HOVER - CUMA INI YANG DITAMBAH ===== */
+@media (min-width:768px){
+  body{max-width:1400px;margin:0 auto}
+  body.layout-laptop .main, body.layout-otomatis .main{flex-direction:column!important;align-items:stretch!important}
+  body.layout-laptop .files-bar, body.layout-otomatis .files-bar{width:auto!important;margin:0 12px!important;flex-shrink:0!important}
+  body.layout-laptop .proyek-bar, body.layout-otomatis .proyek-bar,
+  body.layout-laptop #fileTabs, body.layout-otomatis #fileTabs{flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important}
+  body.layout-laptop .proyek-chip, body.layout-otomatis .proyek-chip,
+  body.layout-laptop .file-tab-wrap, body.layout-otomatis .file-tab-wrap{width:auto!important}
+  body.layout-laptop #btnJalankanAtas, body.layout-otomatis #btnJalankanAtas{display:none!important}
+  body.layout-laptop #codeBos, body.layout-otomatis #codeBos{min-height:520px!important}
+  body.layout-laptop #toolbarKanan, body.layout-otomatis #toolbarKanan{display:flex!important;flex-direction:column;gap:6px;width:52px;flex-shrink:0;position:sticky;top:12px;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:14px;padding:8px 6px}
+  body.layout-laptop .top-menus, body.layout-otomatis .top-menus{display:none!important}
+  body.layout-laptop #undoRow, body.layout-otomatis #undoRow{display:none!important}
+  body.layout-laptop #btnJalankan, body.layout-otomatis #btnJalankan{display:none!important}
+  body.layout-laptop #btnBawah, body.layout-otomatis #btnBawah{display:none!important}
+  body.layout-laptop .bottom, body.layout-otomatis .bottom{max-width:1400px}
+}
+@media (max-width:767px){
+  body.layout-laptop .main{display:block!important}
+  body.layout-laptop .files-bar{width:100%!important;margin:0 12px!important}
+}
+/* Pensil hilang */
+.btn-edit-file,.btn-ubah-file,.btn-pensil{display:none!important}
 </style>
 </head>
 <body class="layout-otomatis">
@@ -314,7 +238,6 @@ body.dark #popupHapus button{background:#3A3733;color:#E8E0D5;border-color:#5550
 <div class="modes"><button id="btn1File">1 File</button><button id="btn5File" class="aktif">File Dinamis</button></div>
 <div style="padding:0 12px 8px"><span id="infoProyek">Proyek: File Dinamis</span></div>
 <div class="layar-tabs"><button id="tabKode" class="aktif">✏️ Kode</button><button id="tabPreview">👀 Preview</button><button id="tabDiskusi">💬 Diskusi</button><button id="tabHasil">📄 Hasil</button></div>
-<!-- FIX 4: Bar Proyek + File di bawah tab, bukan di dalam .main -->
 <div class="files-bar">
 <div id="bannerProyek" title="Pencet untuk ganti nama proyek">📁 Proyek: ...</div>
 <div class="files-head"><span>📁 Proyek Kamu</span><span>Tekan proyek untuk pindah</span></div>
@@ -370,7 +293,7 @@ body.dark #popupHapus button{background:#3A3733;color:#E8E0D5;border-color:#5550
 <div class="files-head"><span>📁 File Kamu</span><span>Tekan file, lalu Jelaskan</span></div>
 <div id="fileTabsDiskusi" class="fileTabsDuplikat"></div>
 </div>
-<div id="diskusiWrap"><div id="diskusiBox"></div><button id="btnKeBawah">↓ Chat Baru</button><div class="diskusi-input"><input id="diskusiInput" placeholder="Tanya tentang kode ini..." enterkeyhint="send"><button id="btnJelaskanDiskusi">Jelaskan</button><button id="btnBuatKodeDiskusi">Buat Kode</button><button id="btnPerbaikiKodeDiskusi">✨ Perbaiki Kode</button><button id="btnBaruDiskusi">Baru</button></div></div>
+<div id="diskusiWrap"><div id="diskusiBox"></div><button id="btnKeBawah">↓ Chat Baru</button><div class="diskusi-input"><input id="diskusiInput" placeholder="Tanya tentang kode ini..." enterkeyhint="send"><button id="btnJelaskanDiskusi">Jelaskan</button><button id="btnBuatKodeDiskusi">Buat Kode</button><button id="btnPerbaikiKodeDiskusi">Perbaiki Kode</button><button id="btnPecahKodeDiskusi">Pecah Kode</button><button id="btnBaruDiskusi">Baru</button></div></div>
 </div>
 <div id="layarHasil">
 <div class="hasil-judul">📄 Hasil</div>
@@ -397,7 +320,6 @@ body.dark #popupHapus button{background:#3A3733;color:#E8E0D5;border-color:#5550
 <div id="stopRow"><button id="btnStopAI">■ Berhenti</button></div>
 <div class="hint">Enter = Kirim / Buatkan • Shift + Enter = baris baru • Ketik, cek error, perbaiki, jalankan.</div>
 </div>
-<!-- FIX 3: Popup Ubah / Hapus -->
 <div id="popupHapus"><div class="kotak"><b id="popupHapusJudul" style="display:block;margin-bottom:12px">Proyek</b><button id="popupBtnUbah">Ubah Nama</button><button id="popupBtnHapus" class="bahaya">Hapus</button><button id="popupBtnBatal">Batal</button></div></div>
 <script>
 let diskusiDiBawah = true; let diskusiBoxEl = null;
@@ -417,10 +339,9 @@ function setLayout(mode){
   var aktif = mode==='hp' ? 'btnLayoutHP' : mode==='laptop' ? 'btnLayoutLaptop' : 'btnLayoutOtomatis';
   var elA=document.getElementById(aktif); if(elA) elA.classList.add('aktif');
   var info=document.getElementById('layoutInfo');
-  if(info) info.textContent = mode==='hp' ? 'Mode HP: file di atas, editor full lebar' : mode==='laptop' ? 'Mode Laptop: file di kiri, editor lebar' : 'Otomatis: HP = tab atas, Laptop = sidebar kiri';
+  if(info) info.textContent = mode==='hp' ? 'Mode HP: file di atas, editor full lebar' : mode==='laptop' ? 'Mode Laptop: file di atas, toolbar kanan hover' : 'Otomatis: HP = tab atas, Laptop = file di atas + toolbar kanan';
 }
 function loadLayout(){ var m='otomatis'; try{ m=localStorage.getItem('mavix_layout')||'otomatis'; }catch(e){} setLayout(m); }
-// FIX 3: Nomor baris beneran
 function updateNomorBaris(){
   var code=document.getElementById("codeBos"); if(!code) return;
   var pos=code.selectionStart||0; var sebelum=code.value.slice(0,pos);
@@ -431,7 +352,6 @@ function updateNomorBaris(){
   var total=code.value.split("\n").length;
   var info=document.getElementById("infoBaris"); if(info) info.textContent=total+" baris";
 }
-// FIX 3: Popup Ubah / Hapus
 function bukaPopupHapus(jenis,id,nama){
   popupTargetJenis=jenis; popupTargetId=id;
   var judul=document.getElementById("popupHapusJudul"); if(judul) judul.textContent=(jenis==="proyek"?"Proyek: ":"File: ")+nama;
@@ -451,13 +371,19 @@ function perbaikiKodeAI(teks){
   if(typeof betulkanOtomatis==="function") betulkanOtomatis();
 }
 function pasangEnter(id,fungsi){ let el=document.getElementById(id); if(!el) return; el.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); if(typeof fungsi==="function") fungsi(); } }); }
-function tandaiTombolDiskusi(id){ ["btnJelaskanDiskusi","btnBuatKodeDiskusi","btnBaruDiskusi","btnPerbaikiKodeDiskusi"].forEach(function(b){ var el=document.getElementById(b); if(el) el.classList.remove("tekan"); }); var pilih=document.getElementById(id); if(pilih) pilih.classList.add("tekan"); if(id==="btnJelaskanDiskusi") modeDiskusiTerakhir="jelaskan"; if(id==="btnBuatKodeDiskusi") modeDiskusiTerakhir="buat"; if(id==="btnPerbaikiKodeDiskusi") modeDiskusiTerakhir="perbaiki"; }
+function tandaiTombolDiskusi(id){ ["btnJelaskanDiskusi","btnBuatKodeDiskusi","btnBaruDiskusi","btnPerbaikiKodeDiskusi","btnPecahKodeDiskusi"].forEach(function(b){ var el=document.getElementById(b); if(el) el.classList.remove("tekan"); }); var pilih=document.getElementById(id); if(pilih) pilih.classList.add("tekan"); if(id==="btnJelaskanDiskusi") modeDiskusiTerakhir="jelaskan"; if(id==="btnBuatKodeDiskusi") modeDiskusiTerakhir="buat"; if(id==="btnPerbaikiKodeDiskusi") modeDiskusiTerakhir="perbaiki"; if(id==="btnPecahKodeDiskusi") modeDiskusiTerakhir="pecah"; }
 function kirimDiskusiSesuaiModeTerakhir(){
   if(modeDiskusiTerakhir==="jelaskan") return kirimDiskusiJelaskan();
   if(modeDiskusiTerakhir==="perbaiki"){
     let inp = document.getElementById("diskusiInput");
     let teks = inp ? inp.value.trim() : "";
     return perbaikiKodeAI(teks);
+  }
+  if(modeDiskusiTerakhir==="pecah"){
+    let inp = document.getElementById("diskusiInput");
+    let teks = inp ? inp.value.trim() : "";
+    if(typeof pecahFileAI==="function") return pecahFileAI(teks);
+    return;
   }
   return kirimDiskusiBuatKode();
 }
@@ -482,7 +408,7 @@ pasang("btn1File",function(){ if(typeof gantiProyek==="function") gantiProyek('1
 pasang("tabKode",function(){ tampilLayar('kode'); }); pasang("tabPreview",function(){ tampilLayar('preview'); }); pasang("tabDiskusi",function(){ tampilLayar('diskusi'); }); pasang("tabHasil",function(){ tampilLayar('hasil'); });
 pasang("btnUndo",function(){ if(typeof undoEditor==="function") undoEditor(); }); pasang("btnRedo",function(){ if(typeof redoEditor==="function") redoEditor(); }); pasang("btnCek",function(){ if(typeof cekSyntaxManual==="function") cekSyntaxManual(); }); pasang("btnPerbaikiSyntax",function(){ perbaikiSyntax(); }); pasang("btnRapikan",function(){ if(typeof rapikanKode==="function") rapikanKode(); });
 pasang("btnTemplateTugas",function(){ if(typeof pakaiTemplate5==="function") pakaiTemplate5('tugas'); }); pasang("btnTemplateKalkulator",function(){ if(typeof pakaiTemplate5==="function") pakaiTemplate5('kalkulator'); }); pasang("btnTemplateUlar",function(){ if(typeof pakaiTemplate5==="function") pakaiTemplate5('ular'); });
-pasang("btnKeBawah",function(){ scrollDiskusiPintar(true); }); pasang("btnJelaskanDiskusi",function(){ tandaiTombolDiskusi("btnJelaskanDiskusi"); if(typeof kirimDiskusiJelaskan==="function") kirimDiskusiJelaskan(); }); pasang("btnBuatKodeDiskusi",function(){ tandaiTombolDiskusi("btnBuatKodeDiskusi"); if(typeof kirimDiskusiBuatKode==="function") kirimDiskusiBuatKode(); }); pasang("btnPerbaikiKodeDiskusi",function(){ tandaiTombolDiskusi("btnPerbaikiKodeDiskusi"); let inp=document.getElementById("diskusiInput"); let teks=inp?inp.value.trim():""; if(typeof perbaikiKodeAI==="function") perbaikiKodeAI(teks); }); pasang("btnBaruDiskusi",function(){ tandaiTombolDiskusi("btnBaruDiskusi"); if(typeof baruDiskusi==="function") baruDiskusi(); });
+pasang("btnKeBawah",function(){ scrollDiskusiPintar(true); }); pasang("btnJelaskanDiskusi",function(){ tandaiTombolDiskusi("btnJelaskanDiskusi"); if(typeof kirimDiskusiJelaskan==="function") kirimDiskusiJelaskan(); }); pasang("btnBuatKodeDiskusi",function(){ tandaiTombolDiskusi("btnBuatKodeDiskusi"); if(typeof kirimDiskusiBuatKode==="function") kirimDiskusiBuatKode(); }); pasang("btnPerbaikiKodeDiskusi",function(){ tandaiTombolDiskusi("btnPerbaikiKodeDiskusi"); let inp=document.getElementById("diskusiInput"); let teks=inp?inp.value.trim():""; if(typeof perbaikiKodeAI==="function") perbaikiKodeAI(teks); }); pasang("btnPecahKodeDiskusi",function(){ tandaiTombolDiskusi("btnPecahKodeDiskusi"); let inp=document.getElementById("diskusiInput"); let teks=inp?inp.value.trim():""; if(typeof pecahFileAI==="function") pecahFileAI(teks); else alert("Fungsi pecahFileAI belum ada di ai.js"); }); pasang("btnBaruDiskusi",function(){ tandaiTombolDiskusi("btnBaruDiskusi"); if(typeof baruDiskusi==="function") baruDiskusi(); });
 pasang("btnJelaskanErrorHasil",function(){ jelaskanError(); }); pasang("btnTanyaDiskusiError",function(){ tanyaDiskusiError(); }); pasang("btnSalinLink",function(){ if(typeof salinLink==="function") salinLink(); }); pasang("btnHapusGambar",function(){ if(typeof hapusGambar==="function") hapusGambar(); }); pasang("btnChatAI",function(){ if(typeof chatAI==="function") chatAI(); }); pasang("btnTutupKeyboard",function(){ tutupKeyboard(); }); pasang("btnJalankan",function(){ if(typeof jalankan==="function") jalankan(); }); pasang("btnJalankanAtas",function(){ if(typeof jalankan==="function") jalankan(); }); pasang("btnBawah",function(){ toggleBawah(); });
 pasang("tbUndo",function(){ if(typeof undoEditor==="function") undoEditor(); });
 pasang("tbRedo",function(){ if(typeof redoEditor==="function") redoEditor(); });
@@ -495,7 +421,6 @@ pasang("tbPengaturan",function(){ toggleMenu('pengaturan'); });
 pasang("btnGaleri",function(){ document.getElementById('inputGaleri').click(); }); pasang("btnKamera",function(){ document.getElementById('inputKamera').click(); }); pasang("btnJalankanRender",function(){ if(typeof jalankanDiRender==="function") jalankanDiRender(); }); pasang("btnKeJS",function(){ if(typeof terjemahkanKe==="function") terjemahkanKe('javascript'); }); pasang("btnKePython",function(){ if(typeof terjemahkanKe==="function") terjemahkanKe('python'); }); pasang("btnTerjemahDropdown",function(){ if(typeof terjemahkanDariDropdown==="function") terjemahkanDariDropdown(); }); pasang("btnTesLokal",function(){ if(typeof tesSemuaLokal==="function") tesSemuaLokal(); }); pasang("btnTesServer",function(){ if(typeof tesSemua==="function") tesSemua(); });
 pasang("btnModelCepat",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'cepat'); }); pasang("btnModelBikin",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'bikin'); }); pasang("btnModelPintar",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'pintar'); }); pasang("btnModelGambar",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'gambar'); }); pasang("btnStopAI",function(){ if(typeof stopAI==="function") stopAI(); });
 pasang("btnSimpanVersi",function(){ if(typeof simpanCommit==="function") simpanCommit(); else alert("proyek.js belum terbaru"); }); pasang("btnRiwayat",function(){ if(typeof lihatRiwayatCommit==="function") lihatRiwayatCommit(); else alert("proyek.js belum terbaru"); }); pasang("btnCatatan",function(){ if(typeof lihatCatatan==="function") lihatCatatan(); else alert("proyek.js belum terbaru"); });
-// Popup Ubah / Hapus
 pasang("popupBtnBatal",function(){ tutupPopupHapus(); });
 pasang("popupBtnUbah",function(){ tutupPopupHapus(); if(popupTargetJenis==="proyek"){ if(typeof gantiNamaProyek==="function") gantiNamaProyek(popupTargetId); } else { if(typeof gantiNamaFile==="function") gantiNamaFile(popupTargetId); } });
 pasang("popupBtnHapus",function(){ tutupPopupHapus(); if(popupTargetJenis==="proyek"){ if(typeof hapusProyek==="function") hapusProyek(popupTargetId); } else { if(typeof hapusFile==="function") hapusFile(popupTargetId); } });
@@ -520,6 +445,23 @@ document.querySelectorAll('#barSimbolA button').forEach(function(btn){
     updateNomorBaris();
   });
 });
+// FIX PILIHAN 1 - Pensil hilang, X = Hapus / Ubah, klik 1x
+setInterval(function(){
+  document.querySelectorAll('button').forEach(function(b){
+    var t=b.textContent.trim();
+    if(t==='✎' || t==='✏️' || t==='✏' || b.className.indexOf('pensil')>-1){ b.style.display='none'; }
+  });
+  document.querySelectorAll('.btn-hapus-file,.btn-hapus-proyek').forEach(function(b){
+    if(b.dataset.sudahPopup) return; b.dataset.sudahPopup='1';
+    b.addEventListener('click', function(e){
+      e.stopPropagation(); e.preventDefault();
+      var wrap=b.closest('.file-tab-wrap,.proyek-wrap');
+      var nama=wrap ? wrap.textContent.replace('✕','').replace('✖','').trim() : 'File';
+      var jenis=b.classList.contains('btn-hapus-proyek')?'proyek':'file';
+      if(typeof bukaPopupHapus==='function') bukaPopupHapus(jenis, b.dataset.id||nama, nama);
+    }, true);
+  });
+}, 500);
 loadLayout();
 updateNomorBaris();
 }
