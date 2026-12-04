@@ -1,4 +1,4 @@
-// ================= proyek.js - FIXED =================
+// ================= proyek.js - FIXED 1-4 =================
 try { App.proyek = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ App.proyek = []; }
 try { App.sampah = JSON.parse(localStorage.getItem("tong_sampah") || "[]"); } catch(e){ App.sampah = []; }
 try { App.sampahFile = JSON.parse(localStorage.getItem("tong_sampah_file") || "[]"); } catch(e){ App.sampahFile = []; }
@@ -14,6 +14,7 @@ const DB_NAMA_LAMA = "KodingKamuDB";
 let isiTerakhirBackup = "";
 try{ isiTerakhirBackup = JSON.stringify(App.files || {}); }catch(e){ isiTerakhirBackup = ""; }
 let sedangSimpan = false;
+let sedangModePintar = false;
 function fileDefault(nama){
   return {
     "index.html": "<h1>"+nama+"</h1>\n<p>Mulai buat dengan tombol Buatkan di bawah</p>",
@@ -424,6 +425,7 @@ function renderDaftarProyek(){
   if(typeof tampilNamaProyek === "function") tampilNamaProyek();
   renderProyekBar();
 }
+// FIX 3: Pensil dihapus, X buka popup Ubah / Hapus
 function renderProyekBarKe(idEl){
   let el = document.getElementById(idEl);
   if(!el) return;
@@ -443,17 +445,16 @@ function renderProyekBarKe(idEl){
     b.setAttribute("data-proyek", p.id);
     b.title = "Tekan untuk pindah ke " + p.nama;
     b.addEventListener("click", function(){ bukaProyek(p.id); });
-    let btnEdit = document.createElement("button");
-    btnEdit.textContent = "✏️";
-    btnEdit.className = "btn-hapus-proyek";
-    btnEdit.title = "Ganti nama proyek";
-    btnEdit.addEventListener("click", function(e){ e.stopPropagation(); gantiNamaProyek(p.id); });
     let btnHapus = document.createElement("button");
     btnHapus.textContent = "✕";
     btnHapus.className = "btn-hapus-proyek";
-    btnHapus.title = "Hapus " + p.nama;
-    btnHapus.addEventListener("click", function(e){ e.stopPropagation(); hapusProyek(p.id); });
-    wrap.appendChild(b); wrap.appendChild(btnEdit); wrap.appendChild(btnHapus);
+    btnHapus.title = "Ubah / Hapus " + p.nama;
+    btnHapus.addEventListener("click", function(e){
+      e.stopPropagation();
+      if(typeof bukaPopupHapus === "function"){ bukaPopupHapus("proyek", p.id, p.nama); }
+      else { hapusProyek(p.id); }
+    });
+    wrap.appendChild(b); wrap.appendChild(btnHapus);
     el.appendChild(wrap);
   });
   let btnSampah = document.createElement("button");
