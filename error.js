@@ -1,5 +1,3 @@
-// BARU - Rem yang sama seperti di cekantarfile.js
-// Dipakai biar betulkan typo tidak merusak teks & komentar
 function lindungiTeksDanKomentar(kode){
   let simpan = [];
   let hasil = "";
@@ -46,13 +44,191 @@ function kembalikanTeksDanKomentar(kode, simpan){
   });
   return hasil;
 }
-// BARU - Tidak punya daftar sendiri lagi. Tanya ke kamus.js.
-// Kalau kamus.js belum dimuat, anggap bukan orang baik, biar tidak error.
 function ituOrangBaik(nama){
   if(typeof kataOrangBaik === "function") return kataOrangBaik(nama);
   return false;
 }
-
+let offsetBarisFunction = null;
+function ukurOffsetBaris(){
+  if(offsetBarisFunction !== null) return offsetBarisFunction;
+  try{ new Function("!!!SALAH!!!"); }catch(e){
+    let s = String(e.stack || "");
+    let m = s.match(/:(\d+):\d+/);
+    if(m){
+      let lapor = parseInt(m[1], 10);
+      offsetBarisFunction = lapor - 1;
+      if(offsetBarisFunction < 0) offsetBarisFunction = 0;
+      if(offsetBarisFunction > 5) offsetBarisFunction = 2;
+      return offsetBarisFunction;
+    }
+  }
+  offsetBarisFunction = 2;
+  return offsetBarisFunction;
+}
+function cariBarisDenganPotong(kode, pesan){
+  let barisKode = kode.split("\n");
+  let mToken = String(pesan || "").match(/['"]([^'"]+)['"]/);
+  if(mToken){
+    let token = mToken[1];
+    for(let i = barisKode.length - 1; i >= 0; i--){
+      if(barisKode[i].includes(token)) return i + 1;
+    }
+  }
+  for(let i = 1; i <= barisKode.length; i++){
+    let potong = barisKode.slice(0, i).join("\n");
+    try{ new Function(potong); }catch(e){
+      if(String(e.message || "") === String(pesan || "")) return i;
+    }
+  }
+  return 1;
+}
+function terjemahkanPesanError(pesanAsli, kode, baris){
+  let pesan = String(pesanAsli || "");
+  let rendah = pesan.toLowerCase();
+  let token = "";
+  let mToken = pesan.match(/['"]([^'"]+)['"]/);
+  if(mToken) token = mToken[1];
+  if(rendah.includes("unexpected token") && token){
+    if(token === "}") return "Ada tanda } yang kelebihan di Baris " + baris + ". Mungkin kurung kurawal sebelumnya sudah ditutup, atau kurang kurung buka.";
+    if(token === ")") return "Ada tanda ) yang kelebihan di Baris " + baris + ". Mungkin kurung biasa sebelumnya sudah ditutup.";
+    if(token === "]") return "Ada tanda ] yang kelebihan di Baris " + baris + ". Mungkin kurung siku sebelumnya sudah ditutup.";
+    return "Ada tanda " + token + " yang tidak diduga di Baris " + baris + ". Coba cek baris itu, mungkin ada tanda yang salah ketik atau kurang pasangan.";
+  }
+  if(rendah.includes("unexpected end of input") || rendah.includes("unexpected end")){
+    return "Kode belum selesai di Baris " + baris + ". Mungkin kurang tanda } atau kurang tanda ) atau kurang tanda kutip penutup.";
+  }
+  if(rendah.includes("missing") && rendah.includes(")")){
+    return "Kurang tanda ) penutup di Baris " + baris + ".";
+  }
+  if(rendah.includes("missing") && rendah.includes("}")){
+    return "Kurang tanda } penutup di Baris " + baris + ".";
+  }
+  if(rendah.includes("unterminated string") || rendah.includes("unterminated string constant")){
+    return "Kutip tidak ditutup di Baris " + baris + ". Ada tanda kutip buka tapi tidak ada kutip tutup.";
+  }
+  if(rendah.includes("invalid or unexpected token")){
+    return "Ada tanda yang tidak dikenal di Baris " + baris + ". Mungkin ada karakter aneh atau kutip yang salah.";
+  }
+  if(rendah.includes("is not defined")){
+    let nama = token || "nama itu";
+    return "Nama " + nama + " belum dikenal di Baris " + baris + ". Mungkin belum dibuat, atau salah ketik namanya.";
+  }
+  if(rendah.includes("cannot read properties") || rendah.includes("cannot read property")){
+    return "Di Baris " + baris + " ada yang belum ada tapi sudah dipakai. Mungkin elemen HTML nya belum ada, atau id nya salah.";
+  }
+  if(rendah.includes("unexpected identifier")){
+    return "Ada kata yang tidak pada tempatnya di Baris " + baris + ". Mungkin kurang tanda koma atau kurang tanda titik koma sebelumnya.";
+  }
+  if(rendah.includes("unexpected keyword")){
+    return "Ada kata kunci yang tidak pada tempatnya di Baris " + baris + ". Mungkin kurang kurung atau kurang titik dua.";
+  }
+  if(rendah.includes("return outside") || rendah.includes("illegal return")){
+    return "Ada return di luar function di Baris " + baris + ". Return hanya boleh di dalam function.";
+  }
+  if(rendah.includes("await") && rendah.includes("async")){
+    return "Ada await tapi tidak di dalam function async di Baris " + baris + ".";
+  }
+  if(rendah.includes("duplicate declaration") || rendah.includes("has already been declared")){
+    return "Ada nama yang dibuat dua kali di Baris " + baris + ". Ganti salah satu namanya.";
+  }
+  if(rendah.includes("assignment to constant")){
+    return "Kamu ubah nilai const di Baris " + baris + ". Const tidak boleh diubah. Pakai let kalau mau diubah.";
+  }
+  if(pesan) return pesan + " (Baris " + baris + ")";
+  return "Ada yang salah di Baris " + baris + ".";
+}
+function cekDenganParserBrowser(kode, namaFile){
+  if(namaFile.endsWith(".js") || namaFile.endsWith(".mjs")){
+    let coba = function(k){
+      try{ new Function(k); return null; }catch(e){ return e; }
+    };
+    let err = coba(kode);
+    if(!err) return { aman: true, baris: 0, pesan: "Aman" };
+    let pesan = String(err.message || "");
+    let ituBukanSalahKamu = pesan.includes("return") || pesan.includes("import") || pesan.includes("await") || pesan.includes("Unexpected token 'export'");
+    if(ituBukanSalahKamu){
+      let bungkus = "async function __cek__(){\n" + kode.replace(/^import[^;]*;?/gm, "") + "\n}";
+      let err2 = coba(bungkus);
+      if(!err2) return { aman: true, baris: 0, pesan: "Aman" };
+      err = err2;
+      pesan = String(err.message || "");
+    }
+    let baris = 0;
+    let kolom = 1;
+    let m = pesan.match(/line (\d+)/i);
+    if(m) baris = parseInt(m[1], 10);
+    if(!baris && err.stack){
+      let s = String(err.stack);
+      let semua = [...s.matchAll(/:(\d+):(\d+)/g)];
+      for(let satu of semua){
+        let b = parseInt(satu[1], 10);
+        let k = parseInt(satu[2], 10);
+        let offset = ukurOffsetBaris();
+        let bAsli = b - offset;
+        if(bAsli >= 1 && bAsli <= kode.split("\n").length){
+          baris = bAsli;
+          kolom = k;
+          break;
+        }
+      }
+    }
+    if(!baris){
+      baris = cariBarisDenganPotong(kode, pesan);
+    }
+    if(!baris) baris = 1;
+    if(baris > kode.split("\n").length) baris = kode.split("\n").length;
+    pesan = terjemahkanPesanError(pesan, kode, baris);
+    return { aman: false, baris: baris, kolom: kolom, pesan: pesan || "Syntax JS salah" };
+  }
+  if(namaFile.endsWith(".html") || namaFile.endsWith(".htm")){
+    try{
+      let doc = new DOMParser().parseFromString(kode, "text/html");
+      let err = doc.querySelector("parsererror");
+      if(err) return { aman: false, baris: 1, pesan: "HTML tidak bisa dibaca browser" };
+      let lindung = lindungiTeksDanKomentar(kode).kode;
+      let tagPenting = ["div","button","p","span","h1","h2","h3","ul","li","table","form","section","article"];
+      for(let tag of tagPenting){
+        let buka = (lindung.match(new RegExp("<" + tag + "(\\s|>)", "g")) || []).length;
+        let tutup = (lindung.match(new RegExp("</" + tag + ">", "g")) || []).length;
+        if(buka > tutup) return { aman: false, baris: kode.split("\n").length, pesan: "Kurang penutup </" + tag + ">" };
+      }
+      return { aman: true, baris: 0, pesan: "Aman" };
+    }catch(e){
+      return { aman: false, baris: 1, pesan: e.message || "HTML salah" };
+    }
+  }
+  if(namaFile.endsWith(".css")){
+    try{
+      if(typeof CSSStyleSheet !== "undefined"){
+        let sheet = new CSSStyleSheet();
+        sheet.replaceSync(kode);
+      }
+      return { aman: true, baris: 0, pesan: "Aman" };
+    }catch(e){
+      if(String(e.message || "").includes("CSSStyleSheet")) return { aman: true, baris: 0, pesan: "Aman" };
+      return { aman: false, baris: 1, pesan: e.message || "CSS salah" };
+    }
+  }
+  return null;
+}
+function cariPeringatanTypo(kode, namaFile){
+  if(typeof cariKataDekat !== "function" || typeof kataBetul !== "function") return null;
+  let semuaKata = kode.match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) || [];
+  for(let kata of semuaKata){
+    if(ituOrangBaik(kata)) continue;
+    if(kataBetul(kata, namaFile)) continue;
+    let betul = cariKataDekat(kata, namaFile);
+    if(betul && betul !== kata){
+      let nomorBaris = 1;
+      let barisKode = kode.split("\n");
+      for(let i=0;i<barisKode.length;i++){
+        if(barisKode[i].includes(kata)){ nomorBaris = i+1; break; }
+      }
+      return { baris: nomorBaris, kataSalah: kata, kataBetul: betul, pesan: "Kemungkinan typo, maksud kamu " + betul + "?" };
+    }
+  }
+  return null;
+}
 function betulkanTypoDulu(){
   let editor = document.getElementById("codeBos");
   if(!editor) return { diubah: [], kode: "" };
@@ -139,8 +315,6 @@ function betulkanTypoDulu(){
   kode = kembalikanTeksDanKomentar(kode, lindung.simpan);
   return { diubah, kode };
 }
-
-// ============ BARU: </> PERBAIKI SYNTAX - DI HP SAJA, TANPA AI ============
 function perbaikiSyntax(){
   let editor = document.getElementById("codeBos");
   let outputEl = document.getElementById("output");
@@ -159,13 +333,42 @@ function perbaikiSyntax(){
     });
     kode = baru.join("\n");
   }
-  let kurangKurung = hitungKurung(kode,"{","}");
-  if(kurangKurung > 0){ kode += "\n" + "}".repeat(kurangKurung); diubah.push("tambah " + kurangKurung + " tanda }"); }
-  let kurangBuka = hitungKurung(kode,"(",")");
-  if(kurangBuka > 0){ kode += ")".repeat(kurangBuka); diubah.push("tambah " + kurangBuka + " tanda )"); }
+  if(App.activeFile && (App.activeFile.endsWith(".js") || App.activeFile.endsWith(".mjs"))){
+    let kodeLindung = lindungiTeksDanKomentar(kode).kode;
+    let kurangKurung = hitungKurung(kodeLindung,"{","}");
+    if(kurangKurung > 0){
+      let cobaKode = kode + "\n" + "}".repeat(kurangKurung);
+      let hasilCoba = cekDenganParserBrowser(cobaKode, App.activeFile);
+      if(hasilCoba && hasilCoba.aman){
+        kode = cobaKode;
+        diubah.push("tambah " + kurangKurung + " tanda }");
+      }
+    }
+    let kodeLindung2 = lindungiTeksDanKomentar(kode).kode;
+    let kurangBuka = hitungKurung(kodeLindung2,"(",")");
+    if(kurangBuka > 0){
+      let cobaKode2 = kode + ")".repeat(kurangBuka);
+      let hasilCoba2 = cekDenganParserBrowser(cobaKode2, App.activeFile);
+      if(hasilCoba2 && hasilCoba2.aman){
+        kode = cobaKode2;
+        diubah.push("tambah " + kurangBuka + " tanda )");
+      }
+    }
+  } else {
+    let kodeLindung = lindungiTeksDanKomentar(kode).kode;
+    let kurangKurung = hitungKurung(kodeLindung,"{","}");
+    if(kurangKurung > 0){ kode += "\n" + "}".repeat(kurangKurung); diubah.push("tambah " + kurangKurung + " tanda }"); }
+    let kurangBuka = hitungKurung(kodeLindung,"(",")");
+    if(kurangBuka > 0){ kode += ")".repeat(kurangBuka); diubah.push("tambah " + kurangBuka + " tanda )"); }
+  }
   if(App.activeFile && App.activeFile.endsWith(".html")){
-    let buka = (kode.match(/<div/g)||[]).length, tutup = (kode.match(/<\/div>/g)||[]).length;
-    if(buka > tutup){ kode += "\n" + "</div>".repeat(buka-tutup); diubah.push("tambah " + (buka-tutup) + " penutup </div>"); }
+    let lindungHtml = lindungiTeksDanKomentar(kode).kode;
+    let tagPenting = ["div","button","p","span","h1","h2","h3","ul","li","table","form","section","article"];
+    for(let tag of tagPenting){
+      let buka = (lindungHtml.match(new RegExp("<" + tag + "(\\s|>)", "g")) || []).length;
+      let tutup = (lindungHtml.match(new RegExp("</" + tag + ">", "g")) || []).length;
+      if(buka > tutup){ kode += "\n" + ("</" + tag + ">").repeat(buka - tutup); diubah.push("tambah " + (buka - tutup) + " penutup </" + tag + ">"); }
+    }
   }
   if(!diubah.length){
     if(outputEl) outputEl.textContent = "Tidak ada yang perlu diperbaiki di " + App.activeFile + ". Kodenya sudah benar, silakan JALANKAN.\n\n--- SKOR B ---\nError yang ditemukan: 0\nYang berhasil diperbaiki: 0\nSkor Keberhasilan: 100%";
@@ -197,7 +400,6 @@ function perbaikiSyntax(){
   }
   if(typeof tampilLayar === "function") tampilLayar('hasil');
 }
-// Alias lama biar kode lama tidak error - panggil perbaikiSyntax
 function betulkanOtomatis(){ return perbaikiSyntax(); }
 function regexKata(kata){
   return new RegExp("\\b" + kata.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "g");
@@ -214,13 +416,32 @@ function cekSyntax(){
   let editor = document.getElementById("codeBos");
   let kode = editor ? editor.value || "" : "";
   let namaFile = App.activeFile || "";
-  let bukaKurawal = (kode.match(/{/g) || []).length;
-  let tutupKurawal = (kode.match(/}/g) || []).length;
+  let hasilParser = cekDenganParserBrowser(kode, namaFile);
+  if(hasilParser){
+    if(!hasilParser.aman){
+      return { aman:false, baris: hasilParser.baris, kolom: 1, kataSalah: "", kataBetul: "", pesan: hasilParser.pesan, contohSalah: "", contohBetul: "", sumber: "parser-browser" };
+    }
+    let peringatan = cariPeringatanTypo(kode, namaFile);
+    if(peringatan){
+      return { aman:true, baris: peringatan.baris, kolom: 1, kataSalah: peringatan.kataSalah, kataBetul: peringatan.kataBetul, pesan: "Aman, tapi " + peringatan.pesan, contohSalah: peringatan.kataSalah, contohBetul: peringatan.kataBetul, sumber: "peringatan-typo" };
+    }
+    if(typeof cekantarfile === "function"){
+      let hasilAntar = cekantarfile();
+      if(!hasilAntar.aman){
+        let e = hasilAntar.errors[0];
+        return { aman:false, baris: e.baris || 0, kolom: 1, kataSalah: e.nama || "", kataBetul: "", pesan: e.pesan, contohSalah: "", contohBetul: "", sumber: "antar-file" };
+      }
+    }
+    return { aman:true, baris: 0, kolom: 0, kataSalah: "", kataBetul: "", pesan: "Aman", contohSalah: "", contohBetul: "", sumber: "parser-browser" };
+  }
+  let kodeLindung = lindungiTeksDanKomentar(kode).kode;
+  let bukaKurawal = (kodeLindung.match(/{/g) || []).length;
+  let tutupKurawal = (kodeLindung.match(/}/g) || []).length;
   if(bukaKurawal > tutupKurawal){
     return { aman:false, baris: kode.split("\n").length, kolom: 1, kataSalah: "}", kataBetul: "}", pesan: "Kurang tanda } penutup", contohSalah: "{ ... tanpa }", contohBetul: "{ ... }" };
   }
-  let buka = (kode.match(/\(/g) || []).length;
-  let tutup = (kode.match(/\)/g) || []).length;
+  let buka = (kodeLindung.match(/\(/g) || []).length;
+  let tutup = (kodeLindung.match(/\)/g) || []).length;
   if(buka > tutup){
     return { aman:false, baris: kode.split("\n").length, kolom: 1, kataSalah: ")", kataBetul: ")", pesan: "Kurang tanda ) penutup", contohSalah: "print(123", contohBetul: "print(123)" };
   }
@@ -277,14 +498,44 @@ function tampilkanStatusSyntax(hasil){
   let el = document.getElementById("statusSyntax");
   if(!el) return;
   if(hasil.aman){
-    el.textContent = "✅ Aman";
-    el.classList.remove("err");
-    el.classList.add("ok");
+    if(hasil.sumber === "peringatan-typo"){
+      el.textContent = "⚠️ Baris " + hasil.baris + ": " + hasil.pesan;
+      el.classList.remove("ok");
+      el.classList.add("err");
+    } else {
+      el.textContent = "✅ Aman";
+      el.classList.remove("err");
+      el.classList.add("ok");
+    }
   } else {
     el.textContent = "❌ Baris " + hasil.baris + ": " + hasil.pesan;
     el.classList.remove("ok");
     el.classList.add("err");
   }
+}
+function cekSemuaFileSebelumJalan(){
+  if(typeof App === "undefined" || !App.files) return { aman: true, file: "", baris: 0, pesan: "Aman" };
+  let daftar = Object.keys(App.files);
+  for(let nama of daftar){
+    if(!nama.endsWith(".js") && !nama.endsWith(".mjs") && !nama.endsWith(".html") && !nama.endsWith(".htm") && !nama.endsWith(".css") && !nama.endsWith(".py")) continue;
+    let kode = App.files[nama] || "";
+    if(!kode.trim()) continue;
+    let hasil = cekDenganParserBrowser(kode, nama);
+    if(hasil && !hasil.aman){
+      return { aman: false, file: nama, baris: hasil.baris, pesan: hasil.pesan };
+    }
+    if(typeof cekantarfile === "function"){
+      let fileLama = App.activeFile;
+      App.activeFile = nama;
+      let hasilAntar = cekantarfile();
+      App.activeFile = fileLama;
+      if(hasilAntar && !hasilAntar.aman){
+        let e = hasilAntar.errors[0];
+        return { aman: false, file: e.file || nama, baris: e.baris || 0, pesan: e.pesan || "Salah antar file" };
+      }
+    }
+  }
+  return { aman: true, file: "", baris: 0, pesan: "Aman" };
 }
 function tesSemuaLokal(){
   let editor = document.getElementById("codeBos");
@@ -346,6 +597,26 @@ function tesSemuaLokal(){
     editor.value = "let teks = 'jangan ubah remove di sini';";
     let t11 = betulkanTypoDulu();
     cek("Teks di dalam kutip tidak diubah", t11.kode, "jangan ubah remove");
+    App.activeFile = "script.js";
+    editor.value = "function a(){ console.log(1);";
+    let p1 = cekSyntax();
+    cek("Parser browser tangkap kurang }", String(p1.aman), "false");
+    App.activeFile = "script.js";
+    editor.value = "let x = 1;";
+    let p2 = cekSyntax();
+    cek("Parser browser lolos kode benar", String(p2.aman), "true");
+    App.activeFile = "script.js";
+    editor.value = "return 5;";
+    let p3 = cekSyntax();
+    cek("Parser browser lolos return di luar", String(p3.aman), "true");
+    App.activeFile = "index.html";
+    editor.value = "<div><p>Halo";
+    let p4 = cekSyntax();
+    cek("Parser browser tangkap div kurang tutup", String(p4.aman), "false");
+    App.activeFile = "script.js";
+    editor.value = "function a(){ console.log(1);";
+    let p5 = cekSyntax();
+    cek("Pesan error Indonesia, bukan Unexpected", String(p5.pesan).includes("Unexpected") ? "masih Inggris" : "Indonesia", "Indonesia");
   }catch(e){
     hasil.push("❌ ERROR TES: " + e.message);
   }
