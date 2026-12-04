@@ -1,5 +1,4 @@
-// ================= proyek.js - FIXED 1-4 + FIX MACET =================
-// FIX: pakai var, bukan let/const, biar ke-load 2x tidak SyntaxError
+// ================= proyek.js - FIXED 1-4 + FIX MACET + BAHASA + FIX DOBEL =================
 try { App.proyek = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ App.proyek = []; }
 try { App.sampah = JSON.parse(localStorage.getItem("tong_sampah") || "[]"); } catch(e){ App.sampah = []; }
 try { App.sampahFile = JSON.parse(localStorage.getItem("tong_sampah_file") || "[]"); } catch(e){ App.sampahFile = []; }
@@ -24,6 +23,49 @@ function fileDefault(nama){
     "data.json": "{}",
     "README.md": "# "+nama+"\n\nProyek dibuat di M@vix Code"
   };
+}
+// === BAHASA PROYEK - hitung dari total huruf, kayak GitHub ===
+function bahasaDariFile(namaFile){
+  var n = String(namaFile||"").toLowerCase();
+  if(n.endsWith(".js") || n.endsWith(".mjs") || n.endsWith(".cjs")) return "JavaScript";
+  if(n.endsWith(".html") || n.endsWith(".htm")) return "HTML";
+  if(n.endsWith(".css")) return "CSS";
+  if(n.endsWith(".json")) return "JSON";
+  if(n.endsWith(".md")) return "Markdown";
+  if(n.endsWith(".py")) return "Python";
+  if(n.endsWith(".php")) return "PHP";
+  if(n.endsWith(".java")) return "Java";
+  if(n.endsWith(".cpp") || n.endsWith(".c") || n.endsWith(".h")) return "C/C++";
+  if(n.endsWith(".go")) return "Go";
+  if(n.endsWith(".rb")) return "Ruby";
+  if(n.endsWith(".lua")) return "Lua";
+  if(n.endsWith(".ts")) return "TypeScript";
+  if(n.endsWith(".txt")) return "Text";
+  return "Lainnya";
+}
+function warnaBahasa(bahasa){
+  var w = {"JavaScript":"#f1e05a","HTML":"#e34c26","CSS":"#563d7c","JSON":"#8a8a8a","Markdown":"#083fa1","Python":"#3572A5","PHP":"#4F5D95","Java":"#b07219","C/C++":"#f34b7d","Go":"#00ADD8","Ruby":"#701516","Lua":"#000080","TypeScript":"#2b7489","Text":"#cccccc","Lainnya":"#999999"};
+  return w[bahasa] || "#999999";
+}
+function hitungBahasaProyek(files){
+  var total = 0; var perBahasa = {};
+  Object.keys(files||{}).forEach(function(k){
+    var isi = files[k] || "";
+    var b = bahasaDariFile(k);
+    perBahasa[b] = (perBahasa[b] || 0) + isi.length;
+    total += isi.length;
+  });
+  if(!total) return [];
+  return Object.keys(perBahasa).map(function(b){
+    return { bahasa: b, warna: warnaBahasa(b), persen: Math.round(perBahasa[b]/total*100), huruf: perBahasa[b] };
+  }).sort(function(a,b){ return b.persen - a.persen; });
+}
+function htmlBarBahasa(files){
+  var data = hitungBahasaProyek(files);
+  if(!data.length) return "<div style='font-size:12px;color:#888'>Belum ada file</div>";
+  var bar = data.map(function(d){ return "<div style='width:"+d.persen+"%;background:"+d.warna+";height:100%'></div>"; }).join("");
+  var label = data.map(function(d){ return "<span style='font-size:12px;display:inline-flex;align-items:center;gap:5px;margin:0 10px 4px 0'><span style='width:10px;height:10px;border-radius:50%;background:"+d.warna+";display:inline-block'></span>"+d.bahasa+" <b>"+d.persen+"%</b></span>"; }).join("");
+  return "<div style='display:flex;height:10px;border-radius:99px;overflow:hidden;background:#eee;margin:8px 0'>"+bar+"</div><div style='display:flex;flex-wrap:wrap'>"+label+"</div>";
 }
 function simpanDaftarProyek(){
   try{
@@ -230,7 +272,6 @@ function hapusFile(namaFile){
   if(!namaFile) return;
   if(namaFile === FILE_KUNCI){ alert("index.html tidak bisa dihapus"); return; }
   if(!App.files[namaFile]) return;
-  // FIX: confirm sudah di popup, jangan confirm lagi
   let editor = document.getElementById("codeBos");
   if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
   App.sampahFile = App.sampahFile || [];
@@ -295,7 +336,6 @@ function lihatTongSampahFile(){
 function tutupTongSampahFile(){ let m = document.getElementById("tongSampahFileModal"); if(m) m.remove(); }
 function hapusProyek(id){
   let p = App.proyek.find(x => x.id === id); if(!p) return;
-  // FIX: confirm sudah di popup, jangan confirm lagi
   if(id === App.idProyekAktif){
     let editor = document.getElementById("codeBos");
     if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
@@ -413,7 +453,7 @@ async function lihatStoryProyek(id){
   let modal = document.createElement("div");
   modal.id = "storyModal";
   modal.style.cssText = "position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px";
-  modal.innerHTML = "<div style='background:#FDFBF7;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;border-radius:16px;padding:16px'><div style='display:flex;justify-content:space-between'><b>📖 Story: "+p.nama+"</b><button id='btnTutupStory' style='border:none;background:#EDE9E1;padding:8px 12px;border-radius:99px'>✕</button></div><div style='font-size:12px;color:#888;margin:8px 0'>Dibuat: "+new Date(p.tanggal).toLocaleString()+"</div><b style='font-size:13px'>File ("+Object.keys(files).length+" / "+MAX_FILE+")</b>" + listFile + "<b style='font-size:13px;display:block;margin-top:12px'>Riwayat Versi (Commit)</b>" + versiHtml + "<b style='font-size:13px;display:block;margin-top:12px'>📝 Catatan</b>" + catatanHtml + "<div style='display:flex;gap:8px;margin-top:16px'><button id='btnStoryBuka' style='flex:1;background:#8A9A7B;color:#fff;border:none;padding:12px;border-radius:99px;font-weight:700'>Buka Proyek</button><button id='btnStoryHapus' style='flex:1;background:#fff;color:#8A4A3A;border:1px solid #E0D9CE;padding:12px;border-radius:99px;font-weight:700'>🗑 Ke Sampah</button></div></div>";
+  modal.innerHTML = "<div style='background:#FDFBF7;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;border-radius:16px;padding:16px'><div style='display:flex;justify-content:space-between'><b>📖 Story: "+p.nama+"</b><button id='btnTutupStory' style='border:none;background:#EDE9E1;padding:8px 12px;border-radius:99px'>✕</button></div><div style='font-size:12px;color:#888;margin:8px 0'>Dibuat: "+new Date(p.tanggal).toLocaleString()+"</div><b style='font-size:13px'>Bahasa Proyek</b>" + htmlBarBahasa(files) + "<b style='font-size:13px'>File ("+Object.keys(files).length+" / "+MAX_FILE+")</b>" + listFile + "<b style='font-size:13px;display:block;margin-top:12px'>Riwayat Versi (Commit)</b>" + versiHtml + "<b style='font-size:13px;display:block;margin-top:12px'>📝 Catatan</b>" + catatanHtml + "<div style='display:flex;gap:8px;margin-top:16px'><button id='btnStoryBuka' style='flex:1;background:#8A9A7B;color:#fff;border:none;padding:12px;border-radius:99px;font-weight:700'>Buka Proyek</button><button id='btnStoryHapus' style='flex:1;background:#fff;color:#8A4A3A;border:1px solid #E0D9CE;padding:12px;border-radius:99px;font-weight:700'>🗑 Ke Sampah</button></div></div>";
   document.body.appendChild(modal);
   modal.addEventListener("click", function(e){ if(e.target === modal) tutupStory(); });
   document.getElementById("btnTutupStory").addEventListener("click", tutupStory);
@@ -464,10 +504,15 @@ function renderProyekBarKe(idEl){
   btnSampah.style.opacity = ".7";
   btnSampah.addEventListener("click", lihatTongSampah);
   el.appendChild(btnSampah);
+  // Tampil bar bahasa
+  var barBahasa = document.getElementById("barBahasaProyek");
+  if(barBahasa && typeof htmlBarBahasa === "function"){
+    barBahasa.innerHTML = "<b style='font-size:12px'>Bahasa Proyek</b>" + htmlBarBahasa(App.files || {});
+  }
 }
 function renderProyekBar(){
   renderProyekBarKe("proyekBar");
-  renderProyekBarKe("proyekBarDiskusi");
+  // FIX DOBEL: jangan render lagi ke Diskusi
 }
 var DB = null; var DB_JANJI = null;
 function bukaDB(){
@@ -582,7 +627,6 @@ async function pulihkanVersiTerakhir(){
     let outputEl = document.getElementById("output"); if(outputEl) outputEl.textContent = "Dipulihkan ke versi " + new Date(terakhir.tanggal).toLocaleString(); tampilLayar('hasil');
   }catch(e){ alert("Gagal pulihkan versi"); }
 }
-// FIX: interval cuma 1x, biar tidak dobel
 if(!window.__mavixIntervalProyek){
   window.__mavixIntervalProyek = true;
   setInterval(()=>{
@@ -626,7 +670,6 @@ if(!window.__mavixIntervalPintar){
     }catch(e){}
   }, 400);
 }
-// FIX TOMBOL MACET - buat proyek awal kalau kosong
 function initProyekAwal(){
   if(!App.proyek || !App.proyek.length){
     let id = "p_" + Date.now();
