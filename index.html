@@ -153,6 +153,27 @@ body.dark #fileTabs .file-tab-wrap:has(.tab.active){background:#8A9A7B}
 body.dark #fileTabs .file-tab-wrap .btn-hapus-file{background:#55504A;color:#fff}
 body.dark .proyek-wrap:has(.proyek-chip.aktif){background:#8A9A7B}
 body.dark .btn-hapus-proyek{background:#55504A;color:#fff}
+/* === CAMPURAN GITHUB + VS CODE + LAYOUT HP/LAPTOP === */
+.gh-breadcrumb{padding:8px 12px 0;font-size:13px;color:#4A463F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh-breadcrumb b{color:#3A3733}
+.gh-file-head{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font-size:12px;font-weight:700;color:#4A463F}
+.vs-statusbar{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font-size:11px;color:#9A938A;background:#FDFBF7;border:1px solid #E8E0D5;border-top:none;border-radius:0 0 12px 12px}
+.layout-row{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+.layout-row button.aktif{background:#8A9A7B!important;color:#fff!important;border-color:#8A9A7B!important}
+#btnJalankanAtas{display:none;border:none;background:#8A9A7B;color:#fff;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+/* LAPTOP: sidebar kiri ala VS Code */
+body.layout-laptop .main{flex-direction:row;align-items:flex-start}
+body.layout-laptop .files-bar{width:260px;flex-shrink:0;margin:0;border-radius:12px}
+body.layout-laptop .proyek-bar,body.layout-laptop #fileTabs{flex-direction:column;overflow-x:hidden;overflow-y:auto}
+body.layout-laptop .proyek-chip,body.layout-laptop .file-tab-wrap{width:100%}
+body.layout-laptop .editor-col{flex:1}
+body.layout-laptop #btnJalankanAtas{display:block}
+body.layout-laptop #codeBos{min-height:520px}
+body.layout-laptop{max-width:1400px;margin:0 auto}
+/* HP: paksa mode HP walau di laptop */
+body.layout-hp .main{flex-direction:column!important}
+body.layout-hp .files-bar{width:100%!important;margin:0 12px!important}
+body.layout-hp #btnJalankanAtas{display:none!important}
 @media (min-width:768px){
 body{max-width:1100px;margin:0 auto;border-left:1px solid #E8E0D5;border-right:1px solid #E8E0D5;height:100dvh;overflow:hidden}
 .scrollArea{overflow-y:auto}
@@ -168,6 +189,12 @@ body{max-width:1100px;margin:0 auto;border-left:1px solid #E8E0D5;border-right:1
 #codeBos{margin-top:0;border-radius:12px;border:1px solid #E8E0D5;flex:1}
 .editor-col{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
 #symbols{grid-template-columns:repeat(5,1fr)}
+/* OTOMATIS: di laptop jadi sidebar, tanpa perlu pencet apa-apa */
+body.layout-otomatis .main{flex-direction:row;align-items:flex-start}
+body.layout-otomatis .files-bar{width:260px;flex-shrink:0;margin:0}
+body.layout-otomatis .proyek-bar,body.layout-otomatis #fileTabs{flex-direction:column;overflow-x:hidden}
+body.layout-otomatis #btnJalankanAtas{display:block}
+body.layout-otomatis #codeBos{min-height:520px}
 }
 @media (max-width:767px){
 html,body{overflow-y:auto!important;height:auto!important} body{display:block;min-height:100dvh}
@@ -185,14 +212,33 @@ body.dark .top{background:#33302B!important}
 #gambarWrap{position:relative!important;bottom:auto;left:auto;right:auto;z-index:1;margin:0 12px 8px}
 #undoRow button{min-height:46px!important}
 button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
+body.layout-laptop .main{display:block!important}
+body.layout-laptop .files-bar{width:100%!important;margin:0 12px!important}
 }
-/* GITHUB STYLE - cuma tampilan, fungsi tetap */
-.gh-breadcrumb{padding:8px 12px 0;font-size:13px;color:#4A463F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gh-breadcrumb b{color:#3A3733}
-.gh-file-head{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font-size:12px;font-weight:700;color:#4A463F}
+/* BAR A + TAB - KHUSUS HP AJA */
+#barSimbolA{ display:none; }
+@media (max-width:767px){
+  #barSimbolA{
+    display:flex; gap:6px; overflow-x:auto; padding:4px 0 8px;
+    scrollbar-width:none; position:sticky; top:0; z-index:5;
+    background:#FDFBF7;
+  }
+  #barSimbolA::-webkit-scrollbar{ display:none }
+  #barSimbolA button{
+    flex-shrink:0; min-width:44px; height:44px;
+    border:1px solid #E0D9CE; background:#FDFBF7;
+    border-radius:12px; font-family:monospace; font-size:15px; font-weight:700; color:#4A463F;
+  }
+  #barSimbolA button:first-child{
+    background:#8A9A7B; color:#fff; border-color:#8A9A7B; min-width:56px;
+  }
+  body.dark #barSimbolA{ background:#33302B }
+  body.dark #barSimbolA button{ background:#3A3733; color:#E8E0D5; border-color:#55504A }
+  body.dark #barSimbolA button:first-child{ background:#8A9A7B; color:#fff }
+}
 </style>
 </head>
-<body>
+<body class="layout-otomatis">
 <div class="top">
 <div class="logo-wrap"><div class="logo-box">M</div><div><div class="logo">M@vix <span>Code</span></div><div class="logo-sub">M@vix / <span id="infoProyekTop">File Dinamis</span></div></div></div>
 <div class="top-menus"><button class="top-btn" id="btnMenuLainnya">⋯ Lainnya</button><button class="top-btn" id="btnMenuPengaturan">⚙ Pengaturan</button></div>
@@ -205,6 +251,9 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 </div>
 <div id="menu-pengaturan" class="menu-box">
 <button id="btnGantiMode">🌙 Mode Siang / Malam</button><button id="btnUkuranPlus">A+</button><button id="btnUkuranMinus">A-</button><button id="btnLayarPenuh">Layar Penuh</button><button id="btnInstall">Install</button><input id="renderUrl" value="https://code-5kb0.onrender.com" placeholder="URL Backend Render">
+<div style="width:100%;font-size:12px;font-weight:700;color:#4A463F;margin-top:4px">🖥️ Layout Layar:</div>
+<div class="layout-row"><button id="btnLayoutOtomatis" class="aktif">🔄 Otomatis</button><button id="btnLayoutHP">📱 Mode HP</button><button id="btnLayoutLaptop">💻 Mode Laptop</button></div>
+<div id="layoutInfo" style="width:100%;font-size:11px;color:#9A938A">Otomatis: HP = tab atas, Laptop = sidebar kiri</div>
 </div>
 <div class="scrollArea">
 <div class="gh-breadcrumb"><span id="ghProyekNama">Proyek Pertama</span> / <b id="ghFileNama">index.html</b> <span style="color:#9A938A">• <span id="jatahBox"></span></span></div>
@@ -223,10 +272,27 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 </div>
 <div class="editor-col">
 <div id="statusSyntax">✅ Aman — belum ada error</div>
+<div class="gh-file-head"><span>📄 <span id="ghFileNama2">index.html</span></span><button id="btnJalankanAtas">▶ JALANKAN</button></div>
 <div style="display:flex;justify-content:space-between"><span id="nomorBaris"></span><span style="font-size:11px;color:#888">Ketik, lalu JALANKAN</span></div>
-<div class="simbol-bar"><button id="btnSimbol" type="button">&lt; &gt; Simbol</button><span style="font-size:11px;color:#9A938A;align-self:center">Tekan untuk buka, tekan simbol untuk masukkan</span></div>
-<div id="panelSimbol"><div id="symbols"></div></div>
+<!-- BAR A + TAB - CUMA HP -->
+<div id="barSimbolA">
+  <button type="button" data-sisip="    ">⇥ Tab</button>
+  <button type="button" data-sisip="<">&lt;</button>
+  <button type="button" data-sisip=">">&gt;</button>
+  <button type="button" data-sisip="/">/</button>
+  <button type="button" data-sisip="=">=</button>
+  <button type="button" data-sisip="&quot;">&quot;</button>
+  <button type="button" data-sisip="'">'</button>
+  <button type="button" data-sisip=";">;</button>
+  <button type="button" data-sisip="{">{</button>
+  <button type="button" data-sisip="}">}</button>
+  <button type="button" data-sisip="(">(</button>
+  <button type="button" data-sisip=")">)</button>
+  <button type="button" data-sisip=":">:</button>
+  <button type="button" data-sisip=".">.</button>
+</div>
 <div class="editor-wrap"><textarea id="codeBos" placeholder="Kode kamu di sini..."></textarea></div>
+<div class="vs-statusbar"><span>🌿 main • <span id="vsBaris">Baris 1 • Kolom 1</span></span><span>✓ Tersimpan otomatis</span></div>
 </div>
 </div>
 </div>
@@ -274,19 +340,27 @@ function toggleBawah(){ let el=document.getElementById('bawahLainnya'); let btn=
 function tutupKeyboard(){ if(document.activeElement) document.activeElement.blur(); }
 function toggleMenu(nama){ ['lainnya','pengaturan'].forEach(m=>{ let el=document.getElementById('menu-'+m); let sudahBuka=el.classList.contains('show'); el.classList.remove('show'); if(m===nama && !sudahBuka) el.classList.add('show'); }); }
 function tampilLayar(mana){ let kode=document.getElementById("layarKode"); let prev=document.getElementById("layarPreview"); let disk=document.getElementById("layarDiskusi"); let hasil=document.getElementById("layarHasil"); let tabK=document.getElementById("tabKode"); let tabP=document.getElementById("tabPreview"); let tabD=document.getElementById("tabDiskusi"); let tabH=document.getElementById("tabHasil"); if(kode) kode.style.display="none"; if(prev) prev.style.display="none"; if(disk) disk.style.display="none"; if(hasil) hasil.style.display="none"; document.body.classList.remove('mode-preview','mode-diskusi','mode-hasil'); if(tabK) tabK.classList.remove("aktif"); if(tabP) tabP.classList.remove("aktif"); if(tabD) tabD.classList.remove("aktif"); if(tabH) tabH.classList.remove("aktif"); if(mana==="preview"){ if(prev) prev.style.display="flex"; document.body.classList.add('mode-preview'); if(tabP) tabP.classList.add("aktif"); } else if(mana==="diskusi"){ if(disk) disk.style.display="flex"; document.body.classList.add('mode-diskusi'); if(tabD) tabD.classList.add("aktif"); let w=document.getElementById("diskusiWrap"); if(w) w.style.display="flex"; pasangDiskusiPintar(); scrollDiskusiPintar(true); } else if(mana==="hasil"){ if(hasil) hasil.style.display="flex"; document.body.classList.add('mode-hasil'); if(tabH) tabH.classList.add("aktif"); } else { if(kode) kode.style.display="flex"; if(tabK) tabK.classList.add("aktif"); } let sa=document.querySelector('.scrollArea'); if(sa) sa.scrollTop=0; }
+function setLayout(mode){
+  try{ localStorage.setItem('mavix_layout', mode); }catch(e){}
+  document.body.classList.remove('layout-otomatis','layout-hp','layout-laptop');
+  document.body.classList.add('layout-'+mode);
+  ['btnLayoutOtomatis','btnLayoutHP','btnLayoutLaptop'].forEach(function(id){ var el=document.getElementById(id); if(el) el.classList.remove('aktif'); });
+  var aktif = mode==='hp' ? 'btnLayoutHP' : mode==='laptop' ? 'btnLayoutLaptop' : 'btnLayoutOtomatis';
+  var elA=document.getElementById(aktif); if(elA) elA.classList.add('aktif');
+  var info=document.getElementById('layoutInfo');
+  if(info) info.textContent = mode==='hp' ? 'Mode HP: file di atas, editor full lebar' : mode==='laptop' ? 'Mode Laptop: file di kiri, editor lebar' : 'Otomatis: HP = tab atas, Laptop = sidebar kiri';
+}
+function loadLayout(){ var m='otomatis'; try{ m=localStorage.getItem('mavix_layout')||'otomatis'; }catch(e){} setLayout(m); }
 function jelaskanError(){ let out=document.getElementById("output"); let cek=typeof cekSyntax==="function"?cekSyntax():{aman:true,baris:0,pesan:""}; let errTerakhir=(typeof errorTerakhir!=="undefined"&&errorTerakhir)?errorTerakhir:""; if(cek.aman&&!errTerakhir){ if(out) out.textContent="Tidak ada error yang perlu dijelaskan. Kodenya aman."; tampilLayar('hasil'); return; } let teks="Error di Baris "+(cek.baris||"?")+": "+(cek.pesan||errTerakhir); if(out) out.textContent="Penjelasan error:\n"+teks+"\n\nCoba pencet </> Perbaiki Syntax, lalu JALANKAN lagi."; tampilLayar('hasil'); }
 function tanyaDiskusiError(){ tampilLayar('diskusi'); let inp=document.getElementById("diskusiInput"); let cek=typeof cekSyntax==="function"?cekSyntax():{aman:true,pesan:""}; let errTerakhir=(typeof errorTerakhir!=="undefined"&&errorTerakhir)?errorTerakhir:""; if(inp) inp.value="Tolong jelaskan error ini: "+(cek.pesan||errTerakhir||"di kode saya"); if(inp) inp.focus(); }
 function perbaikiSyntax(){ if(typeof betulkanOtomatis==="function") betulkanOtomatis(); }
 function perbaikiKodeAI(){ if(typeof perbaikiKodeDenganAI==="function"){ perbaikiKodeDenganAI(); return; } if(typeof mintaPerbaikiKodeAI==="function"){ mintaPerbaikiKodeAI(); return; } let chat=document.getElementById("chatInput"); let kode=document.getElementById("codeBos")?document.getElementById("codeBos").value:""; if(chat){ chat.value="Perbaiki kode ini, jangan ubah logikanya:\n"+kode; } if(typeof chatAI==="function"){ chatAI(); return; } if(typeof betulkanOtomatis==="function") betulkanOtomatis(); }
 function pasangEnter(id,fungsi){ let el=document.getElementById(id); if(!el) return; el.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); if(typeof fungsi==="function") fungsi(); } }); }
 function tandaiTombolDiskusi(id){ ["btnJelaskanDiskusi","btnBuatKodeDiskusi","btnBaruDiskusi"].forEach(function(b){ var el=document.getElementById(b); if(el) el.classList.remove("tekan"); }); var pilih=document.getElementById(id); if(pilih) pilih.classList.add("tekan"); }
-// PERBAIKAN TOMBOL PROYEK & FILE - pakai delegasi, jadi tidak hilang walau dirender ulang
 document.addEventListener("click", function(e){
   let chip = e.target.closest(".proyek-chip");
   if(chip && !chip.classList.contains("add")){
-    // Cari nama proyek dari teks tombol, cocokkan ke App.proyek
     let nama = (chip.textContent || "").replace("🗑","").trim();
-    // Tombol Tong Sampah jangan diproses di sini
     if(nama.indexOf("Tong Sampah") !== -1) return;
     if(!window.App || !App.proyek) return;
     let p = App.proyek.find(x => x.nama === nama);
@@ -297,26 +371,28 @@ document.addEventListener("click", function(e){
     }
     return;
   }
-  // Update breadcrumb ala GitHub
   let ghP = document.getElementById("ghProyekNama");
   let ghF = document.getElementById("ghFileNama");
+  let ghF2 = document.getElementById("ghFileNama2");
   if(ghP && window.App && App.proyek){
     let cur = App.proyek.find(x => x.id === App.idProyekAktif);
     if(cur) ghP.textContent = cur.nama;
   }
   if(ghF && window.App) ghF.textContent = App.activeFile || "index.html";
+  if(ghF2 && window.App) ghF2.textContent = App.activeFile || "index.html";
 });
 function pasangSemuaTombol(){
 let pasang=function(id,fn){ let el=document.getElementById(id); if(el) el.addEventListener("click",fn); };
 pasang("btnMenuLainnya",function(){ toggleMenu('lainnya'); }); pasang("btnMenuPengaturan",function(){ toggleMenu('pengaturan'); });
 pasang("btnSalinKode",function(){ if(typeof salinKode==="function") salinKode(); }); pasang("btnSalinSemua",function(){ if(typeof salinSemuaFile==="function") salinSemuaFile(); }); pasang("btnBersihkan",function(){ if(typeof bersihkan==="function") bersihkan(); }); pasang("btnCariDiFile",function(){ if(typeof cariDiFile==="function") cariDiFile(); }); pasang("btnJelaskanKode",function(){ if(typeof jelaskanKode==="function") jelaskanKode(); }); pasang("btnKembalikanFile",function(){ if(typeof kembalikanFileTerhapus==="function") kembalikanFileTerhapus(); }); pasang("btnBagikan",function(){ if(typeof bagikan==="function") bagikan(); }); pasang("btnBackup",function(){ if(typeof unduhBackup==="function") unduhBackup(); }); pasang("btnDownload",function(){ if(typeof download==="function") download(); }); pasang("btnPulihkanVersi",function(){ if(typeof pulihkanVersiTerakhir==="function") pulihkanVersiTerakhir(); }); pasang("btnProyekBaru",function(){ if(typeof buatProyekBaru==="function") buatProyekBaru(); }); pasang("btnHapusSimpanan",function(){ if(typeof hapusSimpanan==="function") hapusSimpanan(); });
 pasang("btnGantiMode",function(){ if(typeof gantiMode==="function") gantiMode(); }); pasang("btnUkuranPlus",function(){ if(typeof ubahUkuran==="function") ubahUkuran(1); }); pasang("btnUkuranMinus",function(){ if(typeof ubahUkuran==="function") ubahUkuran(-1); }); pasang("btnLayarPenuh",function(){ if(typeof layarPenuh==="function") layarPenuh(); }); pasang("btnInstall",function(){ if(typeof installPWA==="function") installPWA(); });
+pasang("btnLayoutOtomatis",function(){ setLayout('otomatis'); }); pasang("btnLayoutHP",function(){ setLayout('hp'); }); pasang("btnLayoutLaptop",function(){ setLayout('laptop'); });
 pasang("btn1File",function(){ if(typeof gantiProyek==="function") gantiProyek('1'); }); pasang("btn5File",function(){ if(typeof gantiProyek==="function") gantiProyek('5'); });
 pasang("tabKode",function(){ tampilLayar('kode'); }); pasang("tabPreview",function(){ tampilLayar('preview'); }); pasang("tabDiskusi",function(){ tampilLayar('diskusi'); }); pasang("tabHasil",function(){ tampilLayar('hasil'); });
 pasang("btnUndo",function(){ if(typeof undoEditor==="function") undoEditor(); }); pasang("btnRedo",function(){ if(typeof redoEditor==="function") redoEditor(); }); pasang("btnCek",function(){ if(typeof cekSyntaxManual==="function") cekSyntaxManual(); }); pasang("btnPerbaikiSyntax",function(){ perbaikiSyntax(); }); pasang("btnPerbaikiKode",function(){ perbaikiKodeAI(); }); pasang("btnRapikan",function(){ if(typeof rapikanKode==="function") rapikanKode(); });
 pasang("btnTemplateTugas",function(){ if(typeof pakaiTemplate5==="function") pakaiTemplate5('tugas'); }); pasang("btnTemplateKalkulator",function(){ if(typeof pakaiTemplate5==="function") pakaiTemplate5('kalkulator'); }); pasang("btnTemplateUlar",function(){ if(typeof pakaiTemplate5==="function") pakaiTemplate5('ular'); });
 pasang("btnKeBawah",function(){ scrollDiskusiPintar(true); }); pasang("btnJelaskanDiskusi",function(){ tandaiTombolDiskusi("btnJelaskanDiskusi"); if(typeof kirimDiskusiJelaskan==="function") kirimDiskusiJelaskan(); }); pasang("btnBuatKodeDiskusi",function(){ tandaiTombolDiskusi("btnBuatKodeDiskusi"); if(typeof kirimDiskusiBuatKode==="function") kirimDiskusiBuatKode(); }); pasang("btnBaruDiskusi",function(){ tandaiTombolDiskusi("btnBaruDiskusi"); if(typeof baruDiskusi==="function") baruDiskusi(); });
-pasang("btnJelaskanErrorHasil",function(){ jelaskanError(); }); pasang("btnTanyaDiskusiError",function(){ tanyaDiskusiError(); }); pasang("btnSalinLink",function(){ if(typeof salinLink==="function") salinLink(); }); pasang("btnHapusGambar",function(){ if(typeof hapusGambar==="function") hapusGambar(); }); pasang("btnChatAI",function(){ if(typeof chatAI==="function") chatAI(); }); pasang("btnTutupKeyboard",function(){ tutupKeyboard(); }); pasang("btnJalankan",function(){ if(typeof jalankan==="function") jalankan(); }); pasang("btnBawah",function(){ toggleBawah(); });
+pasang("btnJelaskanErrorHasil",function(){ jelaskanError(); }); pasang("btnTanyaDiskusiError",function(){ tanyaDiskusiError(); }); pasang("btnSalinLink",function(){ if(typeof salinLink==="function") salinLink(); }); pasang("btnHapusGambar",function(){ if(typeof hapusGambar==="function") hapusGambar(); }); pasang("btnChatAI",function(){ if(typeof chatAI==="function") chatAI(); }); pasang("btnTutupKeyboard",function(){ tutupKeyboard(); }); pasang("btnJalankan",function(){ if(typeof jalankan==="function") jalankan(); }); pasang("btnJalankanAtas",function(){ if(typeof jalankan==="function") jalankan(); }); pasang("btnBawah",function(){ toggleBawah(); });
 pasang("btnGaleri",function(){ document.getElementById('inputGaleri').click(); }); pasang("btnKamera",function(){ document.getElementById('inputKamera').click(); }); pasang("btnJalankanRender",function(){ if(typeof jalankanDiRender==="function") jalankanDiRender(); }); pasang("btnKeJS",function(){ if(typeof terjemahkanKe==="function") terjemahkanKe('javascript'); }); pasang("btnKePython",function(){ if(typeof terjemahkanKe==="function") terjemahkanKe('python'); }); pasang("btnTerjemahDropdown",function(){ if(typeof terjemahkanDariDropdown==="function") terjemahkanDariDropdown(); }); pasang("btnTesLokal",function(){ if(typeof tesSemuaLokal==="function") tesSemuaLokal(); }); pasang("btnTesServer",function(){ if(typeof tesSemua==="function") tesSemua(); });
 pasang("btnModelCepat",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'cepat'); }); pasang("btnModelBikin",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'bikin'); }); pasang("btnModelPintar",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'pintar'); }); pasang("btnModelGambar",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'gambar'); }); pasang("btnStopAI",function(){ if(typeof stopAI==="function") stopAI(); });
 pasang("btnSimpanVersi",function(){ if(typeof simpanCommit==="function") simpanCommit(); else alert("proyek.js belum terbaru"); }); pasang("btnRiwayat",function(){ if(typeof lihatRiwayatCommit==="function") lihatRiwayatCommit(); else alert("proyek.js belum terbaru"); }); pasang("btnCatatan",function(){ if(typeof lihatCatatan==="function") lihatCatatan(); else alert("proyek.js belum terbaru"); });
@@ -325,6 +401,22 @@ let inputBackup=document.getElementById("inputPulihkanBackup"); if(inputBackup) 
 let inputGaleri=document.getElementById("inputGaleri"); if(inputGaleri) inputGaleri.addEventListener("change",function(){ if(this.files[0]&&typeof pilihGambar==="function") pilihGambar(this.files[0],'Galeri'); });
 let inputKamera=document.getElementById("inputKamera"); if(inputKamera) inputKamera.addEventListener("change",function(){ if(this.files[0]&&typeof pilihGambar==="function") pilihGambar(this.files[0],'Kamera'); });
 let codeBos=document.getElementById("codeBos"); if(codeBos){ codeBos.addEventListener("input",function(){ if(typeof onKetik==="function") onKetik(); }); codeBos.addEventListener("keyup",function(){ if(typeof updateNomorBaris==="function") updateNomorBaris(); }); codeBos.addEventListener("click",function(){ if(typeof updateNomorBaris==="function") updateNomorBaris(); }); codeBos.addEventListener("keydown",function(e){ if(e.key==="Enter"){ return; } if(typeof autoTutupKurung==="function") autoTutupKurung(e); }); }
+// A + TAB: pencet langsung masuk ke editor
+document.querySelectorAll('#barSimbolA button').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var code = document.getElementById('codeBos');
+    if(!code) return;
+    var sisip = btn.getAttribute('data-sisip') || '';
+    var awal = code.selectionStart || 0;
+    var akhir = code.selectionEnd || 0;
+    var teks = code.value;
+    code.value = teks.slice(0, awal) + sisip + teks.slice(akhir);
+    code.focus();
+    code.selectionStart = code.selectionEnd = awal + sisip.length;
+    if(typeof onKetik === 'function') onKetik();
+  });
+});
+loadLayout();
 }
 if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",pasangSemuaTombol); } else { pasangSemuaTombol(); }
 if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js?v=3').catch(function(){}); }); }
