@@ -2,6 +2,7 @@
 // Atur proyek, commit, catatan, tong sampah, backup
 // PERBAIKAN: cuma 1x definisi bukaProyek / pindahProyek / modePintar
 // PERBAIKAN: tombol proyek pakai data-id, jadi tidak ketukar nama
+// PERBAIKAN: bukaProyek yang sudah aktif tetap render ulang biar File Kamu muncul
 
 try { App.proyek = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ App.proyek = []; }
 try { App.sampah = JSON.parse(localStorage.getItem("tong_sampah") || "[]"); } catch(e){ App.sampah = []; }
@@ -115,7 +116,18 @@ function buatProyekBaru(nama){
   tampilLayar('hasil');
 }
 function bukaProyek(id){
-  if(id === App.idProyekAktif) return;
+  if(id === App.idProyekAktif){
+    try{
+      let p = App.proyek.find(x => x.id === id);
+      if(p){
+        App.files = JSON.parse(JSON.stringify(p.files || {}));
+        App.activeFile = p.fileAktif && App.files[p.fileAktif] ? p.fileAktif : Object.keys(App.files)[0];
+      }
+      if(typeof renderTabs === "function") renderTabs();
+      if(typeof tampilLayar === "function") tampilLayar('kode');
+    }catch(e){}
+    return;
+  }
   simpanProyekAktif();
   let p = App.proyek.find(x => x.id === id); if(!p) return;
   App.idProyekAktif = id;
@@ -640,4 +652,4 @@ setInterval(function(){
 setTimeout(function(){
   if(typeof renderTabs === "function") renderTabs();
   renderProyekBar();
-}, 100);
+}, 300);
