@@ -190,7 +190,6 @@ body.dark .tb-btn.jalankan{background:#8A9A7B;color:#fff}
 #popupHapus button.bahaya{color:#8A4A3A}
 body.dark #popupHapus .kotak{background:#33302B}
 body.dark #popupHapus button{background:#3A3733;color:#E8E0D5;border-color:#55504A}
-/* ===== FIX PILIHAN 1 HOVER - CUMA INI YANG DITAMBAH ===== */
 @media (min-width:768px){
   body{max-width:1400px;margin:0 auto}
   body.layout-laptop .main, body.layout-otomatis .main{flex-direction:column!important;align-items:stretch!important}
@@ -212,7 +211,6 @@ body.dark #popupHapus button{background:#3A3733;color:#E8E0D5;border-color:#5550
   body.layout-laptop .main{display:block!important}
   body.layout-laptop .files-bar{width:100%!important;margin:0 12px!important}
 }
-/* Pensil hilang */
 .btn-edit-file,.btn-ubah-file,.btn-pensil{display:none!important}
 </style>
 </head>
@@ -445,7 +443,7 @@ document.querySelectorAll('#barSimbolA button').forEach(function(btn){
     updateNomorBaris();
   });
 });
-// FIX PILIHAN 1 - Pensil hilang, X = Hapus / Ubah, klik 1x
+// FIX PILIHAN 1 - Pensil hilang, X = Hapus / Ubah, klik 1x - FIX ID PROYEK
 setInterval(function(){
   document.querySelectorAll('button').forEach(function(b){
     var t=b.textContent.trim();
@@ -456,9 +454,22 @@ setInterval(function(){
     b.addEventListener('click', function(e){
       e.stopPropagation(); e.preventDefault();
       var wrap=b.closest('.file-tab-wrap,.proyek-wrap');
-      var nama=wrap ? wrap.textContent.replace('✕','').replace('✖','').trim() : 'File';
       var jenis=b.classList.contains('btn-hapus-proyek')?'proyek':'file';
-      if(typeof bukaPopupHapus==='function') bukaPopupHapus(jenis, b.dataset.id||nama, nama);
+      var nama=wrap ? wrap.textContent.replace('✕','').replace('✖','').trim() : 'File';
+      var id=nama;
+      if(jenis==='proyek'){
+        var chip = wrap ? wrap.querySelector('[data-proyek]') : null;
+        if(chip) id = chip.getAttribute('data-proyek');
+        else {
+          var found = (window.App && App.proyek) ? App.proyek.find(function(p){ return p.nama===nama; }) : null;
+          if(found) id = found.id;
+        }
+      } else {
+        var tab = wrap ? wrap.querySelector('.tab') : null;
+        if(tab && tab.getAttribute('data-file')) id = tab.getAttribute('data-file');
+        else id = nama;
+      }
+      if(typeof bukaPopupHapus==='function') bukaPopupHapus(jenis, id, nama);
     }, true);
   });
 }, 500);
