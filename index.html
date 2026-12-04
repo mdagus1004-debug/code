@@ -377,15 +377,8 @@ if(tabK) tabK.classList.add("aktif");
 }
 let sa = document.querySelector('.scrollArea'); if(sa) sa.scrollTop = 0;
 }
-function tampilLoadingPython(tampil, teks, persen){
-let box = document.getElementById("loadingPython");
-let teksEl = document.getElementById("loadingPythonTeks");
-let bar = document.getElementById("loadingPythonBar");
-if(!box) return;
-box.style.display = tampil ? "block" : "none";
-if(teks && teksEl) teksEl.textContent = teks;
-if(persen !== undefined && bar) bar.style.width = persen + "%";
-}
+// PERBAIKAN: tampilLoadingPython dihapus dari sini
+// Sekarang cuma ada di app.js biar tidak dobel
 function jelaskanError(){
 let out = document.getElementById("output");
 let cek = typeof cekSyntax === "function" ? cekSyntax() : {aman:true, baris:0, pesan:""};
@@ -407,15 +400,12 @@ let errTerakhir = (typeof errorTerakhir !== "undefined" && errorTerakhir) ? erro
 if(inp) inp.value = "Tolong jelaskan error ini: " + (cek.pesan || errTerakhir || "di kode saya");
 if(inp) inp.focus();
 }
-// Perbaiki Syntax = di HP saja, pakai fungsi lama betulkanOtomatis
 function perbaikiSyntax(){
   if(typeof betulkanOtomatis === "function") betulkanOtomatis();
 }
-// Perbaiki Kode = pakai AI, kalau ada fungsi AI di ai.js pakai itu, kalau tidak pakai chatAI
 function perbaikiKodeAI(){
   if(typeof perbaikiKodeDenganAI === "function"){ perbaikiKodeDenganAI(); return; }
   if(typeof mintaPerbaikiKodeAI === "function"){ mintaPerbaikiKodeAI(); return; }
-  // Fallback: kirim ke diskusi / chat AI
   let chat = document.getElementById("chatInput");
   let kode = document.getElementById("codeBos") ? document.getElementById("codeBos").value : "";
   if(chat){ chat.value = "Perbaiki kode ini, jangan ubah logikanya:\n" + kode; }
