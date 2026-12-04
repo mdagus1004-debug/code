@@ -153,7 +153,6 @@ body.dark #fileTabs .file-tab-wrap:has(.tab.active){background:#8A9A7B}
 body.dark #fileTabs .file-tab-wrap .btn-hapus-file{background:#55504A;color:#fff}
 body.dark .proyek-wrap:has(.proyek-chip.aktif){background:#8A9A7B}
 body.dark .btn-hapus-proyek{background:#55504A;color:#fff}
-/* === CAMPURAN GITHUB + VS CODE + LAYOUT HP/LAPTOP === */
 .gh-breadcrumb{padding:8px 12px 0;font-size:13px;color:#4A463F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gh-breadcrumb b{color:#3A3733}
 .gh-file-head{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font-size:12px;font-weight:700;color:#4A463F}
@@ -161,7 +160,6 @@ body.dark .btn-hapus-proyek{background:#55504A;color:#fff}
 .layout-row{display:flex;gap:6px;flex-wrap:wrap;width:100%}
 .layout-row button.aktif{background:#8A9A7B!important;color:#fff!important;border-color:#8A9A7B!important}
 #btnJalankanAtas{display:none;border:none;background:#8A9A7B;color:#fff;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
-/* LAPTOP: sidebar kiri ala VS Code */
 body.layout-laptop .main{flex-direction:row;align-items:flex-start}
 body.layout-laptop .files-bar{width:260px;flex-shrink:0;margin:0;border-radius:12px}
 body.layout-laptop .proyek-bar,body.layout-laptop #fileTabs{flex-direction:column;overflow-x:hidden;overflow-y:auto}
@@ -170,7 +168,6 @@ body.layout-laptop .editor-col{flex:1}
 body.layout-laptop #btnJalankanAtas{display:block}
 body.layout-laptop #codeBos{min-height:520px}
 body.layout-laptop{max-width:1400px;margin:0 auto}
-/* HP: paksa mode HP walau di laptop */
 body.layout-hp .main{flex-direction:column!important}
 body.layout-hp .files-bar{width:100%!important;margin:0 12px!important}
 body.layout-hp #btnJalankanAtas{display:none!important}
@@ -189,7 +186,6 @@ body{max-width:1100px;margin:0 auto;border-left:1px solid #E8E0D5;border-right:1
 #codeBos{margin-top:0;border-radius:12px;border:1px solid #E8E0D5;flex:1}
 .editor-col{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
 #symbols{grid-template-columns:repeat(5,1fr)}
-/* OTOMATIS: di laptop jadi sidebar, tanpa perlu pencet apa-apa */
 body.layout-otomatis .main{flex-direction:row;align-items:flex-start}
 body.layout-otomatis .files-bar{width:260px;flex-shrink:0;margin:0}
 body.layout-otomatis .proyek-bar,body.layout-otomatis #fileTabs{flex-direction:column;overflow-x:hidden}
@@ -215,7 +211,6 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 body.layout-laptop .main{display:block!important}
 body.layout-laptop .files-bar{width:100%!important;margin:0 12px!important}
 }
-/* BAR A + TAB - KHUSUS HP AJA */
 #barSimbolA{ display:none; }
 @media (max-width:767px){
   #barSimbolA{
@@ -274,7 +269,6 @@ body.layout-laptop .files-bar{width:100%!important;margin:0 12px!important}
 <div id="statusSyntax">✅ Aman — belum ada error</div>
 <div class="gh-file-head"><span>📄 <span id="ghFileNama2">index.html</span></span><button id="btnJalankanAtas">▶ JALANKAN</button></div>
 <div style="display:flex;justify-content:space-between"><span id="nomorBaris"></span><span style="font-size:11px;color:#888">Ketik, lalu JALANKAN</span></div>
-<!-- BAR A + TAB - CUMA HP -->
 <div id="barSimbolA">
   <button type="button" data-sisip="    ">⇥ Tab</button>
   <button type="button" data-sisip="<">&lt;</button>
@@ -358,19 +352,8 @@ function perbaikiKodeAI(){ if(typeof perbaikiKodeDenganAI==="function"){ perbaik
 function pasangEnter(id,fungsi){ let el=document.getElementById(id); if(!el) return; el.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); if(typeof fungsi==="function") fungsi(); } }); }
 function tandaiTombolDiskusi(id){ ["btnJelaskanDiskusi","btnBuatKodeDiskusi","btnBaruDiskusi"].forEach(function(b){ var el=document.getElementById(b); if(el) el.classList.remove("tekan"); }); var pilih=document.getElementById(id); if(pilih) pilih.classList.add("tekan"); }
 document.addEventListener("click", function(e){
-  let chip = e.target.closest(".proyek-chip");
-  if(chip && !chip.classList.contains("add")){
-    let nama = (chip.textContent || "").replace("🗑","").trim();
-    if(nama.indexOf("Tong Sampah") !== -1) return;
-    if(!window.App || !App.proyek) return;
-    let p = App.proyek.find(x => x.nama === nama);
-    if(p){
-      e.stopPropagation();
-      if(typeof bukaProyek === "function") bukaProyek(p.id);
-      else if(typeof pindahProyek === "function") pindahProyek(p.id);
-    }
-    return;
-  }
+  // FIX: JANGAN tangani .proyek-chip di sini, sudah ditangani proyek.js pakai p.id
+  // Kalau di sini juga ditangani, bukaProyek dipanggil 2x
   let ghP = document.getElementById("ghProyekNama");
   let ghF = document.getElementById("ghFileNama");
   let ghF2 = document.getElementById("ghFileNama2");
@@ -401,7 +384,6 @@ let inputBackup=document.getElementById("inputPulihkanBackup"); if(inputBackup) 
 let inputGaleri=document.getElementById("inputGaleri"); if(inputGaleri) inputGaleri.addEventListener("change",function(){ if(this.files[0]&&typeof pilihGambar==="function") pilihGambar(this.files[0],'Galeri'); });
 let inputKamera=document.getElementById("inputKamera"); if(inputKamera) inputKamera.addEventListener("change",function(){ if(this.files[0]&&typeof pilihGambar==="function") pilihGambar(this.files[0],'Kamera'); });
 let codeBos=document.getElementById("codeBos"); if(codeBos){ codeBos.addEventListener("input",function(){ if(typeof onKetik==="function") onKetik(); }); codeBos.addEventListener("keyup",function(){ if(typeof updateNomorBaris==="function") updateNomorBaris(); }); codeBos.addEventListener("click",function(){ if(typeof updateNomorBaris==="function") updateNomorBaris(); }); codeBos.addEventListener("keydown",function(e){ if(e.key==="Enter"){ return; } if(typeof autoTutupKurung==="function") autoTutupKurung(e); }); }
-// A + TAB: pencet langsung masuk ke editor
 document.querySelectorAll('#barSimbolA button').forEach(function(btn){
   btn.addEventListener('click', function(){
     var code = document.getElementById('codeBos');
