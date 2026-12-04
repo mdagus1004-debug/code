@@ -1,9 +1,27 @@
 // ================= app.js =================
 // File ini yang atur editor, tab file, dan jalankan
 // Semua sudah dibetulkan, komentar pakai Bahasa Indonesia
+// PERBAIKAN: app.js tidak boleh buat App.files lagi
+// Yang boleh buat App.files hanya state.js
 
-if(!window.App) window.App = { files: {}, activeFile: "index.html", proyekMode: "5", proyek: [], idProyekAktif: null };
-if(!App.files["index.html"]) App.files = { "index.html": "<h1>Halo</h1>\n<p>Pilih template di atas, lalu Jalankan</p>", "style.css": "body{font-family:sans-serif;padding:20px;}", "script.js": "console.log('jalan');", "data.json": "{}", "README.md": "# Proyek Saya" };
+if(!window.App){
+  window.App = {
+    files: {},
+    activeFile: "index.html",
+    proyekMode: "5",
+    proyek: [],
+    idProyekAktif: null
+  };
+}
+
+// Kalau state.js gagal muat, baru isi darurat
+// Kalau state.js berhasil, jangan timpa lagi
+if(!App.files || Object.keys(App.files).length === 0){
+  App.files = {
+    "index.html": "<h1>Halo</h1>\n<p>Pilih template di atas, lalu Jalankan</p>"
+  };
+  App.activeFile = "index.html";
+}
 
 let fileTerhapusTerakhir = null;
 let isiTerakhirBackup = "";
@@ -118,11 +136,8 @@ function autoTutupKurung(e){
   saveEditor(); updateInfo();
 }
 function jalankanLagi(){ jalankan(); tampilLayar('preview'); }
-// BARU - tampilkanError sekarang juga isi errorTerakhir, biar ✨ Perbaiki Kode tahu errornya apa
 function tampilkanError(teks){
-  // Simpan untuk Perbaiki Kode (ai.js)
   try{ if(typeof errorTerakhir !== "undefined") errorTerakhir = String(teks || ""); }catch(e){}
-  // Juga simpan lokasi kalau bisa ditebak dari teks
   if(outputEl){ outputEl.style.display = "block"; outputEl.textContent = teks; }
   let baru = document.getElementById("kotakErrorPreview");
   if(baru){ baru.style.display = "block"; baru.textContent = "⚠️ ERROR: " + teks; }
@@ -226,7 +241,6 @@ function jalankan(){
   sembunyikanErrorPreview();
   let cek = cekSyntax();
   if(!cek.aman){
-    // BARU: isi errorTerakhir biar ✨ Perbaiki Kode tidak kirim error kosong
     try{ errorTerakhir = "Baris " + cek.baris + ": " + cek.pesan + " | Kata salah: " + (cek.kataSalah||"") + " -> " + (cek.kataBetul||""); }catch(e){}
     lokasiErrorTerakhir = { baris: cek.baris, kolom: cek.kolom || 1, panjangKata: (cek.kataSalah || "").length || 1 };
     tampilkanStatusSyntax(cek);
@@ -248,7 +262,6 @@ function jalankan(){
     tampilLayar('hasil');
     return;
   }
-  // Kalau aman, kosongkan error terakhir
   try{ errorTerakhir = ""; }catch(e){}
   lokasiErrorTerakhir = null;
   if(App.proyekMode==="1"){ if(App.activeFile.endsWith(".py")) return jalankanPython(); if(App.activeFile.endsWith(".lua")) return jalankanLua(); if(App.activeFile.endsWith(".js")) return jalankanJS1File(); if(outputEl) outputEl.textContent="Mode 1 File tidak bisa ditampilkan sebagai web."; tampilLayar('hasil'); return; }
