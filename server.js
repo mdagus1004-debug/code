@@ -1,6 +1,8 @@
 // Backend Koding Kamu - 4 MODEL: Groq + OpenRouter + Gambar Galeri/Kamera
 // VERSI 2 PROMPT, 2 FUNGSI DISKUSI - Jelaskan panjang, Buat Kode kode saja
 // BARU: </> Perbaiki Syntax (di HP saja) vs ✨ Perbaiki Kode (AI, kode saja)
+// PERBAIKAN DISKUSI: Jelaskan + Buat Kode sekarang fokus ke fileAktif (file yang sedang dibuka)
+// Buat Kode = saran kode lebih bagus, boleh rombak total, kode saja, tidak langsung timpa (dipilih di ai.js)
 const express = require('express');
 const cors = require('cors');
 const { exec } = require('child_process');
@@ -127,10 +129,10 @@ function toMessages(history){
 }
 
 // ============ BARU: 2 PROMPT DISKUSI ============
-// PROMPT 1: JELASKAN - boleh panjang lebar
-const PROMPT_DISKUSI_JELASKAN = `Kamu adalah guru koding. Jelaskan dengan panjang lebar, bahasa Indonesia sederhana. Jelaskan: apa yang salah, kenapa salah, di baris berapa, cara betulkannya. Boleh cerita panjang. JANGAN kasih kode lengkap, contoh kecil saja.`;
-// PROMPT 2: BUAT KODE - kode saja, tanpa cerita
-const PROMPT_DISKUSI_BUAT = `Kamu adalah mesin pembuat kode. ATURAN WAJIB: 1) Jawab HANYA dengan kode lengkap, 1 blok kode saja. 2) DILARANG menjelaskan, DILARANG cerita, DILARANG bilang 'berikut', 'sudah diperbaiki'. 3) DILARANG potong kode. Kirim sampai habis walau ratusan baris. 4) Jangan ada kata-kata di luar kode.`;
+// PROMPT 1: JELASKAN - boleh panjang lebar, fokus ke fileAktif
+const PROMPT_DISKUSI_JELASKAN = `Kamu adalah guru koding. Jelaskan dengan panjang lebar, bahasa Indonesia sederhana. Jelaskan: apa yang salah, kenapa salah, di baris berapa, cara betulkannya. Boleh cerita panjang. JANGAN kasih kode lengkap, contoh kecil saja. FOKUS HANYA ke file yang sedang dibuka user (fileAktif) yang dikirim di pesan user. File lain hanya konteks, jangan dijelaskan panjang lebar.`;
+// PROMPT 2: BUAT KODE - kode saja, tanpa cerita, fokus ke fileAktif, boleh rombak total
+const PROMPT_DISKUSI_BUAT = `Kamu adalah mesin pembuat kode. Kamu membuatkan versi yang LEBIH BAIK, LEBIH CANTIK, LEBIH BAGUS dari kode lama untuk file yang sedang dibuka user. BOLEH rombak total, BOLEH ganti total, asal logika / fungsi utama tetap jalan. ATURAN WAJIB: 1) Jawab HANYA dengan kode lengkap untuk file itu saja, 1 blok kode saja. 2) DILARANG menjelaskan, DILARANG cerita, DILARANG bilang 'berikut', 'sudah diperbaiki'. 3) DILARANG potong kode. Kirim sampai habis walau ratusan baris. 4) Jangan ada kata-kata di luar kode. 5) Jangan buat file lain, jangan ubah file lain.`;
 // BARU: ✨ PERBAIKI KODE - kode saja
 const PROMPT_PERBAIKI_KODE = `Kamu adalah mesin pembuat kode. ATURAN WAJIB: 1) Jawab HANYA dengan kode lengkap, 1 blok kode saja. 2) DILARANG menjelaskan, DILARANG cerita, DILARANG bilang 'berikut', 'sudah diperbaiki'. 3) DILARANG potong kode. Kirim sampai habis walau ratusan baris. 4) Jangan ada kata-kata di luar kode. 5) Jangan pakai JSON.`;
 
@@ -141,9 +143,32 @@ app.post('/buat', async (req, res) => {
     let mode = req.body.mode || "buat";
     let systemPrompt = req.body.instruksi || (mode === "jelaskan" ? PROMPT_DISKUSI_JELASKAN : PROMPT_DISKUSI_BUAT);
     let history = toMessages(req.body.history);
-    let konteks = `File sekarang (hanya yang terisi):\n${potongFiles(req.body.files)}\nPermintaan user: ${req.body.permintaan || ""}`;
-    let messages = [{ role: 'system', content: systemPrompt }, { role: 'user', content: konteks }, ...history];
+
+    // ===== PERBAIKAN DISKUSI - KUNCI 1,2,3 =====
+    // Sekarang terima fileAktif + codeAktif dari ai.js, tidak nebak lagi
+    let fileAktif = req.body.fileAktif || "";
+    let codeAktif = req.body.codeAktif || "";
+    // Kalau frontend lama belum kirim fileAktif, fallback: pakai file pertama yang terisi
+    if(!fileAktif && req.body.files){
+      let keys = Object.keys(buangFileKosong(req.body.files || {}));
+      if(keys.length) { fileAktif = keys[0]; codeAktif = req.body.files[fileAktif] || ""; }
+    }
+    let konteks = "";
+    if(mode === "buat" && fileAktif){
+      // BUAT KODE: saran kode lebih baik untuk fileAktif saja, boleh rombak total
+      konteks = `FOKUS UTAMA: Buatkan versi yang LEBIH BAIK, LEBIH CANTIK, LEBIH BAGUS untuk file ${fileAktif} ini. BOLEH rombak total, BOLEH ganti total, asal fungsi utama tetap jalan. File lain hanya konteks nama, JANGAN dibuat, JANGAN diubah.\n\nKode lama file ${fileAktif}:\n${String(codeAktif).slice(0, 20000)}\n\nPermintaan user: ${req.body.permintaan || ""}\n\nJawab HANYA kode lengkap untuk file ${fileAktif} itu saja, 1 blok kode.`;
+    } else if(mode === "jelaskan" && fileAktif){
+      // JELASKAN: jelaskan fileAktif saja
+      konteks = `FOKUS UTAMA: Jelaskan file ${fileAktif} ini saja. File lain hanya konteks, jangan dijelaskan panjang lebar.\n\nKode file ${fileAktif}:\n${String(codeAktif).slice(0, 20000)}\n\nSemua file (konteks saja):\n${potongFiles(req.body.files)}\nPermintaan user: ${req.body.permintaan || ""}`;
+    } else {
+      // Fallback lama kalau tidak ada fileAktif sama sekali
+      konteks = `File sekarang (hanya yang terisi):\n${potongFiles(req.body.files)}\nPermintaan user: ${req.body.permintaan || ""}`;
+    }
+    // History di belakang, konteks fileAktif di depan biar tidak ketutup history
+    let messages = [{ role: 'system', content: systemPrompt }, ...history, { role: 'user', content: konteks }];
     let r = await tanyaAI(messages, req.body.model, gambar);
+    // Kirim balik juga fileAktif biar frontend tahu saran ini untuk file mana
+    if(r.hasil) r.fileAktif = fileAktif;
     return res.json(r);
   }
   if (req.body.proyek === '1') {
