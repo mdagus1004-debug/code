@@ -1,8 +1,10 @@
 // ================= app.js =================
 // File ini yang atur editor, tab file, dan jalankan
 // Semua sudah dibetulkan, komentar pakai Bahasa Indonesia
-// PERBAIKAN: app.js tidak boleh buat App.files lagi
+// PERBAIKAN 1: app.js tidak boleh buat App.files lagi
 // Yang boleh buat App.files hanya state.js
+// PERBAIKAN 2: error.js tidak lagi jadi bos
+// error.js cuma lapor. Kamu yang putuskan mau Tetap Jalankan atau tidak
 
 if(!window.App){
   window.App = {
@@ -236,21 +238,23 @@ function download(){ saveEditor(); simpanDB(); let blob=new Blob([editor.value],
 function bersihkan(){ simpanUndo(); if(!confirm("Hapus isi file "+App.activeFile+"?")) return; App.files[App.activeFile]=""; editor.value=""; renderTabs(); simpanDB(); }
 
 // ---------- Jalankan ----------
-function jalankan(){
+let paksaJalan = false;
+
+function jalankan(paksa){
   saveEditor(); simpanDB();
   sembunyikanErrorPreview();
   let cek = cekSyntax();
-  if(!cek.aman){
+  if(!cek.aman && !paksa && !paksaJalan){
     try{ errorTerakhir = "Baris " + cek.baris + ": " + cek.pesan + " | Kata salah: " + (cek.kataSalah||"") + " -> " + (cek.kataBetul||""); }catch(e){}
     lokasiErrorTerakhir = { baris: cek.baris, kolom: cek.kolom || 1, panjangKata: (cek.kataSalah || "").length || 1 };
     tampilkanStatusSyntax(cek);
     let semuaBaris = (editor.value || "").split("\n");
     let isiBarisSalah = semuaBaris[(cek.baris || 1) - 1] || "";
-    let teks = "❌ Jangan jalan dulu, ada error!\n\nFile: " + App.activeFile + "\nBaris: " + cek.baris + ", Kolom: " + (cek.kolom || 1) + "\nLokasi seperti GitHub: " + cek.baris + ":" + (cek.kolom || 1) + "\nKata yang salah: " + cek.kataSalah + (cek.kataBetul ? "\nYang betul: " + cek.kataBetul : "") + "\n\nArtinya: " + cek.pesan + "\n\nContoh salah: " + cek.contohSalah + "\nContoh betul: " + cek.contohBetul;
+    let teks = "❌ Ada error!\n\nFile: " + App.activeFile + "\nBaris: " + cek.baris + ", Kolom: " + (cek.kolom || 1) + "\nLokasi seperti GitHub: " + cek.baris + ":" + (cek.kolom || 1) + "\nKata yang salah: " + cek.kataSalah + (cek.kataBetul ? "\nYang betul: " + cek.kataBetul : "") + "\n\nArtinya: " + cek.pesan + "\n\nContoh salah: " + cek.contohSalah + "\nContoh betul: " + cek.contohBetul;
     if(isiBarisSalah){
       teks += "\n\nIsi barisnya:\n" + isiBarisSalah + "\n" + " ".repeat(Math.max(0, (cek.kolom || 1) - 1)) + "^ di sini, huruf ke-" + (cek.kolom || 1);
     }
-    teks += "\n\n👆 TEKAN DI SINI UNTUK LOMPAT KE BARIS " + cek.baris;
+    teks += "\n\nKalau kamu yakin kodenya benar, pencet tombol Tetap Jalankan di bawah.";
     if(outputEl){
       outputEl.textContent = teks;
       outputEl.onclick = function(){ loncatKeError(); };
@@ -258,10 +262,24 @@ function jalankan(){
     let indo = document.getElementById("indoBox");
     if(indo){ indo.style.display = "block"; indo.textContent = teks; indo.style.cursor = "pointer"; indo.onclick = function(){ loncatKeError(); }; }
     let tombol = document.getElementById("tombolErrorHasil");
-    if(tombol) tombol.style.display = "flex";
+    if(tombol){
+      tombol.style.display = "flex";
+      if(!document.getElementById("btnPaksaJalan")){
+        let b = document.createElement("button");
+        b.id = "btnPaksaJalan";
+        b.textContent = "▶ Tetap Jalankan";
+        b.addEventListener("click", function(){
+          paksaJalan = true;
+          jalankan(true);
+          setTimeout(function(){ paksaJalan = false; }, 500);
+        });
+        tombol.appendChild(b);
+      }
+    }
     tampilLayar('hasil');
     return;
   }
+  paksaJalan = false;
   try{ errorTerakhir = ""; }catch(e){}
   lokasiErrorTerakhir = null;
   if(App.proyekMode==="1"){ if(App.activeFile.endsWith(".py")) return jalankanPython(); if(App.activeFile.endsWith(".lua")) return jalankanLua(); if(App.activeFile.endsWith(".js")) return jalankanJS1File(); if(outputEl) outputEl.textContent="Mode 1 File tidak bisa ditampilkan sebagai web."; tampilLayar('hasil'); return; }
