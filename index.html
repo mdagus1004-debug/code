@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="MAVIX Code">
+<meta name="apple-mobile-web-app-title" content="M@vix Code">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 html,body{overflow-x:hidden!important;max-width:100vw!important;width:100%}
@@ -32,27 +32,24 @@ body{background:#F2EEE7;color:#3A3733;min-height:100dvh;display:flex;flex-direct
 .modes{display:flex;gap:6px;padding:8px 12px}
 .modes button{flex:1;border:1px solid #E0D9CE;background:#FDFBF7;padding:8px;border-radius:999px;font-size:12px;color:#4A463F}
 .modes button.aktif{background:#8A9A7B;color:#fff;border-color:#8A9A7B}
-.files{padding:0 12px 8px}
-.files-head{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px;color:#4A463F}
-#fileTabs{display:flex;flex-direction:column;gap:0;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;overflow:hidden;padding:0}
-.tab{white-space:nowrap;border:none;border-bottom:1px solid #EDE9E1;background:#FDFBF7;padding:11px 12px;font-size:13px;cursor:pointer;flex-shrink:0;color:#4A463F;text-align:left;display:flex;justify-content:space-between;align-items:center;border-radius:0}
-.tab:last-child{border-bottom:none}
-.tab.active{background:#EDE9E1;color:#3A3733;font-weight:700;border-left:3px solid #8A9A7B}
-.tab.add{border-style:dashed;border:1px dashed #E0D9CE;border-radius:12px;margin-top:6px;text-align:center;justify-content:center}
+.files-bar{background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px 12px 0 0;padding:8px 8px 0;margin:0 12px}
+.files-head{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin:0 4px 6px;color:#4A463F}
+#fileTabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+#fileTabs::-webkit-scrollbar{display:none}
+.tab{white-space:nowrap;border:1px solid #E0D9CE;background:#FDFBF7;padding:8px 12px;border-radius:999px;font-size:12px;cursor:pointer;flex-shrink:0;color:#4A463F}
+.tab.active{background:#8A9A7B;color:#fff;border-color:#8A9A7B;font-weight:700}
+.tab.add{border-style:dashed}
 .layar-tabs{display:flex;gap:6px;padding:0 12px 8px}
 .layar-tabs button{flex:1;border:1px solid #E0D9CE;background:#FDFBF7;padding:10px 4px;border-radius:999px;font-size:12px;font-weight:700;color:#4A463F}
 .layar-tabs button.aktif{background:#8A9A7B;color:#fff;border-color:#8A9A7B}
 #layarKode{flex:1;min-height:0;display:flex;flex-direction:column}
 .main{display:flex;flex-direction:column;flex:1;min-height:0;padding:0 12px 8px;gap:8px}
-#undoRow{display:flex;gap:6px;flex-wrap:wrap}
-#undoRow button{border:1px solid #E0D9CE;background:#FDFBF7;padding:9px 10px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;flex:1;white-space:nowrap;color:#4A463F}
-#undoRow button:disabled{opacity:.4}
 #statusSyntax{font-size:12px;font-weight:600;padding:8px 10px;border-radius:10px;background:#EDE9E1;color:#4A463F}
 #statusSyntax.ok{background:#E2EADF;color:#4A6B4F}
 #statusSyntax.err{background:#F3DDD9;color:#8A4A3A}
 #symbols{display:flex;gap:4px;overflow-x:auto}
 #symbols button{border:1px solid #E0D9CE;background:#FDFBF7;padding:6px 10px;border-radius:8px;font-family:monospace;flex-shrink:0;color:#4A463F}
-#codeBos{width:100%;flex:1;min-height:280px;border:1px solid #E8E0D5;border-radius:12px;padding:12px;font-family:monospace;font-size:14px;resize:none;outline:none;background:#FFFFFF;color:#3A3733;line-height:1.6}
+#codeBos{width:100%;flex:1;min-height:280px;border:1px solid #E8E0D5;border-top:none;border-radius:0 0 12px 12px;padding:12px;font-family:monospace;font-size:14px;resize:none;outline:none;background:#FFFFFF;color:#3A3733;line-height:1.6;margin-top:-8px}
 #codeBos.error{border:2px solid #C48A7A;background:#FDF2EF}
 #infoBaris,#nomorBaris,#jatahBox,#infoProyek,#diskusiInfo{font-size:11px;color:#9A938A}
 #layarPreview{flex:1;display:none;flex-direction:column;padding:0 12px 8px}
@@ -81,16 +78,17 @@ body{background:#F2EEE7;color:#3A3733;min-height:100dvh;display:flex;flex-direct
 #tombolErrorHasil button{border:1px solid #E0D9CE;background:#FDFBF7;padding:8px 12px;border-radius:999px;font-size:12px;font-weight:700;color:#4A463F}
 #loadingPython{display:none;background:#F5EFE3;border:1px solid #E0D9CE;border-radius:12px;padding:12px;font-size:13px;font-weight:600}
 #loadingPythonBar{background:#8A9A7B;height:100%;width:10%;transition:width .3s}
-body.mode-preview .modes,body.mode-preview .files{display:none!important}
-body.mode-diskusi .modes,body.mode-diskusi .files{display:none!important}
+body.mode-preview .modes{display:none!important}
+body.mode-diskusi .modes{display:none!important}
 body.mode-diskusi .bottom{display:none!important}
 body.mode-preview .bottom .ask-row{display:none!important}
 body.mode-preview #pilihanModel,body.mode-preview #keteranganModel,body.mode-preview .hint{display:none!important}
 body.mode-hasil .bottom .run-btn,body.mode-hasil .bottom .hint{display:none!important}
-#gambarWrap{display:none;margin:0 12px 8px;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:8px;align-items:center;gap:8px}
-#gambarPreview{width:60px;height:60px;object-fit:cover;border-radius:8px}
-#gambarNama{font-size:12px;flex:1;word-break:break-word}
+/* BOTTOM - ZONA JEMPOL */
 .bottom{background:#FDFBF7;border-top:1px solid #E8E0D5;padding:10px 12px calc(10px + env(safe-area-inset-bottom));flex-shrink:0}
+#undoRow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#undoRow button{border:1px solid #E0D9CE;background:#FDFBF7;padding:10px 6px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;flex:1;white-space:nowrap;color:#4A463F}
+#undoRow button:disabled{opacity:.4}
 .ask-row{display:flex;gap:6px;margin-bottom:8px}
 #chatInput{flex:1;min-width:0;border:1px solid #E0D9CE;border-radius:999px;padding:11px 12px;outline:none;font-size:15px;background:#F2EEE7;color:#3A3733}
 .ask-row button{border:none;background:#8A9A7B;color:#fff;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
@@ -98,11 +96,24 @@ body.mode-hasil .bottom .run-btn,body.mode-hasil .bottom .hint{display:none!impo
 #stopRow{display:none;justify-content:center;margin-top:6px}
 #stopRow button{border:1px solid #E0D9CE;background:#FDFBF7;padding:6px 12px;border-radius:999px;color:#4A463F}
 .hint{font-size:11px;color:#9A938A;text-align:center;margin-top:6px}
+/* WINDOWS FLYOUT */
+#bawahLainnya{display:none;overflow:hidden}
+#bawahLainnya.open{display:block}
+#bawahLainnya.open > *{animation:naikWindows .35s cubic-bezier(.2,.9,.3,1.2) both}
+#bawahLainnya.open > *:nth-child(1){animation-delay:.02s}
+#bawahLainnya.open > *:nth-child(2){animation-delay:.07s}
+#bawahLainnya.open > *:nth-child(3){animation-delay:.12s}
+#bawahLainnya.open > *:nth-child(4){animation-delay:.17s}
+#bawahLainnya.open > *:nth-child(5){animation-delay:.22s}
+@keyframes naikWindows{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
 #pilihanModel{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 #pilihanModel button{flex:1 1 40%;border:1px solid #E0D9CE;background:#FDFBF7;padding:9px 2px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;color:#4A463F}
 #pilihanModel button.aktif{background:#8A9A7B;color:#fff;border-color:#8A9A7B}
 .btn-biasa{flex:1;border:1px solid #E0D9CE;background:#FDFBF7;padding:11px;border-radius:999px;font-size:12px;font-weight:700;color:#4A463F;cursor:pointer}
 .btn-biasa.aktif{background:#8A9A7B;color:#fff}
+#gambarWrap{display:none;margin:0 12px 8px;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:8px;align-items:center;gap:8px}
+#gambarPreview{width:60px;height:60px;object-fit:cover;border-radius:8px}
+#gambarNama{font-size:12px;flex:1;word-break:break-word}
 body.dark{background:#2A2825;color:#E8E0D5}
 body.dark .top,body.dark .bottom,body.dark .menu-box{background:#33302B;border-color:#4A463F}
 body.dark .top-btn,body.dark .menu-box button,body.dark .menu-box input,body.dark .menu-box label,body.dark .modes button,body.dark .tab,body.dark .layar-tabs button,body.dark #symbols button,body.dark #undoRow button,body.dark #pilihanModel button,body.dark #stopRow button,body.dark #tombolErrorHasil button,body.dark .btn-biasa{background:#3A3733;color:#E8E0D5;border-color:#55504A}
@@ -121,23 +132,34 @@ body.dark .run-btn,body.dark .ask-row button{background:#8A9A7B;color:#fff}
 body.dark .diskusi-input button{background:#3A3733;color:#E8E0D5;border-color:#55504A}
 body.dark .diskusi-input button:active,body.dark .diskusi-input button.tekan{background:#8A9A7B!important;color:#fff!important;border-color:#8A9A7B!important}
 body.dark #loadingPython{background:#33302B;border-color:#4A463F}
-@media (min-width:768px){ body{max-width:900px;margin:0 auto;border-left:1px solid #E8E0D5;border-right:1px solid #E8E0D5;height:100dvh;overflow:hidden} .scrollArea{overflow-y:auto} #codeBos,#preview{min-height:420px} .bottom{max-width:900px;margin:0 auto} }
+/* LAPTOP */
+@media (min-width:768px){
+body{max-width:1100px;margin:0 auto;border-left:1px solid #E8E0D5;border-right:1px solid #E8E0D5;height:100dvh;overflow:hidden}
+.scrollArea{overflow-y:auto}
+#codeBos,#preview{min-height:420px}
+.bottom{max-width:1100px;margin:0 auto}
+.main{flex-direction:row}
+.files-bar{margin:0;width:220px;flex-shrink:0;border-radius:12px;padding:8px}
+#fileTabs{flex-direction:column;overflow:visible}
+.tab{width:100%;text-align:left;border-radius:10px}
+#codeBos{margin-top:0;border-radius:12px;border:1px solid #E8E0D5;flex:1}
+.editor-col{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+}
 @media (max-width:767px){
 html,body{overflow-y:auto!important;height:auto!important} body{display:block;min-height:100dvh}
 .top{position:sticky!important;top:0;left:0;right:0;z-index:50;background:#FDFBF7}
 body.dark .top{background:#33302B!important}
 .menu-box{position:relative!important;top:auto;left:auto;right:auto;z-index:1}
-.scrollArea{display:block;overflow:visible;padding-bottom:150px}
+.scrollArea{display:block;overflow:visible;padding-bottom:10px}
 #layarKode{display:block}
 .main{display:block}
-#undoRow{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
-#undoRow button{flex:1 1 45%!important;min-height:48px!important;padding:12px 8px!important;font-size:13px!important;white-space:normal!important}
 .layar-tabs button{min-height:48px!important;padding:12px 4px!important}
 #codeBos{min-height:320px!important;height:320px!important;font-size:15px!important}
 #preview{min-height:280px;height:280px}
 #layarDiskusi{min-height:380px} #diskusiWrap{min-height:340px} #diskusiBox{min-height:220px;max-height:340px}
 .bottom{position:sticky!important;bottom:0;left:0;right:0;z-index:40;box-shadow:0 -4px 16px rgba(0,0,0,.06)}
 #gambarWrap{position:relative!important;bottom:auto;left:auto;right:auto;z-index:1;margin:0 12px 8px}
+#undoRow button{min-height:46px!important}
 button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 }
 </style>
@@ -147,8 +169,8 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <div class="logo-wrap">
 <div class="logo-box">M</div>
 <div>
-<div class="logo">MAVIX <span>Code</span></div>
-<div class="logo-sub">MAVIX / <span id="infoProyekTop">File Dinamis</span></div>
+<div class="logo">M@vix <span>Code</span></div>
+<div class="logo-sub">M@vix / <span id="infoProyekTop">File Dinamis</span></div>
 </div>
 </div>
 <div class="top-menus">
@@ -188,11 +210,6 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <button id="btn5File" class="aktif">File Dinamis</button>
 </div>
 <div style="padding:0 12px 8px"><span id="infoProyek">Proyek: File Dinamis</span> • <span id="jatahBox"></span></div>
-<div class="files">
-<div class="files-head"><span>File Kamu</span><span id="infoBaris"></span></div>
-<div id="fileTabs"></div>
-<div id="tabs1" style="display:none;font-size:12px;color:#888;margin-top:4px">Mode 1 File aktif</div>
-</div>
 <div class="layar-tabs">
 <button id="tabKode" class="aktif">✏️ Kode</button>
 <button id="tabPreview">👀 Preview</button>
@@ -201,14 +218,12 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 </div>
 <div id="layarKode">
 <div class="main">
-<div id="undoRow">
-<button id="btnUndo">↩ Undo</button>
-<button id="btnRedo">↪ Redo</button>
-<button id="btnCek">🔍 Cek</button>
-<button id="btnPerbaikiSyntax">&lt;/&gt; Perbaiki Syntax</button>
-<button id="btnPerbaikiKode">✨ Perbaiki Kode</button>
-<button id="btnRapikan">✨ Rapikan</button>
+<div class="files-bar">
+<div class="files-head"><span>📁 File Kamu</span><span id="infoBaris"></span></div>
+<div id="fileTabs"></div>
+<div id="tabs1" style="display:none;font-size:12px;color:#888;margin-bottom:6px">Mode 1 File aktif</div>
 </div>
+<div class="editor-col">
 <div id="statusSyntax">✅ Aman — belum ada error</div>
 <div id="symbols"></div>
 <div style="display:flex;justify-content:space-between"><span id="nomorBaris"></span><span style="font-size:11px;color:#888">Ketik, lalu JALANKAN</span></div>
@@ -219,6 +234,7 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <button id="btnTemplateUlar" style="flex:1;border:1px solid #E0D9CE;background:#FDFBF7;padding:8px;border-radius:999px;font-size:12px;color:#4A463F">Template Ular</button>
 </div>
 <div id="daftarProyek" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px"></div>
+</div>
 </div>
 </div>
 <div id="layarPreview">
@@ -263,14 +279,22 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <button id="btnHapusGambar" style="border:1px solid #E0D9CE;background:#FDFBF7;padding:6px 10px;border-radius:999px;color:#4A463F">✕ Buang</button>
 </div>
 <div class="bottom">
+<div id="undoRow">
+<button id="btnUndo">↩ Undo</button>
+<button id="btnRedo">↪ Redo</button>
+<button id="btnCek">🔍 Cek</button>
+<button id="btnPerbaikiSyntax">&lt;/&gt; Perbaiki Syntax</button>
+<button id="btnPerbaikiKode">✨ Perbaiki Kode</button>
+<button id="btnRapikan">✨ Rapikan</button>
+</div>
 <div class="ask-row">
-<input id="chatInput" placeholder="Tanya MAVIX... Enter = Buatkan" enterkeyhint="send">
+<input id="chatInput" placeholder="Tanya M@vix... Enter = Buatkan" enterkeyhint="send">
 <button id="btnChatAI">Buatkan</button>
 <button id="btnTutupKeyboard" style="background:#FDFBF7;color:#4A463F;border:1px solid #E0D9CE">⌄</button>
 </div>
 <button class="run-btn" id="btnJalankan">▶ JALANKAN</button>
 <button id="btnBawah" style="width:100%;margin-top:8px;padding:10px;border-radius:999px;background:#FDFBF7;border:1px solid #E0D9CE;font-size:12px;font-weight:700;color:#4A463F">⋯ Menu Bawah Lainnya</button>
-<div id="bawahLainnya" style="display:none">
+<div id="bawahLainnya">
 <div style="display:flex;gap:6px;margin-top:8px">
 <button id="btnGaleri" class="btn-biasa">🖼️ Galeri</button>
 <button id="btnKamera" class="btn-biasa">📷 Kamera</button>
@@ -336,8 +360,9 @@ if(btn) btn.style.display = "none";
 function toggleBawah(){
 let el = document.getElementById('bawahLainnya');
 let btn = document.getElementById('btnBawah');
-let buka = el.style.display === 'none';
-el.style.display = buka ? 'block' : 'none';
+let buka = !el.classList.contains('open');
+if(buka){ el.style.display='block'; requestAnimationFrame(function(){ el.classList.add('open'); }); }
+else{ el.classList.remove('open'); setTimeout(function(){ if(!el.classList.contains('open')) el.style.display='none'; },200); }
 btn.textContent = buka ? '⌄ Tutup Menu Bawah' : '⋯ Menu Bawah Lainnya';
 }
 function tutupKeyboard(){ if(document.activeElement) document.activeElement.blur(); }
@@ -549,6 +574,6 @@ navigator.serviceWorker.register('sw.js?v=2').catch(function(){});
 <script src="proyek.js"></script>
 <script src="ai.js"></script>
 <script src="app.js"></script>
-<script src="test.js?v=6"></script>
+<script src="test.js?v=8"></script>
 </body>
 </html>
