@@ -238,19 +238,50 @@ function download(){ saveEditor(); simpanDB(); let blob=new Blob([editor.value],
 function bersihkan(){ simpanUndo(); if(!confirm("Hapus isi file "+App.activeFile+"?")) return; App.files[App.activeFile]=""; editor.value=""; renderTabs(); simpanDB(); }
 
 // ---------- Jalankan ----------
+function cekSemuaFileDenganParserBrowser(){
+  if(typeof cekSemuaFileSebelumJalan === "function"){
+    let hasilSemua = cekSemuaFileSebelumJalan();
+    if(!hasilSemua.aman){
+      return { aman: false, file: hasilSemua.file, baris: hasilSemua.baris, kolom: 1, kataSalah: "", kataBetul: "", pesan: hasilSemua.pesan, contohSalah: "", contohBetul: "", sumber: "parser-browser" };
+    }
+    return { aman: true, baris: 0, pesan: "Aman" };
+  }
+  let namaFiles = Object.keys(App.files || {});
+  for(let nama of namaFiles){
+    let isi = App.files[nama] || "";
+    if(!isi.trim()) continue;
+    let hasilParser = null;
+    if(typeof cekDenganParserBrowser === "function"){
+      hasilParser = cekDenganParserBrowser(isi, nama);
+    }
+    if(hasilParser && !hasilParser.aman){
+      return { aman: false, file: nama, baris: hasilParser.baris, kolom: 1, kataSalah: "", kataBetul: "", pesan: hasilParser.pesan, contohSalah: "", contohBetul: "", sumber: "parser-browser" };
+    }
+  }
+  return { aman: true, baris: 0, pesan: "Aman" };
+}
+
 let paksaJalan = false;
 
 function jalankan(paksa){
   saveEditor(); simpanDB();
   sembunyikanErrorPreview();
-  let cek = cekSyntax();
+  let cek = cekSemuaFileDenganParserBrowser();
   if(!cek.aman && !paksa && !paksaJalan){
     try{ errorTerakhir = "Baris " + cek.baris + ": " + cek.pesan + " | Kata salah: " + (cek.kataSalah||"") + " -> " + (cek.kataBetul||""); }catch(e){}
+    let fileError = cek.file || App.activeFile;
+    if(fileError && fileError !== App.activeFile && App.files[fileError] !== undefined){
+      saveEditor();
+      App.activeFile = fileError;
+      renderTabs();
+      if(editor) editor.value = App.files[fileError] || "";
+      updateInfo();
+    }
     lokasiErrorTerakhir = { baris: cek.baris, kolom: cek.kolom || 1, panjangKata: (cek.kataSalah || "").length || 1 };
     tampilkanStatusSyntax(cek);
     let semuaBaris = (editor.value || "").split("\n");
     let isiBarisSalah = semuaBaris[(cek.baris || 1) - 1] || "";
-    let teks = "❌ Ada error!\n\nFile: " + App.activeFile + "\nBaris: " + cek.baris + ", Kolom: " + (cek.kolom || 1) + "\nLokasi seperti GitHub: " + cek.baris + ":" + (cek.kolom || 1) + "\nKata yang salah: " + cek.kataSalah + (cek.kataBetul ? "\nYang betul: " + cek.kataBetul : "") + "\n\nArtinya: " + cek.pesan + "\n\nContoh salah: " + cek.contohSalah + "\nContoh betul: " + cek.contohBetul;
+    let teks = "❌ Ada error!\n\nFile: " + fileError + "\nBaris: " + cek.baris + ", Kolom: " + (cek.kolom || 1) + "\nLokasi seperti GitHub: " + cek.baris + ":" + (cek.kolom || 1) + "\nKata yang salah: " + cek.kataSalah + (cek.kataBetul ? "\nYang betul: " + cek.kataBetul : "") + "\n\nArtinya: " + cek.pesan + "\n\nContoh salah: " + cek.contohSalah + "\nContoh betul: " + cek.contohBetul;
     if(isiBarisSalah){
       teks += "\n\nIsi barisnya:\n" + isiBarisSalah + "\n" + " ".repeat(Math.max(0, (cek.kolom || 1) - 1)) + "^ di sini, huruf ke-" + (cek.kolom || 1);
     }
@@ -282,6 +313,9 @@ function jalankan(paksa){
   paksaJalan = false;
   try{ errorTerakhir = ""; }catch(e){}
   lokasiErrorTerakhir = null;
+  if(cek && cek.aman && cek.sumber === "peringatan-typo"){
+    if(outputEl) outputEl.textContent = "⚠️ Baris " + cek.baris + ": " + cek.pesan + "\nTetap menjalankan...";
+  }
   if(App.proyekMode==="1"){ if(App.activeFile.endsWith(".py")) return jalankanPython(); if(App.activeFile.endsWith(".lua")) return jalankanLua(); if(App.activeFile.endsWith(".js")) return jalankanJS1File(); if(outputEl) outputEl.textContent="Mode 1 File tidak bisa ditampilkan sebagai web."; tampilLayar('hasil'); return; }
   if(App.activeFile.endsWith(".py")) return jalankanPython(); if(App.activeFile.endsWith(".lua")) return jalankanLua();
   let html=App.files["index.html"]||"<h1>Belum ada index.html</h1>";
@@ -289,12 +323,41 @@ function jalankan(paksa){
   let js=Object.keys(App.files).filter(n=>n.endsWith(".js")).map(n=>App.files[n]).join("\n");
   let gabung = html.replace(/<script[^>]*src=["'][^"']+["'][^>]*><\/script>/gi, "");
   if(gabung.includes("</head>")) gabung=gabung.replace("</head>","<style>"+css+"</style></head>"); else gabung="<style>"+css+"</style>"+gabung;
-  let jsAman = "<script>\nwindow.onerror=function(m){parent.postMessage({type:'err',msg:String(m)},'*')};\n" + js + "\n</script>";
+  let jsAman = "<script>\n" +
+    "window.onerror=function(m, src, baris, kolom, err){\n" +
+    "  let teks = String(m || 'Error di preview');\n" +
+    "  let stack = err && err.stack ? String(err.stack) : '';\n" +
+    "  parent.postMessage({type:'err', msg: teks, baris: baris || 0, kolom: kolom || 0, stack: stack}, '*');\n" +
+    "  return true;\n" +
+    "};\n" +
+    "window.addEventListener('unhandledrejection', function(e){\n" +
+    "  parent.postMessage({type:'err', msg: 'Janji gagal: ' + String(e.reason || ''), baris: 0, kolom: 0, stack: ''}, '*');\n" +
+    "});\n" +
+    js + "\n</script>";
   if(gabung.includes("</body>")) gabung=gabung.replace("</body>", jsAman + "</body>"); else gabung += jsAman;
   if(previewEl) previewEl.srcdoc=gabung; if(previewWrap) previewWrap.style.display="block"; if(outputEl) outputEl.textContent="Jalankan Web berhasil. File terisi: "+getFileTerisi().join(", ");
   tampilLayar('preview');
 }
-window.addEventListener("message", (e)=>{ if(e.data && e.data.type === 'err'){ tampilkanError("Error di Preview: " + e.data.msg); } });
+window.addEventListener("message", (e)=>{
+  if(e.data && e.data.type === 'err'){
+    let msg = String(e.data.msg || "Error di Preview");
+    let rendah = msg.toLowerCase();
+    let arti = msg;
+    if(rendah.includes("cannot read properties") && rendah.includes("null")){
+      arti = "Ada elemen yang tidak ketemu. Mungkin id di HTML salah, atau id di JS salah. Cek getElementById kamu. Pastikan id di HTML sama persis dengan id di JS.";
+    } else if(rendah.includes("is not defined")){
+      arti = msg + ". Mungkin nama function atau variabel belum dibuat, atau salah ketik namanya.";
+    } else if(rendah.includes("cannot read properties")){
+      arti = "Ada yang belum ada tapi sudah dipakai di preview. Cek id dan variabel kamu.";
+    }
+    let teks = "❌ Error di Preview";
+    if(e.data.baris) teks += " Baris " + e.data.baris;
+    teks += ": " + arti;
+    if(e.data.baris) teks += "\n\nBaris di preview ini kira kira sama dengan baris di file JS gabungan. Kalau JS kamu ada di banyak file. Cek file JS yang terakhir kamu ubah.";
+    teks += "\n\nCoba cek: 1. Id di HTML sama dengan id di JS. 2. Function sudah dibuat sebelum dipakai. 3. Tidak ada huruf yang salah ketik.";
+    tampilkanError(teks);
+  }
+});
 function jalankanJS1File(){ try{ let logs=[]; let lamaLog=console.log; console.log=(...a)=>logs.push(a.join(" ")); let hasil=eval(editor.value); console.log=lamaLog; if(outputEl) outputEl.textContent=(logs.join("\n")+"\n"+(hasil!==undefined?"Hasil: "+hasil:"")).trim()||"Jalan, tapi tidak ada print."; tampilLayar('hasil'); }catch(e){ tampilkanError("Error JS: "+e.message); } }
 async function jalankanPython(){
   saveEditor(); simpanDB();
