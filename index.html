@@ -29,9 +29,7 @@ body{background:#F2EEE7;color:#3A3733;min-height:100dvh;display:flex;flex-direct
 .menu-box button,.menu-box input,.menu-box label{border:1px solid #E0D9CE;background:#FDFBF7;padding:8px 10px;border-radius:999px;font-size:12px;cursor:pointer;color:#4A463F}
 .menu-box input{flex:1;min-width:0}
 .scrollArea{flex:1;min-height:0;display:flex;flex-direction:column}
-.modes{display:flex;gap:6px;padding:8px 12px}
-.modes button{flex:1;border:1px solid #E0D9CE;background:#FDFBF7;padding:8px;border-radius:999px;font-size:12px;color:#4A463F}
-.modes button.aktif{background:#8A9A7B;color:#fff;border-color:#8A9A7B}
+.modes{display:none!important}
 .files-bar{background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px 12px 0 0;padding:8px 8px 0;margin:0 12px}
 .files-head{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin:0 4px 6px;color:#4A463F}
 #bannerProyek{background:#8A9A7B;color:#fff;border-radius:10px;padding:10px;margin:0 4px 8px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
@@ -188,6 +186,10 @@ body.dark .top{background:#33302B!important}
 #undoRow button{min-height:46px!important}
 button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 }
+/* GITHUB STYLE - cuma tampilan, fungsi tetap */
+.gh-breadcrumb{padding:8px 12px 0;font-size:13px;color:#4A463F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh-breadcrumb b{color:#3A3733}
+.gh-file-head{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font-size:12px;font-weight:700;color:#4A463F}
 </style>
 </head>
 <body>
@@ -196,14 +198,18 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <div class="top-menus"><button class="top-btn" id="btnMenuLainnya">⋯ Lainnya</button><button class="top-btn" id="btnMenuPengaturan">⚙ Pengaturan</button></div>
 </div>
 <div id="menu-lainnya" class="menu-box">
-<button id="btnSalinKode">📋 Salin File Ini</button><button id="btnSalinSemua">📋 Salin Semua</button><button id="btnBersihkan">🗑 Bersihkan File</button><button id="btnCariDiFile">🔍 Cari di File</button><button id="btnJelaskanKode">💡 Jelaskan</button><button id="btnKembalikanFile">🗑 Tong Sampah File</button><button id="btnBagikan">🔗 Bagikan</button><button id="btnBackup">💾 Backup Semua</button><button id="btnDownload">⬇ Unduh File Ini</button><button id="btnPulihkanVersi">⏪ Pulihkan 5 Menit Lalu</button><button id="btnProyekBaru">+ Proyek Baru</button><button id="btnHapusSimpanan">🗑 Hapus Semua</button><label>📂 Pulihkan Backup <input type="file" id="inputPulihkanBackup" accept=".json" style="display:none"></label>
+<button id="btnSalinKode">📋 Salin File Ini</button><button id="btnSalinSemua">📋 Salin Semua</button><button id="btnBersihkan">🗑 Bersihkan File</button><button id="btnCariDiFile">🔍 Cari di File</button><button id="btnJelaskanKode">💡 Jelaskan</button><button id="btnKembalikanFile">🗑 Tong Sampah File</button><button id="btnBagikan">🔗 Bagikan</button><button id="btnBackup">💾 Backup Semua</button><button id="btnDownload">⬇ Unduh File Ini</button><button id="btnPulihkanVersi">⏪ Pulihkan 5 Menit Lalu</button><button id="btnProyekBaru">+ Proyek Baru</button><button id="btnHapusSimpanan">🗑 Hapus Semua</button>
+<button id="btnSimpanVersi">💾 Simpan Versi</button><button id="btnRiwayat">🕒 Riwayat</button><button id="btnCatatan">📝 Catatan</button>
+<button id="btnTemplateTugas">Template Tugas</button><button id="btnTemplateKalkulator">Template Kalkulator</button><button id="btnTemplateUlar">Template Ular</button>
+<label>📂 Pulihkan Backup <input type="file" id="inputPulihkanBackup" accept=".json" style="display:none"></label>
 </div>
 <div id="menu-pengaturan" class="menu-box">
 <button id="btnGantiMode">🌙 Mode Siang / Malam</button><button id="btnUkuranPlus">A+</button><button id="btnUkuranMinus">A-</button><button id="btnLayarPenuh">Layar Penuh</button><button id="btnInstall">Install</button><input id="renderUrl" value="https://code-5kb0.onrender.com" placeholder="URL Backend Render">
 </div>
 <div class="scrollArea">
+<div class="gh-breadcrumb"><span id="ghProyekNama">Proyek Pertama</span> / <b id="ghFileNama">index.html</b> <span style="color:#9A938A">• <span id="jatahBox"></span></span></div>
 <div class="modes"><button id="btn1File">1 File</button><button id="btn5File" class="aktif">File Dinamis</button></div>
-<div style="padding:0 12px 8px"><span id="infoProyek">Proyek: File Dinamis</span> • <span id="jatahBox"></span></div>
+<div style="padding:0 12px 8px"><span id="infoProyek">Proyek: File Dinamis</span></div>
 <div class="layar-tabs"><button id="tabKode" class="aktif">✏️ Kode</button><button id="tabPreview">👀 Preview</button><button id="tabDiskusi">💬 Diskusi</button><button id="tabHasil">📄 Hasil</button></div>
 <div id="layarKode">
 <div class="main">
@@ -214,7 +220,6 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <div class="files-head"><span>📁 File Kamu</span><span id="infoBaris"></span></div>
 <div id="fileTabs"></div>
 <div id="tabs1" style="display:none;font-size:12px;color:#888;margin-bottom:6px">Mode 1 File aktif</div>
-<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 4px"><button id="btnSimpanVersi" style="flex:1;border:none;background:#8A9A7B;color:#fff;padding:10px;border-radius:99px;font-size:12px;font-weight:700">💾 Simpan Versi</button><button id="btnRiwayat" style="flex:1;border:1px solid #E0D9CE;background:#FDFBF7;padding:10px;border-radius:99px;font-size:12px;font-weight:700;color:#4A463F">🕒 Riwayat</button><button id="btnCatatan" style="flex:1;border:1px solid #E0D9CE;background:#FDFBF7;padding:10px;border-radius:99px;font-size:12px;font-weight:700;color:#4A463F">📝 Catatan</button></div>
 </div>
 <div class="editor-col">
 <div id="statusSyntax">✅ Aman — belum ada error</div>
@@ -222,7 +227,6 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <div class="simbol-bar"><button id="btnSimbol" type="button">&lt; &gt; Simbol</button><span style="font-size:11px;color:#9A938A;align-self:center">Tekan untuk buka, tekan simbol untuk masukkan</span></div>
 <div id="panelSimbol"><div id="symbols"></div></div>
 <div class="editor-wrap"><textarea id="codeBos" placeholder="Kode kamu di sini..."></textarea></div>
-<div style="display:flex;gap:6px;flex-wrap:wrap"><button id="btnTemplateTugas" style="flex:1;border:1px solid #E0D9CE;background:#FDFBF7;padding:8px;border-radius:999px;font-size:12px;color:#4A463F">Template Tugas</button><button id="btnTemplateKalkulator" style="flex:1;border:1px solid #E0D9CE;background:#FDFBF7;padding:8px;border-radius:999px;font-size:12px;color:#4A463F">Template Kalkulator</button><button id="btnTemplateUlar" style="flex:1;border:1px solid #E0D9CE;background:#FDFBF7;padding:8px;border-radius:999px;font-size:12px;color:#4A463F">Template Ular</button></div>
 </div>
 </div>
 </div>
@@ -276,6 +280,32 @@ function perbaikiSyntax(){ if(typeof betulkanOtomatis==="function") betulkanOtom
 function perbaikiKodeAI(){ if(typeof perbaikiKodeDenganAI==="function"){ perbaikiKodeDenganAI(); return; } if(typeof mintaPerbaikiKodeAI==="function"){ mintaPerbaikiKodeAI(); return; } let chat=document.getElementById("chatInput"); let kode=document.getElementById("codeBos")?document.getElementById("codeBos").value:""; if(chat){ chat.value="Perbaiki kode ini, jangan ubah logikanya:\n"+kode; } if(typeof chatAI==="function"){ chatAI(); return; } if(typeof betulkanOtomatis==="function") betulkanOtomatis(); }
 function pasangEnter(id,fungsi){ let el=document.getElementById(id); if(!el) return; el.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); if(typeof fungsi==="function") fungsi(); } }); }
 function tandaiTombolDiskusi(id){ ["btnJelaskanDiskusi","btnBuatKodeDiskusi","btnBaruDiskusi"].forEach(function(b){ var el=document.getElementById(b); if(el) el.classList.remove("tekan"); }); var pilih=document.getElementById(id); if(pilih) pilih.classList.add("tekan"); }
+// PERBAIKAN TOMBOL PROYEK & FILE - pakai delegasi, jadi tidak hilang walau dirender ulang
+document.addEventListener("click", function(e){
+  let chip = e.target.closest(".proyek-chip");
+  if(chip && !chip.classList.contains("add")){
+    // Cari nama proyek dari teks tombol, cocokkan ke App.proyek
+    let nama = (chip.textContent || "").replace("🗑","").trim();
+    // Tombol Tong Sampah jangan diproses di sini
+    if(nama.indexOf("Tong Sampah") !== -1) return;
+    if(!window.App || !App.proyek) return;
+    let p = App.proyek.find(x => x.nama === nama);
+    if(p){
+      e.stopPropagation();
+      if(typeof bukaProyek === "function") bukaProyek(p.id);
+      else if(typeof pindahProyek === "function") pindahProyek(p.id);
+    }
+    return;
+  }
+  // Update breadcrumb ala GitHub
+  let ghP = document.getElementById("ghProyekNama");
+  let ghF = document.getElementById("ghFileNama");
+  if(ghP && window.App && App.proyek){
+    let cur = App.proyek.find(x => x.id === App.idProyekAktif);
+    if(cur) ghP.textContent = cur.nama;
+  }
+  if(ghF && window.App) ghF.textContent = App.activeFile || "index.html";
+});
 function pasangSemuaTombol(){
 let pasang=function(id,fn){ let el=document.getElementById(id); if(el) el.addEventListener("click",fn); };
 pasang("btnMenuLainnya",function(){ toggleMenu('lainnya'); }); pasang("btnMenuPengaturan",function(){ toggleMenu('pengaturan'); });
