@@ -1,9 +1,4 @@
-// ================= proyek.js =================
-// Atur proyek, commit, catatan, tong sampah, backup
-// PERBAIKAN: cuma 1x definisi bukaProyek / pindahProyek / modePintar
-// PERBAIKAN: tombol proyek pakai data-id, jadi tidak ketukar nama
-// PERBAIKAN: bukaProyek yang sudah aktif tetap render ulang biar File Kamu muncul
-
+// ================= proyek.js - FIXED =================
 try { App.proyek = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ App.proyek = []; }
 try { App.sampah = JSON.parse(localStorage.getItem("tong_sampah") || "[]"); } catch(e){ App.sampah = []; }
 try { App.sampahFile = JSON.parse(localStorage.getItem("tong_sampah_file") || "[]"); } catch(e){ App.sampahFile = []; }
@@ -19,7 +14,6 @@ const DB_NAMA_LAMA = "KodingKamuDB";
 let isiTerakhirBackup = "";
 try{ isiTerakhirBackup = JSON.stringify(App.files || {}); }catch(e){ isiTerakhirBackup = ""; }
 let sedangSimpan = false;
-
 function fileDefault(nama){
   return {
     "index.html": "<h1>"+nama+"</h1>\n<p>Mulai buat dengan tombol Buatkan di bawah</p>",
@@ -66,8 +60,6 @@ function cekBatasFile(){
 }
 function bisaTambahFile(){ return cekBatasFile(); }
 function bisaHapusFile(namaFile){ return namaFile !== FILE_KUNCI; }
-
-// ============ RENAME ============
 function gantiNamaProyek(id){
   if(!id) id = App.idProyekAktif;
   let p = App.proyek.find(x => x.id === id); if(!p) return;
@@ -97,8 +89,6 @@ function gantiNamaFile(namaLama){
   isiTerakhirBackup = JSON.stringify(App.files);
   simpanProyekAktif(); simpanDaftarProyek(); renderTabs(); renderDaftarProyek(); simpanDB();
 }
-
-// ============ PROYEK ============
 function buatProyekBaru(nama){
   if(!nama){ nama = prompt("Nama proyek baru"); if(!nama) return; nama = nama.trim(); }
   if(App.proyek.length >= MAX_PROYEK){ alert("Sudah "+MAX_PROYEK+" proyek, hapus 1 dulu"); return; }
@@ -141,11 +131,9 @@ function bukaProyek(id){
   let outputEl = document.getElementById("output");
   if(outputEl) outputEl.textContent = "Dibuka: " + p.nama;
   tampilLayar('kode');
-  setTimeout(function(){ modePintarDariFile(App.activeFile); }, 50);
+  setTimeout(function(){ modePintarDariFile(App.activeFile); }, 300);
 }
 function pindahProyek(id){ bukaProyek(id); }
-
-// ============ COMMIT ============
 function simpanCommit(){
   let editor = document.getElementById("codeBos");
   if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
@@ -202,8 +190,6 @@ function pulihkanCommit(id){
   if(o) o.textContent = "Dipulihkan: " + c.pesan;
   tampilLayar('kode');
 }
-
-// ============ CATATAN ============
 function catatanUntukProyek(id){ return (App.catatanList || []).filter(x => x.proyekId === id); }
 function lihatCatatan(){
   tutupCatatan();
@@ -237,8 +223,6 @@ function lihatCatatan(){
   }));
 }
 function tutupCatatan(){ let m = document.getElementById("catatanModal"); if(m) m.remove(); }
-
-// ============ HAPUS FILE ============
 function hapusFile(namaFile){
   if(!namaFile) namaFile = App.activeFile;
   if(!namaFile) return;
@@ -307,8 +291,6 @@ function lihatTongSampahFile(){
   modal.querySelectorAll("[data-hapus]").forEach(b => b.addEventListener("click", ()=> hapusPermanenFile(b.getAttribute("data-hapus"))));
 }
 function tutupTongSampahFile(){ let m = document.getElementById("tongSampahFileModal"); if(m) m.remove(); }
-
-// ============ HAPUS PROYEK ============
 function hapusProyek(id){
   let p = App.proyek.find(x => x.id === id); if(!p) return;
   if(!confirm("Hapus "+p.nama+"?\nMasuk Sampah, bisa pulihkan 30 hari.")) return;
@@ -409,8 +391,6 @@ function lihatTongSampah(){
   modal.querySelectorAll("[data-hapus]").forEach(b => b.addEventListener("click", ()=> hapusPermanenDariSampah(b.getAttribute("data-hapus"))));
 }
 function tutupTongSampah(){ let m = document.getElementById("tongSampahModal"); if(m) m.remove(); }
-
-// ============ STORY ============
 async function lihatStoryProyek(id){
   let p = App.proyek.find(x => x.id === id); if(!p) return;
   tutupStory();
@@ -440,8 +420,6 @@ async function lihatStoryProyek(id){
   modal.querySelectorAll("[data-hapusfile]").forEach(b => b.addEventListener("click", ()=>{ let f = b.getAttribute("data-hapusfile"); tutupStory(); hapusFile(f); }));
 }
 function tutupStory(){ let m = document.getElementById("storyModal"); if(m) m.remove(); }
-
-// ============ BAR PROYEK ============
 function renderDaftarProyek(){
   if(typeof tampilNamaProyek === "function") tampilNamaProyek();
   renderProyekBar();
@@ -490,8 +468,6 @@ function renderProyekBar(){
   renderProyekBarKe("proyekBar");
   renderProyekBarKe("proyekBarDiskusi");
 }
-
-// ---------- IndexedDB ----------
 let DB = null; let DB_JANJI = null;
 function bukaDB(){
   if(DB) return Promise.resolve(DB);
@@ -556,8 +532,6 @@ async function hapusSimpanan(){
 }
 window.addEventListener("beforeunload", ()=>{ try{ simpanProyekAktif(); }catch(e){} });
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden) simpanDB(); });
-
-// ---------- Backup ----------
 function unduhBackup(){ let editor = document.getElementById("codeBos"); if(editor && App.activeFile) App.files[App.activeFile] = editor.value; simpanProyekAktif(); let data = { tanggal: new Date().toISOString(), proyekAktif: App.idProyekAktif, daftarProyek: App.proyek, tongSampah: App.sampah || [], tongSampahFile: App.sampahFile || [], commit: App.commitList || [], catatan: App.catatanList || [] }; let blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}); let a = document.createElement("a"); a.href = URL.createObjectURL(blob); let t = new Date(); a.download = "backup-semua-proyek-" + t.getFullYear() + "-" + (t.getMonth()+1) + "-" + t.getDate() + ".json"; a.click(); let outputEl = document.getElementById("output"); if(outputEl) outputEl.textContent = "Backup "+App.proyek.length+" proyek diunduh."; tampilLayar('hasil'); }
 function pulihkanBackup(file){
   if(!file) return; let reader = new FileReader(); reader.onload = function(){
@@ -620,9 +594,6 @@ setInterval(()=>{
   }
 }, 5 * 60 * 1000);
 setInterval(()=>{ simpanProyekAktif(); }, 5000);
-
-// ============ MODE PINTAR - 1x saja ============
-let sedangModePintar = false;
 let modePintarFileTerakhir = "";
 function modePintarDariFile(namaFile){
   if(!namaFile) namaFile = App.activeFile;
@@ -631,7 +602,7 @@ function modePintarDariFile(namaFile){
   let nama = String(namaFile).toLowerCase();
   let mauMode = "";
   if(nama.endsWith(".html") || nama.endsWith(".css") || nama.endsWith(".json") || nama.endsWith(".md")) mauMode = "5";
-  else if(nama.endsWith(".js") || nama.endsWith(".py") || nama.endsWith(".lua") || nama.endsWith(".php") || nama.endsWith(".cpp") || nama.endsWith(".java") || nama.endsWith(".go") || nama.endsWith(".rb")) mauMode = "1";
+  else if(nama.endsWith(".js") || nama.endsWith(".py") || nama.endsWith(".lua") || nama.endsWith(".php") || nama.endsWith(".cpp") || nama.endsWith(".java") || nama.endsWith(".go") || nama.endsWith(".rb") || nama.endsWith(".txt")) mauMode = "1";
   else return;
   if(typeof gantiProyek !== "function") return;
   if(App.proyekMode === mauMode) return;
@@ -647,8 +618,6 @@ setInterval(function(){
     modePintarDariFile(App.activeFile);
   }catch(e){}
 }, 400);
-
-// Render ulang, karena app.js tadi render saat fungsi proyek belum ada
 setTimeout(function(){
   if(typeof renderTabs === "function") renderTabs();
   renderProyekBar();
