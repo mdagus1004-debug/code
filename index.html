@@ -34,6 +34,7 @@ body{background:#F2EEE7;color:#3A3733;min-height:100dvh;display:flex;flex-direct
 .modes button.aktif{background:#8A9A7B;color:#fff;border-color:#8A9A7B}
 .files-bar{background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px 12px 0 0;padding:8px 8px 0;margin:0 12px}
 .files-head{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin:0 4px 6px;color:#4A463F}
+#bannerProyek{background:#8A9A7B;color:#fff;border-radius:10px;padding:10px;margin:0 4px 8px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fileTabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
 #fileTabs::-webkit-scrollbar{display:none}
 #fileTabs .file-tab-wrap{display:inline-flex;align-items:center;gap:2px;background:transparent;border-radius:99px;padding:2px 2px 2px 8px;margin-right:4px;flex-shrink:0}
@@ -227,6 +228,7 @@ button{ touch-action:manipulation; -webkit-tap-highlight-color: transparent; }
 <div id="layarKode">
 <div class="main">
 <div class="files-bar">
+<div id="bannerProyek">📁 Proyek: ...</div>
 <div class="files-head"><span>📁 File Kamu</span><span id="infoBaris"></span></div>
 <div id="fileTabs"></div>
 <div id="tabs1" style="display:none;font-size:12px;color:#888;margin-bottom:6px">Mode 1 File aktif</div>
@@ -569,7 +571,7 @@ pasangSemuaTombol();
 }
 if('serviceWorker' in navigator){
 window.addEventListener('load', function(){
-navigator.serviceWorker.register('sw.js?v=2').catch(function(){});
+navigator.serviceWorker.register('sw.js?v=3').catch(function(){});
 });
 }
 </script>
