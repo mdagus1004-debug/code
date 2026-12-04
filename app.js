@@ -7,6 +7,8 @@
 // error.js cuma lapor. Kamu yang putuskan mau Tetap Jalankan atau tidak
 // PERBAIKAN 3: Hapus file sekarang lewat proyek.js
 // Jadi masuk Tong Sampah File, index.html dikunci
+// PERBAIKAN 4: Tab file pakai class, bukan style.cssText
+// Biar CSS di index.html yang atur, tidak kepotong di laptop
 
 if(!window.App){
   window.App = {
@@ -175,11 +177,10 @@ function renderTabs(){
   if(!tabsEl) return; tabsEl.innerHTML="";
   const tampil = Object.keys(App.files);
   tampil.forEach(name=>{
-    // Wadah 1 tab + tombol x
+    // Wadah 1 tab + tombol x - pakai class, CSS-nya di index.html
     let wrap = document.createElement("span");
-    wrap.style.cssText = "display:inline-flex;align-items:center;gap:2px;background:"+(name===App.activeFile ? "#E8E0D5" : "transparent")+";border-radius:99px;padding:2px 2px 2px 8px;margin-right:4px";
+    wrap.className = "file-tab-wrap";
     let b=document.createElement("button"); b.textContent=name; b.className = name===App.activeFile ? "tab active" : "tab";
-    b.style.background = "transparent"; b.style.border = "none";
     b.addEventListener("click", ()=>{ saveEditor(); App.activeFile=name; editor.value=App.files[name]; updateInfo(); renderTabs(); simpanDB(); undoStack=[]; redoStack=[]; updateTombolUndo(); cekSyntaxOtomatis(); });
     b.addEventListener("contextmenu", (e)=>{ e.preventDefault(); manageFile(name); });
     wrap.appendChild(b);
@@ -194,7 +195,7 @@ function renderTabs(){
       let x = document.createElement("button");
       x.textContent = "✕";
       x.title = "Hapus "+name;
-      x.style.cssText = "border:none;background:#fff;border-radius:99px;width:20px;height:20px;font-size:11px;cursor:pointer;color:#8A4A3A";
+      x.className = "btn-hapus-file";
       x.addEventListener("click", (e)=>{ e.stopPropagation(); hapusFile(name); });
       wrap.appendChild(x);
     }
@@ -237,7 +238,6 @@ function addFile(){
 }
 function manageFile(name){
   // Klik kanan / tahan di tab file
-  // Sekarang tidak pakai prompt GANTI / HAPUS lagi yang bikin bingung
   // Langsung tanya pakai confirm pendek
   let pilih = confirm("Kelola "+name+"?\nOK = Ganti Nama, Batal = Hapus File");
   if(pilih){
