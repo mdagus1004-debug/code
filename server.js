@@ -1,12 +1,13 @@
 // Backend Koding Kamu - 4 MODEL: Groq + OpenRouter + Gambar Galeri/Kamera
 // VERSI 2 PROMPT, 2 FUNGSI DISKUSI - Jelaskan panjang, Buat Kode kode saja
-// BARU: </> Perbaiki Syntax (di HP saja) vs ✨ Perbaiki Kode (AI, kode saja)
+// BARU: </> Perbaiki Syntax (di HP saja) vs Perbaiki Kode (AI, kode saja)
 // PERBAIKAN DISKUSI: Jelaskan + Buat Kode sekarang fokus ke fileAktif
 // Buat Kode = saran kode lebih bagus, ikuti pola lama, ringkas sederhana, kode saja, tidak langsung timpa
 // BARU PROFESOR: Jelaskan = Profesor Programmer, 1x pencet = 1 Mata Kuliah lengkap
 // BARU RINGKASAN: History diskusi diringkas pakai Groq, cuma 10 chat terakhir
 // BARU 4 RENCANA: 1 Hapus Jelaskan Lainnya, 2 Pindah Perbaiki Kode ke Diskusi, 3 Buat Kode KAKU, 4 Enter ikut mode terakhir
 // FIX: Perbaiki Kode sekarang baca MAU USER dari Diskusi, bukan cuma error
+// BARU PECAH KODE MANUAL: 1 Jelasin dulu rencana 2/3/4/5, 2 Baru pecah, 3 Belum disimpan sampai user pencet Pakai
 const express = require('express');
 const cors = require('cors');
 const { exec } = require('child_process');
@@ -168,6 +169,17 @@ ATURAN WAJIB:
 - Kalau kode user tidak ada error, tetap ajarin: apa yang bagus dari kodenya + 1 ilmu biar lebih bagus lagi.`;
 const PROMPT_DISKUSI_BUAT = `Kamu adalah mesin pembuat kode. Kamu membuatkan versi yang LEBIH BAIK, LEBIH RINGKAS, LEBIH SEDERHANA dari kode lama untuk file yang sedang dibuka user. ATURAN WAJIB: 1) LIHAT dulu MAU USER dan LIHAT dulu FILE LAMA yang ditekan user. 2) IKUTI POLA kode lama itu, jangan bikin pola baru, jangan ganti nama id / fungsi / variabel kalau tidak perlu. 3) Buat ulang yang ringkas dan sederhana saja, tapi lebih bagus, lebih rapi, dan errornya hilang. 4) JANGAN rombak total, JANGAN ganti total, JANGAN tambah fitur baru kalau user tidak minta. 5) Jawab HANYA dengan kode lengkap untuk file itu saja, 1 blok kode saja. 6) DILARANG menjelaskan, DILARANG cerita, DILARANG bilang 'berikut', 'sudah diperbaiki'. 7) DILARANG potong kode. Kirim sampai habis walau ratusan baris. 8) Jangan ada kata-kata di luar kode. 9) Jangan buat file lain, jangan ubah file lain.`;
 const PROMPT_PERBAIKI_KODE = `Kamu adalah mesin pembuat kode. ATURAN WAJIB: 1) Jawab HANYA dengan kode lengkap, 1 blok kode saja. 2) DILARANG menjelaskan, DILARANG cerita, DILARANG bilang 'berikut', 'sudah diperbaiki'. 3) DILARANG potong kode. Kirim sampai habis walau ratusan baris. 4) Jangan ada kata-kata di luar kode. 5) Jangan pakai JSON. 6) Kalau ada MAU USER di instruksi, itu perintah paling utama. Kerjakan MAU USER itu dulu, baru error lain. Jangan abaikan MAU USER. 7) IKUTI POLA kode lama, jangan bikin pola baru. Buat versi yang lebih ringkas, lebih sederhana, tapi lebih bagus dari kode lama. JANGAN rombak total kalau tidak perlu.`;
+// === BARU: PROMPT PECAH KODE - Cara A, MANUAL ===
+const PROMPT_PECAH_KODE = `Kamu adalah mesin pecah kode. Tugasmu pecah 1 file yang kegedean jadi beberapa file kecil, tanpa merusak yang sudah jalan.
+ATURAN WAJIB - ANTI BENTROK:
+1) JANGAN buat function / variabel / id yang namanya sudah ada di PETA NAMA file lain, kecuali memang mau pakai yang sudah ada itu.
+2) Kalau terpaksa nama sama, ganti jadi nama baru yang jelas, contoh: simpan -> simpanDiskusi.
+3) JANGAN ubah nama function yang dipanggil dari index.html / file lain (cek di PETA NAMA).
+4) JANGAN ubah logika, JANGAN tambah fitur, JANGAN hapus fitur. Cuma pindah-pindah kode ke file baru.
+5) Setiap file hasil pecah HARUS penuh, bukan potongan, bukan TODO.
+6) Jawab HANYA dengan JSON murni, jangan ada teks lain di luar JSON. Format: {"nama-file-baru-1": "isi lengkap", "nama-file-baru-2": "isi lengkap", "penjelasan": "1 kalimat saja"}
+7) Jangan pakai \`\`\` di dalam JSON.
+8) Nama file baru harus pakai pola: namaLama-1.js, namaLama-2.js. Contoh: ai.js jadi ai-1.js + ai-2.js. Kalau file lama html, jadi nama-1.html dst.`;
 app.get('/health', (req, res) => res.send('Hidup. Backend Koding Kamu 4 Model berjalan.'));
 app.post('/buat', async (req, res) => {
   let gambar = req.body.gambar || null;
@@ -198,6 +210,10 @@ app.post('/buat', async (req, res) => {
     } else {
       konteks = `File sekarang (hanya yang terisi):\n${potongFiles(req.body.files)}\nPermintaan user: ${req.body.permintaan || ""}`;
     }
+    // Kalau instruksi dari HP adalah RENCANA PECAH, jangan pakai format Mata Kuliah, pakai konteks rencana
+    if (String(req.body.instruksi || '').includes('RANCANA PECAH') || String(req.body.instruksi || '').includes('perencana pecah')) {
+      konteks = `Buatkan RENCANA pecah file ${fileAktif} ini. JANGAN kasih kode lengkap, JANGAN pecah beneran, cuma jelasin rencana.\n\nKode file ${fileAktif}:\n${String(codeAktif).slice(0, 20000)}\n\nPermintaan user: ${req.body.permintaan || ""}`;
+    }
     let messages = [{ role: 'system', content: systemPrompt }, ...history, { role: 'user', content: konteks }];
     let r = await tanyaAI(messages, req.body.model, gambar);
     if(r.hasil) r.fileAktif = fileAktif;
@@ -223,8 +239,31 @@ app.post('/betulkan', async (req, res) => {
   let gambar = req.body.gambar || null;
   let instruksiTambahan = req.body.instruksi ? "\nInstruksi tambahan dari HP: " + req.body.instruksi : "";
   let isPerbaikiKode = (req.body.mode === 'perbaikiKode' || req.body.tipe === 'perbaikiKode' || String(req.body.instruksi || '').includes('mesin pembuat kode'));
+  let isPecahKode = (req.body.mode === 'pecahKode' || req.body.tipe === 'pecahKode');
   if (req.body.fileAktif && req.body.files) {
     let nama = req.body.fileAktif; let isi = req.body.files[nama] || ""; let namaLain = Object.keys(req.body.files).filter(n => n !== nama).join(", ");
+    // === BARU: PECAH KODE - MANUAL, BELUM DISIMPAN DI SERVER ===
+    if (isPecahKode) {
+      let jumlah = parseInt(req.body.jumlahPecah || req.body.jumlah || 2) || 2;
+      if (jumlah < 2) jumlah = 2; if (jumlah > 5) jumlah = 5;
+      let petaText = "";
+      if (req.body.petaNama) { petaText = "\nPETA NAMA SEMUA FILE (Cara A, JANGAN DUPLIKASI NAMA INI):\n" + JSON.stringify(req.body.petaNama).slice(0, 6000) + "\n"; }
+      let messages = [
+        { role: 'system', content: PROMPT_PECAH_KODE },
+        { role: 'user', content: `Pecah file ${nama} ini jadi ${jumlah} file.${petaText}\nFile lain hanya konteks nama, jangan diubah: ${namaLain}.${instruksiTambahan}\n\nKode file ${nama} (full, jangan dipotong):\n${isi.slice(0, 20000)}` }
+      ];
+      let r = await tanyaAI(messages, req.body.model, gambar);
+      if (r.hasil) {
+        let parsed = parseFile(r.hasil);
+        if (parsed && parsed.files && Object.keys(parsed.files).length >= 2) {
+          // JANGAN hapus file lama di sini, biar HP yang hapus pas user pencet Pakai / Simpan (MANUAL)
+          let filesBaru = buangFileKosong({ ...req.body.files, ...parsed.files });
+          return res.json({ hasil: parsed.penjelasan || 'Sudah dipecah.', files: filesBaru, filePecah: parsed.files, model: r.model });
+        }
+        return res.json({ error: 'AI gagal pecah jadi ' + jumlah + ' file. Coba lagi.' });
+      }
+      return res.json(r);
+    }
     if (isPerbaikiKode) {
       let messages = [
         { role: 'system', content: PROMPT_PERBAIKI_KODE },
