@@ -1,20 +1,21 @@
-// ================= proyek.js - FIXED 1-4 =================
+// ================= proyek.js - FIXED 1-4 + FIX MACET =================
+// FIX: pakai var, bukan let/const, biar ke-load 2x tidak SyntaxError
 try { App.proyek = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ App.proyek = []; }
 try { App.sampah = JSON.parse(localStorage.getItem("tong_sampah") || "[]"); } catch(e){ App.sampah = []; }
 try { App.sampahFile = JSON.parse(localStorage.getItem("tong_sampah_file") || "[]"); } catch(e){ App.sampahFile = []; }
 try { App.commitList = JSON.parse(localStorage.getItem("mavix_commit") || "[]"); } catch(e){ App.commitList = []; }
 try { App.catatanList = JSON.parse(localStorage.getItem("mavix_catatan") || "[]"); } catch(e){ App.catatanList = []; }
 App.idProyekAktif = localStorage.getItem("id_proyek_aktif") || "";
-const MAX_PROYEK = 30;
-const MAX_FILE = 20;
-const HARI_SAMPAH = 30;
-const FILE_KUNCI = "index.html";
-const DB_NAMA_BARU = "MavixDB";
-const DB_NAMA_LAMA = "KodingKamuDB";
-let isiTerakhirBackup = "";
+var MAX_PROYEK = 30;
+var MAX_FILE = 20;
+var HARI_SAMPAH = 30;
+var FILE_KUNCI = "index.html";
+var DB_NAMA_BARU = "MavixDB";
+var DB_NAMA_LAMA = "KodingKamuDB";
+var isiTerakhirBackup = "";
 try{ isiTerakhirBackup = JSON.stringify(App.files || {}); }catch(e){ isiTerakhirBackup = ""; }
-let sedangSimpan = false;
-let sedangModePintar = false;
+var sedangSimpan = false;
+var sedangModePintar = false;
 function fileDefault(nama){
   return {
     "index.html": "<h1>"+nama+"</h1>\n<p>Mulai buat dengan tombol Buatkan di bawah</p>",
@@ -229,7 +230,7 @@ function hapusFile(namaFile){
   if(!namaFile) return;
   if(namaFile === FILE_KUNCI){ alert("index.html tidak bisa dihapus"); return; }
   if(!App.files[namaFile]) return;
-  if(!confirm("Hapus "+namaFile+"?\nMasuk Sampah, bisa pulihkan 30 hari.")) return;
+  // FIX: confirm sudah di popup, jangan confirm lagi
   let editor = document.getElementById("codeBos");
   if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
   App.sampahFile = App.sampahFile || [];
@@ -294,7 +295,7 @@ function lihatTongSampahFile(){
 function tutupTongSampahFile(){ let m = document.getElementById("tongSampahFileModal"); if(m) m.remove(); }
 function hapusProyek(id){
   let p = App.proyek.find(x => x.id === id); if(!p) return;
-  if(!confirm("Hapus "+p.nama+"?\nMasuk Sampah, bisa pulihkan 30 hari.")) return;
+  // FIX: confirm sudah di popup, jangan confirm lagi
   if(id === App.idProyekAktif){
     let editor = document.getElementById("codeBos");
     if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
@@ -425,7 +426,6 @@ function renderDaftarProyek(){
   if(typeof tampilNamaProyek === "function") tampilNamaProyek();
   renderProyekBar();
 }
-// FIX 3: Pensil dihapus, X buka popup Ubah / Hapus
 function renderProyekBarKe(idEl){
   let el = document.getElementById(idEl);
   if(!el) return;
@@ -469,7 +469,7 @@ function renderProyekBar(){
   renderProyekBarKe("proyekBar");
   renderProyekBarKe("proyekBarDiskusi");
 }
-let DB = null; let DB_JANJI = null;
+var DB = null; var DB_JANJI = null;
 function bukaDB(){
   if(DB) return Promise.resolve(DB);
   if(DB_JANJI) return DB_JANJI;
@@ -582,20 +582,24 @@ async function pulihkanVersiTerakhir(){
     let outputEl = document.getElementById("output"); if(outputEl) outputEl.textContent = "Dipulihkan ke versi " + new Date(terakhir.tanggal).toLocaleString(); tampilLayar('hasil');
   }catch(e){ alert("Gagal pulihkan versi"); }
 }
-setInterval(()=>{
-  let isiSekarang = "";
-  try{
-    let editor = document.getElementById("codeBos");
-    if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
-    isiSekarang = JSON.stringify(App.files||{});
-  }catch(e){}
-  if(isiSekarang && isiSekarang !== isiTerakhirBackup){
-    isiTerakhirBackup = isiSekarang;
-    simpanBackupVersi();
-  }
-}, 5 * 60 * 1000);
-setInterval(()=>{ simpanProyekAktif(); }, 5000);
-let modePintarFileTerakhir = "";
+// FIX: interval cuma 1x, biar tidak dobel
+if(!window.__mavixIntervalProyek){
+  window.__mavixIntervalProyek = true;
+  setInterval(()=>{
+    let isiSekarang = "";
+    try{
+      let editor = document.getElementById("codeBos");
+      if(editor && App.activeFile) App.files[App.activeFile] = editor.value;
+      isiSekarang = JSON.stringify(App.files||{});
+    }catch(e){}
+    if(isiSekarang && isiSekarang !== isiTerakhirBackup){
+      isiTerakhirBackup = isiSekarang;
+      simpanBackupVersi();
+    }
+  }, 5 * 60 * 1000);
+  setInterval(()=>{ simpanProyekAktif(); }, 5000);
+}
+var modePintarFileTerakhir = "";
 function modePintarDariFile(namaFile){
   if(!namaFile) namaFile = App.activeFile;
   if(!namaFile) return;
@@ -611,15 +615,37 @@ function modePintarDariFile(namaFile){
   try{ gantiProyek(mauMode); }catch(e){}
   setTimeout(function(){ sedangModePintar = false; }, 300);
 }
-setInterval(function(){
-  try{
-    if(!App.activeFile) return;
-    if(App.activeFile === modePintarFileTerakhir) return;
-    modePintarFileTerakhir = App.activeFile;
-    modePintarDariFile(App.activeFile);
-  }catch(e){}
-}, 400);
-setTimeout(function(){
+if(!window.__mavixIntervalPintar){
+  window.__mavixIntervalPintar = true;
+  setInterval(function(){
+    try{
+      if(!App.activeFile) return;
+      if(App.activeFile === modePintarFileTerakhir) return;
+      modePintarFileTerakhir = App.activeFile;
+      modePintarDariFile(App.activeFile);
+    }catch(e){}
+  }, 400);
+}
+// FIX TOMBOL MACET - buat proyek awal kalau kosong
+function initProyekAwal(){
+  if(!App.proyek || !App.proyek.length){
+    let id = "p_" + Date.now();
+    let baru = { id: id, nama: "Proyek Pertama", tanggal: new Date().toISOString(), files: fileDefault("Proyek Pertama"), fileAktif: "index.html" };
+    App.proyek = [baru];
+    App.idProyekAktif = id;
+    App.files = JSON.parse(JSON.stringify(baru.files));
+    App.activeFile = "index.html";
+    simpanDaftarProyek();
+  }
+  let cur = App.proyek.find(x => x.id === App.idProyekAktif);
+  if(!cur){
+    App.idProyekAktif = App.proyek[0].id;
+    App.files = JSON.parse(JSON.stringify(App.proyek[0].files));
+    App.activeFile = App.proyek[0].fileAktif || "index.html";
+    simpanDaftarProyek();
+  }
   if(typeof renderTabs === "function") renderTabs();
   renderProyekBar();
-}, 300);
+  if(typeof tampilNamaProyek === "function") tampilNamaProyek();
+}
+setTimeout(initProyekAwal, 300);
