@@ -1,4 +1,5 @@
-// ================= proyek.js - FIXED 1-4 + FIX MACET + BAHASA + FIX DOBEL =================
+// ================= proyek.js - FIXED 1-4 + FIX MACET + BAHASA + FIX DOBEL + FIX 13 MESIN =================
+// FIX 13 MESIN: fileDefault cuma 3 file, biar raport bersih. simpanProyekAktif jaga App.files = proyek aktif saja.
 try { App.proyek = JSON.parse(localStorage.getItem("daftar_proyek") || "[]"); } catch(e){ App.proyek = []; }
 try { App.sampah = JSON.parse(localStorage.getItem("tong_sampah") || "[]"); } catch(e){ App.sampah = []; }
 try { App.sampahFile = JSON.parse(localStorage.getItem("tong_sampah_file") || "[]"); } catch(e){ App.sampahFile = []; }
@@ -17,11 +18,9 @@ var sedangSimpan = false;
 var sedangModePintar = false;
 function fileDefault(nama){
   return {
-    "index.html": "<h1>"+nama+"</h1>\n<p>Mulai buat dengan tombol Buatkan di bawah</p>",
+    "index.html": "<h1>"+nama+"</h1>\n<p>Mulai buat dengan tombol Buatkan di bawah</p>\n<link rel=\"stylesheet\" href=\"style.css\">\n<script src=\"script.js\"></script>",
     "style.css": "body{font-family:sans-serif;padding:20px;}",
-    "script.js": "console.log('jalan');",
-    "data.json": "{}",
-    "README.md": "# "+nama+"\n\nProyek dibuat di M@vix Code"
+    "script.js": "console.log('jalan');"
   };
 }
 // === BAHASA PROYEK - hitung dari total huruf, kayak GitHub ===
@@ -96,6 +95,11 @@ function simpanProyekAktif(){
     let p = App.proyek.find(x => x.id === App.idProyekAktif);
     if(p){ p.files = JSON.parse(JSON.stringify(App.files)); p.fileAktif = App.activeFile; p.tanggal = new Date().toISOString(); simpanDaftarProyek(); }
   }finally{ sedangSimpan = false; }
+}
+// FIX 13 MESIN: pastikan App.files = proyek aktif sebelum dikirim ke 13 Mesin
+function siapkanProyekUntuk13Mesin(){
+  simpanProyekAktif();
+  return JSON.parse(JSON.stringify(App.files || {}));
 }
 function cekBatasFile(){
   let jml = Object.keys(App.files || {}).length;
@@ -504,7 +508,6 @@ function renderProyekBarKe(idEl){
   btnSampah.style.opacity = ".7";
   btnSampah.addEventListener("click", lihatTongSampah);
   el.appendChild(btnSampah);
-  // Tampil bar bahasa
   var barBahasa = document.getElementById("barBahasaProyek");
   if(barBahasa && typeof htmlBarBahasa === "function"){
     barBahasa.innerHTML = "<b style='font-size:12px'>Bahasa Proyek</b>" + htmlBarBahasa(App.files || {});
@@ -512,7 +515,6 @@ function renderProyekBarKe(idEl){
 }
 function renderProyekBar(){
   renderProyekBarKe("proyekBar");
-  // FIX DOBEL: jangan render lagi ke Diskusi
 }
 var DB = null; var DB_JANJI = null;
 function bukaDB(){
