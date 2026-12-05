@@ -458,5 +458,57 @@ app.post("/api/analyze-proyek", async (req, res) => {
     return res.json({ ok: false, error: "Gagal cek proyek: " + e.message });
   }
 });
+
+// ==========================================================
+// === JEJAK RENDER -> MESIN - TEMPEL DI PALING BAWAH ===
+// === MAU HAPUS? BLOK DARI SINI SAMPE BAWAH, DELETE AJA ===
+// ==========================================================
+
+// 1. SADAP fetch-nya Render, biar ketauan tiap Render manggil Mesin
+// Ini jalan karena fetch dipanggil pas tombol dipencet, bukan pas server nyala.
+// Jadi walaupun kita taruh di bawah, dia tetap nyadap yang di tengah.
+let fetchAsli = global.fetch;
+global.fetch = async (...args) => {
+  let url = String(args[0] || "");
+  let mulai = Date.now();
+  // Cuma sadap yang ke Mesin, yang lain ga diganggu
+  if(url.includes("websson") || url.includes("machine") || url.includes("o8go1q9k")){
+    console.log("🔥 RENDER MAU MANGGIL MESIN:", url.slice(0, 120));
+    try{
+      let hasil = await fetchAsli(...args);
+      let teks = await hasil.clone().text();
+      console.log("📡 MESIN BALES: status " + hasil.status + ", " + (Date.now()-mulai) + "ms, balesan: " + teks.slice(0, 100));
+      console.log(teks.trim().startsWith("{") ? "✅ BALESAN JSON - Mesin HIDUP" : "❌ BALESAN HTML - Mesin NOLAK / Gate Expired");
+      return hasil;
+    }catch(e){
+      console.log("❌ RENDER GAGAL MANGGIL MESIN:", String(e.message));
+      throw e;
+    }
+  }
+  return fetchAsli(...args);
+};
+
+// 2. TOMBOL TES KHUSUS, biar ga perlu cek proyek beneran
+// Buka di browser: https://code-5kb0.onrender.com/api/jejak-mesin
+app.get("/api/jejak-mesin", async (req, res) => {
+  let mulai = Date.now();
+  try{
+    let r = await fetchAsli(MACHINES_URL + "/api/analyze?_gate_code=" + MACHINES_GATE + "&_internal=1", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileAktif: "test.js", code: "function halo(){ } halo();" })
+    });
+    let teks = await r.text();
+    res.json({
+      kesimpulan: teks.trim().startsWith("{") ? "MESIN DIPANGGIL & HIDUP ✅" : "MESIN DIPANGGIL TAPI NOLAK ❌ - Bales HTML, Gate kemungkinan expired",
+      statusDariMesin: r.status,
+      waktu_ms: Date.now() - mulai,
+      balesanAwal: teks.slice(0, 200)
+    });
+  }catch(e){
+    res.json({ kesimpulan: "RENDER GAGAL MANGGIL MESIN ❌ - Server Mesin tidur / mati", error: String(e.message), waktu_ms: Date.now() - mulai });
+  }
+});
+
 const PORT = process.env.PORT || 10000;
 app.listen(PORT, () => console.log('Backend jalan di port ' + PORT));
