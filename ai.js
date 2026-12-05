@@ -1,6 +1,7 @@
-// ================= ai.js - SATU JALUR - VERSI PERBAIKAN PROYEK =================
-// HP -> ai.js -> server.js (Render) -> UppCoder (13 Mesin)
-// 13 Mesin cek 1 PROYEK: raport + perbandingan atas-bawah + copy + pakai kalau setuju
+// ================= ai.js - SATU JALUR - 13 MESIN MURNI =================
+// HP -> ai.js -> server.js (Render) -> 13 Mesin
+// MURNI: tidak ada cek lokal di dalam 13 Mesin.
+// Cek lokal (error.js / cekantarfile.js) tetap di app.js, tidak dicampur ke sini.
 let modelPilih = "cepat";
 let diskusiHistory = [];
 let abortCtrl = null;
@@ -16,122 +17,46 @@ let hasilPecahSementara = null;
 let filePecahAsal = "";
 let jumlahPecahDipilih = 2;
 let rencanaPecahTeks = "";
-// --- BARU: simpan hasil raport proyek ---
 let raportProyekTerakhir = null;
-let fileBaruProyek = {}; // { namaFile: kodeBaru }
-let fileLamaProyek = {}; // snapshot sebelum pakai
+let fileBaruProyek = {};
+let fileLamaProyek = {};
 
 function getBackend(){ return (document.getElementById("renderUrl")?.value || "https://code-5kb0.onrender.com").trim().replace(/\/$/,""); }
 function getEditor(){ return document.getElementById("codeBos"); }
 function getOutput(){ return document.getElementById("output"); }
 
-// ================= 13 MESIN - CEK 1 PROYEK (RAPORT) =================
+// ================= 13 MESIN - CEK 1 PROYEK (MURNI) =================
 async function jalankan13Mesin(){
   let outputEl = getOutput();
-  let editor = getEditor();
-  if(!App || !App.files || Object.keys(App.files).length === 0){
+  if(!window.App || !App.files || Object.keys(App.files).length === 0){
     alert("Proyek masih kosong, tidak ada file untuk dicek");
     return;
   }
   if(!tambahJatah()) return;
   saveEditor(); simpanDB();
-  // Snapshot file lama untuk perbandingan
   fileLamaProyek = JSON.parse(JSON.stringify(App.files));
   fileBaruProyek = {};
   raportProyekTerakhir = null;
-  if(outputEl) outputEl.textContent = "⚙️ 13 Mesin lagi cek 1 PROYEK secara mendalam...\nTotal file: " + Object.keys(App.files).length + "\nTunggu ya, lagi periksa semua file + sambungan antar file...";
+  if(outputEl) outputEl.textContent = "⚙️ 13 Mesin lagi cek 1 PROYEK secara mendalam...\nTotal file: " + Object.keys(App.files).length + "\nTunggu ya, ini dicek di server, bukan di HP...";
   tampilLayar('hasil');
+  // MURNI: langsung ke server, tanpa cek lokal apapun di sini
   let data = await panggilBackend("/api/analyze-proyek", { files: App.files, fileAktif: App.activeFile });
   if(data.error){ tampilkanError(data.error); return; }
   raportProyekTerakhir = data;
   tampilkanRaportProyek(data);
 }
 
-function nilaiDariHasil(h){
-  if(!h) return 0;
-  let isi = h.hasil || h;
-  if(typeof isi.nilai === "number") return isi.nilai;
-  if(typeof isi.skor === "number") return isi.skor;
-  let bug = String(isi.bug || isi.error || "").trim();
-  if(bug === "" || bug === "-" || bug.toLowerCase().includes("tidak ada") || bug.toLowerCase().includes("aman")) return 95;
-  return 60;
-}
-function statusDariNilai(n){
-  if(n >= 90) return "BAGUS";
-  if(n >= 75) return "HAMPIR BAGUS";
-  if(n >= 50) return "ADA MASALAH";
-  return "BANYAK YANG KURANG";
-}
-function cariKurangProyek(data){
-  let kurang = [];
-  let files = App.files || {};
-  let hasil = data.hasil || {};
-  // 1. File yang dipanggil di HTML tapi tidak ada
-  let html = String(files["index.html"] || "");
-  let panggil = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(m=>m[1]).filter(x=>!x.startsWith("http") && !x.startsWith("#") && !x.startsWith("data:"));
-  panggil.forEach(p=>{
-    let bersih = p.split("?")[0];
-    if(bersih && !files[bersih] && !Object.keys(files).some(k=>k.endsWith(bersih))){
-      kurang.push("File dipanggil di index.html tapi tidak ada: " + bersih);
-    }
-  });
-  // 2. File yang tidak pernah dipanggil
-  Object.keys(files).forEach(n=>{
-    if(n === "index.html") return;
-    if(!html.includes(n)) kurang.push("File tidak dipanggil di index.html: " + n + " (mungkin tidak kepakai / lupa disambung)");
-  });
-  // 3. ID di HTML tapi tidak dipakai di JS, dan fungsi dipanggil tapi tidak ada
-  let idsHtml = [...new Set([...html.matchAll(/id="([^"]+)"/g)].map(m=>m[1]))];
-  let semuaJs = Object.keys(files).filter(k=>k.endsWith(".js")).map(k=>String(files[k]||"")).join("\n");
-  idsHtml.forEach(id=>{
-    if(!semuaJs.includes(id)) kurang.push("ID di HTML tidak dipakai di JS: " + id);
-  });
-  let panggilFungsi = [...new Set([...html.matchAll(/onclick="([A-Za-z0-9_]+)\(/g)].map(m=>m[1]))];
-  panggilFungsi.forEach(fn=>{
-    if(!semuaJs.includes("function " + fn) && !semuaJs.includes(fn + " =") && !semuaJs.includes(fn + "(")) kurang.push("Fungsi dipanggil di HTML tapi tidak ada di JS: " + fn + "()");
-  });
-  // 4. Bug per file dari 13 Mesin
-  Object.keys(hasil).forEach(nama=>{
-    let isi = hasil[nama].hasil || hasil[nama];
-    let bug = String(isi.bug || isi.error || "").trim();
-    if(bug && bug !== "-" && !bug.toLowerCase().includes("tidak ada") && !bug.toLowerCase().includes("aman")){
-      kurang.push(nama + ": " + bug.slice(0,120));
-    }
-    let saran = String(isi.saran || "").trim();
-    if(saran && saran !== "-") kurang.push(nama + " - Saran: " + saran.slice(0,120));
-  });
-  if(kurang.length === 0) kurang.push("Tidak ada yang kurang. Proyek sudah nyambung semua.");
-  return kurang;
-}
-
+// MURNI: tampilkan apa adanya dari server. Tidak hitung nilai / kurang di HP lagi.
 function tampilkanRaportProyek(data){
   let outputEl = getOutput();
   if(!outputEl) return;
-  let hasil = data.hasil || {};
-  let namaFiles = Object.keys(hasil.length ? hasil : App.files);
-  if(Object.keys(hasil).length) namaFiles = Object.keys(hasil);
-  let totalNilai = 0, hitung = 0;
-  let barisFile = "";
-  namaFiles.forEach(nama=>{
-    let h = hasil[nama] || {};
-    let n = nilaiDariHasil(h);
-    totalNilai += n; hitung++;
-    let st = statusDariNilai(n);
-    let emoji = n >= 90 ? "✅" : n >= 75 ? "🟡" : "❌";
-    barisFile += emoji + " " + nama + " - NILAI: " + n + " - " + st + "\n";
-  });
-  let nilaiProyek = hitung ? Math.round(totalNilai / hitung) : 0;
-  let kurang = cariKurangProyek(data);
-  let teks = "📋 RAPORT PROYEK - 13 MESIN\n";
-  teks += "Total File: " + namaFiles.length + " file\n";
-  teks += "Nilai Proyek: " + nilaiProyek + " / 100 - " + statusDariNilai(nilaiProyek) + "\n";
-  teks += "--------------------------------\n\n";
-  teks += barisFile + "\n";
-  teks += "YANG KURANG DI PROYEK INI:\n";
-  kurang.forEach((k,i)=>{ teks += (i+1) + ". ❌ " + k + "\n"; });
-  teks += "\n--------------------------------\n";
-  teks += "Pencet tombol di bawah untuk LIHAT per file.\nFile lama TIDAK langsung diganti. Lihat dulu, baru pencet PAKAI kalau setuju.\n";
-  outputEl.textContent = teks;
+  // Server yang sudah hitung: nilai, status, kurang, per file
+  let teks = data.raport || "";
+  if(!teks){
+    // Fallback kalau server kirim JSON mentah, tetap tampilkan tanpa dihitung ulang di HP
+    teks = "📋 RAPORT PROYEK - 13 MESIN\n\n" + JSON.stringify(data, null, 2);
+  }
+  outputEl.textContent = teks + "\n\n--------------------------------\nFile lama TIDAK langsung diganti. Lihat dulu, baru pencet PAKAI kalau setuju.\n";
 
   let lama = document.getElementById("tombolRaportProyek");
   if(lama) lama.remove();
@@ -141,7 +66,9 @@ function tampilkanRaportProyek(data){
   wrap.style.flexWrap = "wrap";
   wrap.style.gap = "8px";
   wrap.style.marginTop = "10px";
-  let btns = namaFiles.map(n=>'<button onclick="lihatPerbandinganFile(\''+n.replace(/'/g,"\\'")+'\')">📊 Lihat: '+n+'</button>').join("");
+  // Daftar file dari server, bukan dari cek lokal
+  let namaFiles = data.namaFiles || Object.keys(data.hasil || App.files || {});
+  let btns = namaFiles.map(n=>'<button onclick="lihatPerbandinganFile(\''+String(n).replace(/'/g,"\\'")+'\')">📊 Lihat: '+n+'</button>').join("");
   wrap.innerHTML = btns + '<button onclick="salinSemuaFileBaru()">📋 Salin Semua File Baru</button>';
   outputEl.after(wrap);
   tampilLayar('hasil');
@@ -152,12 +79,8 @@ function lihatPerbandinganFile(namaFile){
   let outputEl = getOutput();
   if(!outputEl) return;
   let lama = fileLamaProyek[namaFile] ?? App.files[namaFile] ?? "";
-  // File baru: kalau server kirim file perbaikan, pakai itu. Kalau tidak, pakai hasil analisa sebagai panduan
   let baru = fileBaruProyek[namaFile];
   if(!baru){
-    let h = raportProyekTerakhir?.hasil?.[namaFile];
-    let isi = h?.hasil || h || {};
-    // Kalau server belum kirim kode perbaikan, kita minta perbaikan untuk file ini saja
     outputEl.textContent = "⏳ 13 Mesin lagi buatkan file perbaikan untuk " + namaFile + "...\n\nTunggu sebentar, jangan pencet yang lain dulu.";
     mintaFilePerbaikan(namaFile);
     return;
@@ -173,12 +96,11 @@ function tampilkanPerbandingan(namaFile, lama, baru){
   teks += "Baris lama: " + barisLama + " | Baris baru: " + barisBaru + " (" + (barisBaru-barisLama>=0?"+":"") + (barisBaru-barisLama) + ")\n";
   teks += "STATUS: BELUM DIGANTI. File lama masih aman.\n";
   teks += "--------------------------------\n\n";
-  teks += "--- ATAS: FILE LAMA (YANG SALAH / YANG SEKARANG) ---\n";
+  teks += "--- ATAS: FILE LAMA (YANG SEKARANG) ---\n";
   teks += lama + "\n\n";
   teks += "--- BAWAH: FILE BARU (UDAH DIBENERIN 13 MESIN) ---\n";
   teks += baru + "\n";
   outputEl.textContent = teks;
-
   let lamaBtn = document.getElementById("tombolBandingProyek");
   if(lamaBtn) lamaBtn.remove();
   let wrap = document.createElement("div");
@@ -187,7 +109,6 @@ function tampilkanPerbandingan(namaFile, lama, baru){
   wrap.style.flexWrap = "wrap";
   wrap.style.gap = "8px";
   wrap.style.marginTop = "10px";
-  // Simpan nama file aktif untuk tombol pakai / salin
   wrap.dataset.file = namaFile;
   wrap.innerHTML = '<button onclick="salinFileBaruProyek()">📋 Copy File Baru</button><button onclick="pakaiFileBaruProyek()">✅ Pakai Yang Baru - Timpa File Lama</button><button onclick="batalFileBaruProyek()">❌ Batal - Tetap Pakai Lama</button><button onclick="tampilkanRaportProyek(raportProyekTerakhir)">↩️ Balik Ke Raport</button>';
   outputEl.after(wrap);
@@ -278,22 +199,17 @@ const PROMPT_RENCANA_PECAH = `Kamu adalah perencana pecah kode. Tugasmu JELASKAN
 Format WAJIB, Bahasa Indonesia sederhana:
 ✂️ RENCANA PECAH FILE: [nama file]
 File ini ada [X] baris, ada fungsi: [sebutin nama fungsinya]
-
 🔹 KALAU DIPECAH JADI 2:
 - [nama-1.js] = isinya apa saja, fungsi apa saja
 - [nama-2.js] = isinya apa saja, fungsi apa saja
-
 🔹 KALAU DIPECAH JADI 3:
 - [nama-1.js] = isinya apa
 - [nama-2.js] = isinya apa
 - [nama-3.js] = isinya apa
-
 🔹 KALAU DIPECAH JADI 4:
 - sebutin 4 file + isinya singkat
-
 🔹 KALAU DIPECAH JADI 5:
 - sebutin 5 file + isinya singkat
-
 💡 SARAN PROFESOR: Pecah jadi [angka] paling enak, karena [1 kalimat alasan].
 ATURAN: Jangan kasih kode lengkap. Jangan ceramah. Singkat, jelas, biar user langsung ngerti mau pilih yang mana.`;
 function ambilKodeDariTeks(teks){
@@ -354,12 +270,10 @@ async function perbaikiKodeDenganAI(teksDiskusi){
     document.getElementById("diskusiInput").value = "";
     tambahBubble("Mengetik...","ai");
   }
-  let cek = (typeof cekSyntax === "function") ? cekSyntax() : {aman:true, pesan:""};
   if(outputEl) outputEl.textContent = "✨ AI sedang perbaiki " + App.activeFile + "... tunggu...";
   tampilLayar('hasil');
   let pesanUser = tambahan ? "MAU USER (dari Diskusi, ini paling penting): " + tambahan + ". " : "";
-  let pesanError = "Error: " + (cek.pesan || errorTerakhir || "logika / tidak nyambung antar file") + ". ";
-  let data = await panggilBackend("/betulkan",{ mode: "perbaikiKode", files: App.files, fileAktif: App.activeFile, model: modelPilih, proyek: App.proyekMode || "5", gambar: gambarTerpilih, instruksi: perintahTukang(pesanUser + pesanError + PROMPT_BUAT_KODE) });
+  let data = await panggilBackend("/betulkan",{ mode: "perbaikiKode", files: App.files, fileAktif: App.activeFile, model: modelPilih, proyek: App.proyekMode || "5", gambar: gambarTerpilih, instruksi: perintahTukang(pesanUser + PROMPT_BUAT_KODE) });
   let boxMengetik = document.querySelector(".bubble.ai:last-child");
   if(tambahan && boxMengetik && boxMengetik.textContent === "Mengetik...") boxMengetik.remove();
   if(data.error){ tampilkanError(data.error); return; }
@@ -374,10 +288,8 @@ function betulkan(){ betulkanPerFile(); }
 async function betulkanPerFile(){
   let outputEl = getOutput();
   let editor = getEditor();
-  let cek = cekSyntax();
-  if(!cek.aman){ let sebelum = editor.value; betulkanOtomatis(); if(editor.value !== sebelum) return; }
-  if(!tambahJatah()) return; saveEditor(); simpanDB(); if(outputEl) outputEl.textContent="Memperbaiki "+App.activeFile+"... (error susah, pakai AI)"; tampilLayar('hasil');
-  let data=await panggilBackend("/betulkan",{files:App.files, fileAktif:App.activeFile, model:modelPilih, proyek:App.proyekMode||"5", gambar:gambarTerpilih, instruksi: perintahTukang("Betulkan file " + App.activeFile + " saja. Error: " + (cek.pesan||"tidak nyambung antar file"))});
+  if(!tambahJatah()) return; saveEditor(); simpanDB(); if(outputEl) outputEl.textContent="Memperbaiki "+App.activeFile+"..."; tampilLayar('hasil');
+  let data=await panggilBackend("/betulkan",{files:App.files, fileAktif:App.activeFile, model:modelPilih, proyek:App.proyekMode||"5", gambar:gambarTerpilih, instruksi: perintahTukang("Betulkan file " + App.activeFile + " saja.")});
   if(data.error){ tampilkanError(data.error); return; }
   if(data.files && data.files[App.activeFile]){ App.files=data.files; editor.value=App.files[App.activeFile]; renderTabs(); simpanDB(); }
   tampilkanHasilAI("Selesai! " + App.activeFile + " dibetulkan.", data.hasil||"");
