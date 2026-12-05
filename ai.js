@@ -15,7 +15,50 @@ let hasilPecahSementara = null;
 let filePecahAsal = "";
 let jumlahPecahDipilih = 2;
 let rencanaPecahTeks = "";
+
 function getBackend(){ return (document.getElementById("renderUrl")?.value || "https://code-5kb0.onrender.com").trim().replace(/\/$/,""); }
+
+// === 13 MESIN - UPP CODER, JALUR PISAH, BUKAN RENDER ===
+const URL_13MESIN_DEFAULT = "https://o8go1q9k-node-js-machinecodemvx.apps-6.websson.cloud/?_gate_code=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfZ2MiOjEsImdhdGVfdXNlcl9pZCI6OTc2NCwiZ2F0ZV9zZXJ2aWNlIjoibzhnbzFxOWstbm9kZS1qcy1tYWNoaW5lY29kZW12eCIsImV4cCI6MTc5NjQ2MTkyOX0.vLKUN15xkkGJFS9IwK_-K6JM8zlVtZ-SevEtOCJRBmc";
+function getUrl13Mesin(){
+  let v = (document.getElementById("url13Mesin")?.value || "").trim();
+  if(v) return v;
+  return URL_13MESIN_DEFAULT;
+}
+function build13MesinUrl(path){
+  let raw = getUrl13Mesin().trim();
+  let parts = raw.split("?");
+  let base = parts[0].replace(/\/$/,"");
+  let query = parts[1] || "";
+  if(query) return base + path + "?" + query;
+  return base + path;
+}
+async function panggil13Mesin(path, body){
+  abortCtrl = new AbortController();
+  let stopRow = document.getElementById("stopRow"); if(stopRow) stopRow.style.display = "flex";
+  try{
+    let res = await fetch(build13MesinUrl(path), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body), signal:abortCtrl.signal});
+    return await res.json();
+  }catch(e){
+    if(e.name === "AbortError") return {error:"Dibatalkan"};
+    return {error:"13 Mesin (Uppcoder) tidak bisa dihubungi. Cek Uppcoder sudah jalan?"};
+  }finally{ if(stopRow) stopRow.style.display = "none"; }
+}
+async function jalankan13Mesin(){
+  let outputEl = document.getElementById("output");
+  let editor = document.getElementById("codeBos");
+  if(!editor || !editor.value.trim()){ alert("Kode masih kosong"); return; }
+  if(!tambahJatah()) return;
+  saveEditor(); simpanDB();
+  if(outputEl) outputEl.textContent = "⚙️ 13 Mesin (Uppcoder) sedang analisa " + App.activeFile + "... tunggu...";
+  tampilLayar('hasil');
+  let data = await panggil13Mesin("/api/analyze", {files: App.files, fileAktif: App.activeFile, code: editor.value});
+  if(data.error){ tampilkanError(data.error); return; }
+  let teks = data.hasil || data.laporan || JSON.stringify(data, null, 2);
+  if(outputEl) outputEl.textContent = "=== HASIL 13 MESIN (Uppcoder) ===\n\n" + teks;
+  tampilLayar('hasil');
+}
+
 function getJatah(){ return {tgl: new Date().toDateString(), hitung: 0}; }
 function tambahJatah(){ let jatahBox = document.getElementById("jatahBox"); if(jatahBox) jatahBox.textContent="Mode bebas - tanpa jatah, tanya sepuasnya"; return true; }
 async function panggilBackend(path, body){
@@ -167,7 +210,6 @@ async function betulkanSemua(){
   tampilkanHasilAI("Selesai! Semua dibetulkan.", data.hasil||"");
   tampilLayar('hasil');
 }
-// ============ PECAH KODE - MANUAL 2 LANGKAH ============
 function scanPetaNama(){
   let peta = {};
   Object.keys(App.files || {}).forEach(nama => {
@@ -196,7 +238,6 @@ async function pecahFileAI(teks){
   }
   tambahBubble("Mengetik...","ai");
   tampilLayar('diskusi');
-  // LANGKAH 1: MINTA RENCANA DULU, JANGAN LANGSUNG PECAH
   let data = await panggilBackend("/buat", {
     modeDiskusi: true, mode: "jelaskan", instruksi: PROMPT_RENCANA_PECAH,
     permintaan: (tambahan ? tambahan + ". " : "") + "Buatkan RENCANA pecah file " + filePecahAsal + " jadi 2 / 3 / 4 / 5. Jelasin kalau pecah 2 jadi apa saja, kalau pecah 3 jadi apa saja, dst. JANGAN kasih kode lengkap.",
@@ -206,7 +247,6 @@ async function pecahFileAI(teks){
   if(data.error){ tambahBubble("❌ " + data.error, "ai"); return; }
   rencanaPecahTeks = data.hasil || "Tidak ada rencana";
   tambahBubble(rencanaPecahTeks, "ai");
-  // TOMBOL PILIH JUMLAH
   let diskusiBox = document.getElementById("diskusiBox"); if(diskusiBox){
     let d = document.createElement("div");
     d.className = "bubble ai";
@@ -228,7 +268,6 @@ async function pilihJumlahPecah(jumlah){
   let box = document.querySelector(".bubble.ai:last-child"); if(box) box.remove();
   if(data.error){ tambahBubble("❌ " + data.error, "ai"); return; }
   if(!data.filePecah || Object.keys(data.filePecah).length < 2){ tambahBubble("❌ AI gagal pecah jadi " + jumlah + " file. Coba lagi.", "ai"); return; }
-  // SIMPAN SEMENTARA SAJA, JANGAN TIMPA App.files (MANUAL)
   hasilPecahSementara = data.filePecah;
   let daftar = Object.keys(hasilPecahSementara).map(n => "- " + n + " (" + String(hasilPecahSementara[n]).split("\n").length + " baris)").join("\n");
   tambahBubble("✅ Sudah dipecah jadi " + jumlah + " (BELUM DISIMPAN, file lama masih aman):\n\n" + daftar + "\n\nFile lama: " + filePecahAsal + " belum dihapus. Kalau suka, pencet Pakai / Simpan di bawah.", "ai");
@@ -278,7 +317,6 @@ function batalHasilPecah(){
   tambahBubble("↩️ Batal. File lama dipertahankan, hasil pecah dibuang.", "ai");
   alert("Batal. File lama tetap aman.");
 }
-// ============ AKHIR PECAH KODE ============
 async function terjemahkanKe(ke){
   let editor = document.getElementById("codeBos");
   let outputEl = document.getElementById("output");
@@ -482,5 +520,6 @@ async function tesSemua(){
   try{ let r = await fetch(getBackend()+"/health"); let t = await r.text(); hasil.push((t.includes("Hidup") ? "✅" : "❌") + " Server: " + t); }catch(e){ hasil.push("❌ Server: tidak bisa dihubungi"); }
   try{ let d = await panggilBackend("/jalankan", {code:"print(2+3)", bahasa:"python", input:""}); hasil.push((String(d.hasil||"").includes("5") ? "✅" : "❌") + " Jalankan Python: " + (d.hasil||d.error||"")); }catch(e){ hasil.push("❌ Jalankan Python: error"); }
   try{ let d = await panggilBackend("/terjemahkan", {code:"print('halo')", dari:"python", ke:"javascript", model:"cepat"}); hasil.push((String(d.hasil||"").includes("console.log") ? "✅" : "❌") + " Terjemahkan: " + (d.hasil||"").slice(0,80)); }catch(e){ hasil.push("❌ Terjemahkan: error"); }
+  try{ let d = await panggil13Mesin("/api/analyze", {files: {"test.js":"function halo(){}"}, fileAktif:"test.js", code:"function halo(){ }"}); hasil.push((d.error ? "❌" : "✅") + " 13 Mesin (Uppcoder): " + (d.error || "nyambung")); }catch(e){ hasil.push("❌ 13 Mesin: error"); }
   if(outputEl) outputEl.textContent = "=== HASIL TES OTOMATIS ===\n" + hasil.join("\n");
 }
