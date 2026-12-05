@@ -1,7 +1,7 @@
 // ================================
 // TEST.JS - TES OTOMATIS ALA GITHUB
-// Jalan sendiri kalau buka pakai ?test=1
-// Jalan kalau pencet tombol 🧪 TES LOKAL
+// TES LOKAL = cek fungsi di HP
+// TES SERVER = cek Render + UppCoder beneran
 // ================================
 
 function jalankanTes() {
@@ -22,7 +22,6 @@ function jalankanTes() {
     }
   }
 
-  // 1. Cek fungsi penting ada atau tidak
   cekNama("rapikanKode");
   cekNama("cekSyntax");
   cekNama("cekSyntaxManual");
@@ -40,7 +39,6 @@ function jalankanTes() {
   cekNama("gantiMode");
   cekNama("tampilLayar");
 
-  // 2. Cek fungsi beneran jalan, bukan cuma ada namanya
   try {
     if (typeof cekSyntax === "function") {
       let c = cekSyntax();
@@ -55,7 +53,6 @@ function jalankanTes() {
     gagal++;
   }
 
-  // 3. Cek kode di editor bisa dibaca atau tidak
   try {
     let codeBos = document.getElementById("codeBos");
     if (codeBos) {
@@ -69,7 +66,6 @@ function jalankanTes() {
     gagal++;
   }
 
-  // 4. Cek output bisa ditampilkan atau tidak
   try {
     let out = document.getElementById("output");
     if (out) {
@@ -83,21 +79,16 @@ function jalankanTes() {
     gagal++;
   }
 
-  // 5. Hasil akhir
   let teks = "";
   if (gagal === 0) {
-    teks = "✅ TES LULUS - " + hasil.length + " cek, 0 gagal\n\n" + hasil.join("\n");
+    teks = "✅ TES LOKAL LULUS - " + hasil.length + " cek, 0 gagal\n\n" + hasil.join("\n");
   } else {
-    teks = "❌ TES GAGAL - " + gagal + " gagal dari " + hasil.length + " cek\n\n" + hasil.join("\n");
+    teks = "❌ TES LOKAL GAGAL - " + gagal + " gagal dari " + hasil.length + " cek\n\n" + hasil.join("\n");
   }
 
   console.log(teks);
-
-  // Tampilkan di layar Hasil
   let outEl = document.getElementById("output");
   if (outEl) outEl.textContent = teks;
-
-  // Tampilkan di atas editor, seperti status GitHub
   let status = document.getElementById("statusSyntax");
   if (status) {
     if (gagal === 0) {
@@ -108,27 +99,105 @@ function jalankanTes() {
       status.className = "err";
     }
   }
-
-  // Pindah ke layar Hasil biar kelihatan
   if (typeof tampilLayar === "function") tampilLayar('hasil');
-
   alert(teks);
   return teks;
 }
 
-// Penyambung tombol 🧪 TES LOKAL di index.html
 function tesSemuaLokal() {
   return jalankanTes();
 }
 
-// Penyambung tombol ☁️ TES SERVER - untuk sekarang pakai tes lokal dulu
-function tesSemua() {
-  return jalankanTes();
+// ================================
+// TES SERVER - BENERAN NEMBAK RENDER
+// ================================
+async function tesSemua() {
+  let hasil = [];
+  let gagal = 0;
+  let renderInput = document.getElementById("renderUrl");
+  let base = renderInput ? renderInput.value.trim() : "";
+  if (!base) base = "https://code-5kb0.onrender.com";
+  base = base.replace(/\/$/, "");
+
+  let outEl = document.getElementById("output");
+  if (outEl) outEl.textContent = "⏳ Lagi tes server...\nRender: " + base + "\n\nMohon tunggu, Render kalau tidur butuh 30-50 detik buat bangun.";
+  if (typeof tampilLayar === "function") tampilLayar('hasil');
+
+  // 1. Tes Render hidup atau tidak
+  try {
+    let r = await fetch(base + "/health", { method: "GET" });
+    let t = await r.text();
+    if (r.ok) {
+      hasil.push("1. Render /health: HIDUP ✅ (" + r.status + ")");
+      hasil.push("   Balasan: " + t.slice(0, 120));
+    } else {
+      hasil.push("1. Render /health: GAGAL ❌ status=" + r.status + " " + t.slice(0,120));
+      gagal++;
+    }
+  } catch(e) {
+    hasil.push("1. Render /health: TIDAK BISA NYAMBUNG ❌ " + e.message);
+    hasil.push("   Cek: Render udah Live belum? URL di Pengaturan bener?");
+    gagal++;
+  }
+
+  // 2. Tes 13 Mesin lewat Render
+  try {
+    let r2 = await fetch(base + "/api/13mesin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: "console.log('tes');", filename: "test.js" })
+    });
+    let t2 = await r2.text();
+    if (r2.ok) {
+      hasil.push("2. 13 Mesin via Render: JALAN ✅ (" + r2.status + ")");
+      hasil.push("   Balasan awal: " + t2.slice(0, 200));
+    } else {
+      hasil.push("2. 13 Mesin via Render: GAGAL ❌ status=" + r2.status);
+      hasil.push("   Balasan: " + t2.slice(0, 300));
+      gagal++;
+    }
+  } catch(e) {
+    hasil.push("2. 13 Mesin via Render: ERROR ❌ " + e.message);
+    gagal++;
+  }
+
+  // 3. Tes AI biasa (Groq) lewat Render
+  try {
+    let r3 = await fetch(base + "/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "jawab dengan kata: ok", model: "cepat" })
+    });
+    let t3 = await r3.text();
+    if (r3.ok) {
+      hasil.push("3. AI Chat via Render: JALAN ✅ (" + r3.status + ")");
+    } else {
+      hasil.push("3. AI Chat via Render: GAGAL ❌ status=" + r3.status + " " + t3.slice(0,200));
+      gagal++;
+    }
+  } catch(e) {
+    hasil.push("3. AI Chat via Render: ERROR ❌ " + e.message);
+    gagal++;
+  }
+
+  let teks = "";
+  if (gagal === 0) {
+    teks = "✅ TES SERVER LULUS - Render + UppCoder AKTIF\n\n" + hasil.join("\n");
+  } else {
+    teks = "❌ TES SERVER GAGAL - " + gagal + " gagal\n\n" + hasil.join("\n") + "\n\nKalau no 1 gagal = Render belum Live / URL salah.\nKalau no 2 gagal = UppCoder / Gate Code bermasalah.\nKalau no 3 gagal = GROQ_API_KEY di Render belum kepasang.";
+  }
+
+  if (outEl) outEl.textContent = teks;
+  let status = document.getElementById("statusSyntax");
+  if (status) {
+    status.textContent = gagal === 0 ? "✅ TES SERVER LULUS - Render + UppCoder AKTIF" : "❌ TES SERVER GAGAL - " + gagal + " gagal";
+    status.className = gagal === 0 ? "ok" : "err";
+  }
+  alert(teks);
+  return teks;
 }
 
-// TES OTOMATIS ALA GITHUB - Jalan sendiri tanpa pencet tombol
 window.addEventListener("load", () => {
-  // Kalau buka pakai ?test=1, langsung jalan
   if (location.search.includes("test=1")) {
     setTimeout(jalankanTes, 1000);
   }
