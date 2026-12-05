@@ -1,6 +1,7 @@
 {
   "name": "code",
   "version": "1.0.0",
+  "description": "M@vix Code - 13 Mesin Cek 1 Proyek",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
