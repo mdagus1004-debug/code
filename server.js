@@ -305,47 +305,18 @@ app.get('/lihat/:id', (req, res) => {
   res.json(d);
 });
 
-// ===== JALUR 2 - 13 MESIN - SATU JALUR, ANTI MUTER =====
-app.post("/api/analyze", async (req, res) => {
-  try {
-    const { fileAktif, code } = req.body;
-    if (!fileAktif || !code) {
-      return res.json({ ok: false, error: "fileAktif dan code wajib diisi" });
-    }
-    if (req.query._internal === "1") {
-      return res.json({
-        ok: true,
-        fileAktif: fileAktif,
-        hasil: {
-          file: fileAktif,
-          totalBaris: code.split("\n").length,
-          pesan: "13 Mesin sudah menerima file " + fileAktif + ". Analisa lokal jalan.",
-          bug: code.includes("undefined") ? "Ada kata 'undefined' di kode" : "Tidak ada bug jelas ditemukan",
-          saran: "Cek console dan pastikan semua variabel sudah didefinisikan"
-        }
-      });
-    }
-    const response = await fetch(MACHINES_URL + "/api/analyze?_gate_code=" + MACHINES_GATE + "&_internal=1", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fileAktif, code })
-    });
-    const hasil = await response.json();
-    return res.json(hasil);
-  } catch (e) {
-    return res.json({ ok: false, error: "Gagal menghubungi 13 Mesin: " + e.message });
-  }
-});
-
-// ===== BARU: 13 MESIN - CEK 1 PROYEK MENDALAM (RAPORT) =====
-// Dipakai ai.js: jalankan13Mesin() -> /api/analyze-proyek
-// Alur: per file -> 13 Mesin, lalu cek sambungan antar file di server, lalu hitung nilai + daftar kurang
-// File TIDAK langsung ditimpa. HP yang tentukan: Lihat -> Copy -> Pakai kalau setuju.
+// ===== 13 MESIN - CEK 1 PROYEK (MURNI, DI SERVER) =====
 function nilaiDariBug(bugText){
   let b = String(bugText || "").trim().toLowerCase();
   if(!b || b === "-" || b.includes("tidak ada") || b.includes("aman") || b.includes("tidak ada bug")) return 95;
   if(b.includes("undefined") || b.includes("tidak ada") || b.includes("hilang")) return 55;
   return 70;
+}
+function statusDariNilai(n){
+  if(n >= 90) return "BAGUS";
+  if(n >= 75) return "HAMPIR BAGUS";
+  if(n >= 50) return "ADA MASALAH";
+  return "BANYAK YANG KURANG";
 }
 function cekSambunganProyek(files){
   let kurang = [];
@@ -353,15 +324,11 @@ function cekSambunganProyek(files){
   let namaFiles = Object.keys(files || {});
   let html = String(files["index.html"] || "");
   let semuaJs = namaFiles.filter(k=>k.endsWith(".js")).map(k=>String(files[k]||"")).join("\n");
-  let semuaCss = namaFiles.filter(k=>k.endsWith(".css")).map(k=>String(files[k]||"")).join("\n");
   let semuaKode = namaFiles.map(k=>String(files[k]||"")).join("\n");
-
-  // 1. File kosong
   namaFiles.forEach(n=>{
     let isi = String(files[n]||"").trim();
     if(!isi){ kurang.push(n + ": File kosong, belum ada isi"); detail.push({ file: n, jenis: "kosong", pesan: "File kosong" }); }
   });
-  // 2. File dipanggil di HTML tapi tidak ada
   if(html){
     let panggil = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(m=>m[1]).filter(x=>x && !x.startsWith("http") && !x.startsWith("#") && !x.startsWith("data:") && !x.startsWith("mailto:"));
     panggil.forEach(p=>{
@@ -370,96 +337,80 @@ function cekSambunganProyek(files){
       let ada = namaFiles.includes(bersih) || namaFiles.some(k=>k.endsWith("/"+bersih) || k===bersih);
       if(!ada){ kurang.push("index.html manggil " + bersih + " tapi file itu tidak ada di proyek"); detail.push({ file: "index.html", jenis: "file-hilang", pesan: "Manggil " + bersih + " tapi file tidak ada" }); }
     });
-    // 3. File tidak pernah dipanggil
     namaFiles.forEach(n=>{
       if(n === "index.html") return;
       if(!html.includes(n)){
-        // JS yang di-load lewat <script> biasanya ada, kalau tidak ada berarti tidak kepakai
         if(n.endsWith(".js") || n.endsWith(".css")){
           kurang.push("File tidak dipanggil di index.html: " + n + " (tidak kepakai / lupa disambung)");
           detail.push({ file: n, jenis: "tidak-dipanggil", pesan: "Tidak dipanggil di index.html" });
         }
       }
     });
-    // 4. ID di HTML tidak dipakai di JS
     let idsHtml = [...new Set([...html.matchAll(/id="([^"]+)"/g)].map(m=>m[1]))];
     idsHtml.forEach(id=>{
-      if(id && !semuaJs.includes(id) && !html.includes("getElementById(\""+id+"\")") && !html.includes("getElementById('"+id+"')") && !semuaKode.includes(id)){
+      if(id && !semuaJs.includes(id) && !html.includes('getElementById("'+id+'")') && !html.includes("getElementById('"+id+"')") && !semuaKode.includes(id)){
         kurang.push("ID di HTML tidak dipakai di mana-mana: " + id);
         detail.push({ file: "index.html", jenis: "id-nganggur", pesan: "ID " + id + " tidak dipakai" });
       }
     });
-    // 5. onclick manggil fungsi yang tidak ada
     let onclicks = [...new Set([...html.matchAll(/onclick="([A-Za-z0-9_]+)\(/g)].map(m=>m[1]))];
     onclicks.forEach(fn=>{
       let ada = semuaJs.includes("function " + fn) || semuaJs.includes(fn + " =") || semuaJs.includes(fn + "=>") || semuaJs.includes("async function " + fn);
       if(!ada){ kurang.push("Tombol di HTML manggil " + fn + "() tapi fungsi itu tidak ada di JS"); detail.push({ file: "index.html", jenis: "fungsi-hilang", pesan: "Fungsi " + fn + "() tidak ada" }); }
     });
-    // 6. ID duplikat
     let hitungId = {};
     [...html.matchAll(/id="([^"]+)"/g)].forEach(m=>{ hitungId[m[1]] = (hitungId[m[1]]||0)+1; });
     Object.keys(hitungId).forEach(id=>{ if(hitungId[id] > 1){ kurang.push("ID duplikat di index.html: " + id + " dipakai " + hitungId[id] + "x"); detail.push({ file: "index.html", jenis: "id-duplikat", pesan: "ID " + id + " duplikat" }); } });
   } else {
     if(namaFiles.length > 0) { kurang.push("Tidak ada index.html, proyek tidak bisa jalan dari halaman utama"); detail.push({ file: "proyek", jenis: "tanpa-index", pesan: "Tidak ada index.html" }); }
   }
-  // 7. getElementById manggil ID yang tidak ada di HTML
   let getIds = [...new Set([...semuaJs.matchAll(/getElementById\(["']([^"']+)["']\)/g)].map(m=>m[1]))];
   getIds.forEach(id=>{
     if(html && !html.includes('id="'+id+'"')){ kurang.push("JS manggil getElementById('" + id + "') tapi ID itu tidak ada di HTML"); detail.push({ file: "app.js", jenis: "id-hilang", pesan: "getElementById " + id + " tidak ada di HTML" }); }
   });
-  // 8. Fungsi dipanggil tapi tidak didefinisikan (cek kasar: nama() di JS tapi tidak ada function nama)
-  // Dilewati yang umum: console, alert, fetch, setTimeout, dll
-  let abaikan = new Set(["console","alert","fetch","setTimeout","setInterval","parseInt","parseFloat","JSON","Math","Date","prompt","confirm","addEventListener","querySelector","getElementById","createElement","appendChild","push","slice","split","join","trim","includes","forEach","map","filter","then","catch","remove","scrollTo","writeText","preventDefault"]);
-  let panggilFungsiJs = [...new Set([...semuaJs.matchAll(/(?:^|[^\w.])([A-Za-z_][A-Za-z0-9_]*)\s*\(/g)].map(m=>m[1]))].filter(fn=>!abaikan.has(fn));
-  panggilFungsiJs.forEach(fn=>{
-    let ada = semuaJs.includes("function " + fn) || semuaJs.includes(fn + " =") || semuaJs.includes(fn + "=>") || semuaJs.includes("function " + fn + "(") || html.includes(fn);
-    if(!ada){
-      // Hanya laporkan kalau namanya kelihatan fungsi buatan sendiri (panjang > 3, bukan keyword)
-      if(fn.length > 3 && !["if","for","while","switch","return","typeof","new"].includes(fn)){
-        // Jangan terlalu berisik: cuma catat di detail, bukan di kurang utama
-        detail.push({ file: "proyek", jenis: "fungsi-mungkin-hilang", pesan: "Fungsi " + fn + "() dipanggil tapi definisinya tidak ketemu" });
-      }
-    }
-  });
   return { kurang, detail };
 }
+
+app.post("/api/analyze", async (req, res) => {
+  try {
+    const { fileAktif, code } = req.body;
+    if (!fileAktif || !code) return res.json({ ok: false, error: "fileAktif dan code wajib diisi" });
+    if (req.query._internal === "1") {
+      return res.json({ ok: true, fileAktif: fileAktif, hasil: { file: fileAktif, totalBaris: code.split("\n").length, pesan: "13 Mesin sudah menerima file " + fileAktif, bug: code.includes("undefined") ? "Ada kata 'undefined' di kode" : "Tidak ada bug jelas ditemukan", saran: "Cek console dan pastikan semua variabel sudah didefinisikan" } });
+    }
+    const response = await fetch(MACHINES_URL + "/api/analyze?_gate_code=" + MACHINES_GATE + "&_internal=1", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileAktif, code }) });
+    const hasil = await response.json();
+    return res.json(hasil);
+  } catch (e) {
+    return res.json({ ok: false, error: "Gagal menghubungi 13 Mesin: " + e.message });
+  }
+});
 
 app.post("/api/analyze-proyek", async (req, res) => {
   try {
     let files = req.body.files || {};
     let namaFiles = Object.keys(files);
     if(namaFiles.length === 0) return res.json({ ok: false, error: "Proyek kosong, tidak ada file" });
-    // Kalau sudah di UppCoder, jangan teruskan lagi
     if (req.query._internal === "1") {
-      return res.json({ ok: true, totalFile: namaFiles.length, hasil: {}, kurang: [], nilaiProyek: 0 });
+      return res.json({ ok: true, totalFile: namaFiles.length, hasil: {}, kurang: [], nilaiProyek: 0, raport: "", namaFiles });
     }
     let hasilPerFile = {};
     let totalNilai = 0;
-    // 1. Per file -> 13 Mesin SEKALI per file
     for(let nama of namaFiles){
       let code = String(files[nama] || "");
       let totalBaris = code ? code.split("\n").length : 0;
       let bugMesin = "";
       let saranMesin = "";
       try {
-        let r = await fetch(MACHINES_URL + "/api/analyze?_gate_code=" + MACHINES_GATE + "&_internal=1", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fileAktif: nama, code: code })
-        });
+        let r = await fetch(MACHINES_URL + "/api/analyze?_gate_code=" + MACHINES_GATE + "&_internal=1", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileAktif: nama, code: code }) });
         let j = await r.json();
         let isi = j.hasil || j;
-        if(typeof isi === "object"){
-          bugMesin = String(isi.bug || isi.pesan || "");
-          saranMesin = String(isi.saran || "");
-        } else {
-          bugMesin = String(isi || "");
-        }
+        if(typeof isi === "object"){ bugMesin = String(isi.bug || isi.pesan || ""); saranMesin = String(isi.saran || ""); }
+        else { bugMesin = String(isi || ""); }
       } catch(e){
         bugMesin = "13 Mesin tidak bisa dihubungi untuk file ini: " + e.message;
         saranMesin = "Cek Render / UppCoder sudah hidup";
       }
-      // 2. Cek lokal tambahan per file (bukan kata AI, tapi bukti)
       let cekLokal = [];
       if(!code.trim()) cekLokal.push("File kosong");
       if(code.includes("undefined") && !code.includes("typeof")) cekLokal.push("Ada kata 'undefined' - cek variabel belum diisi");
@@ -469,45 +420,40 @@ app.post("/api/analyze-proyek", async (req, res) => {
       if(cekLokal.length > 0) nilai = Math.max(30, nilai - cekLokal.length * 10);
       if(!code.trim()) nilai = 0;
       totalNilai += nilai;
-      hasilPerFile[nama] = {
-        ok: true,
-        hasil: {
-          file: nama,
-          totalBaris: totalBaris,
-          nilai: nilai,
-          bug: bugMesin || (cekLokal.length ? cekLokal.join("; ") : "Tidak ada bug jelas ditemukan"),
-          saran: saranMesin || "Cek console dan pastikan semua variabel sudah didefinisikan",
-          cekLokal: cekLokal,
-          pesan: "13 Mesin sudah periksa " + nama
-        }
-      };
+      hasilPerFile[nama] = { ok: true, hasil: { file: nama, totalBaris: totalBaris, nilai: nilai, bug: bugMesin || (cekLokal.length ? cekLokal.join("; ") : "Tidak ada bug jelas ditemukan"), saran: saranMesin || "Cek console dan pastikan semua variabel sudah didefinisikan", cekLokal: cekLokal, pesan: "13 Mesin sudah periksa " + nama } };
     }
-    // 3. Cek sambungan antar file (ini yang bikin mendalam, bukan cuma per file)
     let samb = cekSambunganProyek(files);
-    // Kurang dari mesin + kurang dari sambungan
     let kurangGabung = [...samb.kurang];
     Object.keys(hasilPerFile).forEach(nama=>{
       let isi = hasilPerFile[nama].hasil;
       let b = String(isi.bug || "");
-      if(b && b !== "Tidak ada bug jelas ditemukan" && !b.toLowerCase().includes("tidak ada bug")){
-        kurangGabung.push(nama + ": " + b.slice(0, 150));
-      }
+      if(b && b !== "Tidak ada bug jelas ditemukan" && !b.toLowerCase().includes("tidak ada bug")) kurangGabung.push(nama + ": " + b.slice(0, 150));
       (isi.cekLokal || []).forEach(c=>{ kurangGabung.push(nama + ": " + c); });
     });
     if(kurangGabung.length === 0) kurangGabung.push("Tidak ada yang kurang. Proyek sudah nyambung semua.");
     let nilaiProyek = namaFiles.length ? Math.round(totalNilai / namaFiles.length) : 0;
-    // Kalau banyak sambungan putus, nilai proyek turun
     if(samb.kurang.length > 0) nilaiProyek = Math.max(0, nilaiProyek - Math.min(30, samb.kurang.length * 5));
 
-    return res.json({
-      ok: true,
-      totalFile: namaFiles.length,
-      nilaiProyek: nilaiProyek,
-      hasil: hasilPerFile,
-      kurang: kurangGabung,
-      detailSambungan: samb.detail,
-      files: files // dikirim balik biar HP bisa bandingkan lama vs baru tanpa fetch ulang
+    // BARU: Bikin raport di server, HP tinggal tampilkan
+    let statusProyek = statusDariNilai(nilaiProyek);
+    let barisFile = "";
+    namaFiles.forEach(nama=>{
+      let n = hasilPerFile[nama]?.hasil?.nilai || 0;
+      let st = statusDariNilai(n);
+      let emoji = n >= 90 ? "✅" : n >= 75 ? "🟡" : "❌";
+      barisFile += emoji + " " + nama + " - NILAI: " + n + " - " + st + "\n";
     });
+    let raport = "📋 RAPORT PROYEK - 13 MESIN\n";
+    raport += "Total File: " + namaFiles.length + " file\n";
+    raport += "Nilai Proyek: " + nilaiProyek + " / 100 - " + statusProyek + "\n";
+    raport += "--------------------------------\n\n";
+    raport += barisFile + "\n";
+    raport += "YANG KURANG DI PROYEK INI:\n";
+    kurangGabung.forEach((k,i)=>{ raport += (i+1) + ". ❌ " + k + "\n"; });
+    raport += "\n--------------------------------\n";
+    raport += "Pencet tombol di bawah untuk LIHAT per file.\nFile lama TIDAK langsung diganti. Lihat dulu, baru pencet PAKAI kalau setuju.\n";
+
+    return res.json({ ok: true, totalFile: namaFiles.length, nilaiProyek, hasil: hasilPerFile, kurang: kurangGabung, detailSambungan: samb.detail, files, raport, namaFiles, perbandingan: "" });
   } catch(e) {
     return res.json({ ok: false, error: "Gagal cek proyek: " + e.message });
   }
