@@ -14,10 +14,6 @@ const { exec } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const app = express();
-
-// ===== TAMBAHAN 1 - URL 13 MESIN (UPPCODER) =====
-const MACHINES_URL = "https://o8go1q9k-node-js-machinecodemvx.apps-6.websson.cloud";
-const MACHINES_GATE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfZ2MiOjEsImdhdGVfdXNlcl9pZCI6OTc2NCwiZ2F0ZV9zZXJ2aWNlIjoibzhnbzFxOWstbm9kZS1qcy1tYWNoaW5lY29kZW12eCIsImV4cCI6MTc5NjQ2MTkyOX0.vLKUN15xkkGJFS9IwK_-K6JM8zlVtZ-SevEtOCJRBmc";
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static(__dirname, { index: 'index.html', maxAge: 0, setHeaders: (res, filePath) => { if (filePath.endsWith('index.html') || filePath.endsWith('app.js')) { res.set('Cache-Control', 'no-cache, no-store, must-revalidate'); } } }));
@@ -317,44 +313,6 @@ app.get('/lihat/:id', (req, res) => {
   let d = SIMPANAN[req.params.id];
   if(!d) return res.status(404).send('Tidak ketemu');
   res.json(d);
-});
-
-// ===== JALUR 2 - 13 MESIN (SUDAH DIPERBAIKI - ANTI MUTER) =====
-app.post("/api/analyze", async (req, res) => {
-  try {
-    const { fileAktif, code } = req.body;
-    if (!fileAktif || !code) {
-      return res.json({ ok: false, error: "fileAktif dan code wajib diisi" });
-    }
-
-    // Kalau sudah di UppCoder, JANGAN teruskan lagi. Proses langsung.
-    if (req.query._internal === "1") {
-      return res.json({
-        ok: true,
-        fileAktif: fileAktif,
-        hasil: {
-          file: fileAktif,
-          totalBaris: code.split("\n").length,
-          pesan: "13 Mesin sudah menerima file " + fileAktif + ". Analisa lokal jalan.",
-          bug: code.includes("undefined") ? "Ada kata 'undefined' di kode" : "Tidak ada bug jelas ditemukan",
-          saran: "Cek console dan pastikan semua variabel sudah didefinisikan"
-        }
-      });
-    }
-
-    // Kalau di Render, teruskan ke UppCoder SEKALI SAJA dengan tanda _internal=1
-    const response = await fetch(MACHINES_URL + "/api/analyze?_gate_code=" + MACHINES_GATE + "&_internal=1", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fileAktif, code })
-    });
-
-    const hasil = await response.json();
-    return res.json(hasil);
-
-  } catch (e) {
-    return res.json({ ok: false, error: "Gagal menghubungi 13 Mesin: " + e.message });
-  }
 });
 const PORT = process.env.PORT || 10000;
 app.listen(PORT, () => console.log('Backend jalan di port ' + PORT));
