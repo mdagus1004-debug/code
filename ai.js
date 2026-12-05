@@ -1,13 +1,3 @@
-// Backend Koding Kamu - 4 MODEL: Groq + OpenRouter + Gambar Galeri/Kamera
-// VERSI 2 PROMPT, 2 FUNGSI DISKUSI - Jelaskan panjang, Buat Kode kode saja
-// BARU: </> Perbaiki Syntax (di HP saja) vs Perbaiki Kode (AI, kode saja)
-// PERBAIKAN DISKUSI: Jelaskan + Buat Kode sekarang fokus ke fileAktif
-// Buat Kode = saran kode lebih bagus, ikuti pola lama, ringkas sederhana, kode saja, tidak langsung timpa
-// BARU PROFESOR: Jelaskan = Profesor Programmer, 1x pencet = 1 Mata Kuliah lengkap
-// BARU RINGKASAN: History diskusi diringkas pakai Groq, cuma 10 chat terakhir
-// BARU 4 RENCANA: 1 Hapus Jelaskan Lainnya, 2 Pindah Perbaiki Kode ke Diskusi, 3 Buat Kode KAKU, 4 Enter ikut mode terakhir
-// FIX: Perbaiki Kode sekarang baca MAU USER dari Diskusi, bukan cuma error
-// BARU PECAH KODE MANUAL: 1 Jelasin dulu rencana 2/3/4/5, 2 Baru pecah, 3 Belum disimpan sampai user pencet Pakai
 const express = require('express');
 const cors = require('cors');
 const { exec } = require('child_process');
@@ -15,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const app = express();
 
-// ===== TAMBAHAN 1 - URL 13 MESIN (UPPCODER) =====
+// ===== SATU JALUR - 13 MESIN (UPPCODER) =====
 const MACHINES_URL = "https://o8go1q9k-node-js-machinecodemvx.apps-6.websson.cloud";
 const MACHINES_GATE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfZ2MiOjEsImdhdGVfdXNlcl9pZCI6OTc2NCwiZ2F0ZV9zZXJ2aWNlIjoibzhnbzFxOWstbm9kZS1qcy1tYWNoaW5lY29kZW12eCIsImV4cCI6MTc5NjQ2MTkyOX0.vLKUN15xkkGJFS9IwK_-K6JM8zlVtZ-SevEtOCJRBmc";
 app.use(cors());
@@ -173,7 +163,6 @@ ATURAN WAJIB:
 - Kalau kode user tidak ada error, tetap ajarin: apa yang bagus dari kodenya + 1 ilmu biar lebih bagus lagi.`;
 const PROMPT_DISKUSI_BUAT = `Kamu adalah mesin pembuat kode. Kamu membuatkan versi yang LEBIH BAIK, LEBIH RINGKAS, LEBIH SEDERHANA dari kode lama untuk file yang sedang dibuka user. ATURAN WAJIB: 1) LIHAT dulu MAU USER dan LIHAT dulu FILE LAMA yang ditekan user. 2) IKUTI POLA kode lama itu, jangan bikin pola baru, jangan ganti nama id / fungsi / variabel kalau tidak perlu. 3) Buat ulang yang ringkas dan sederhana saja, tapi lebih bagus, lebih rapi, dan errornya hilang. 4) JANGAN rombak total, JANGAN ganti total, JANGAN tambah fitur baru kalau user tidak minta. 5) Jawab HANYA dengan kode lengkap untuk file itu saja, 1 blok kode saja. 6) DILARANG menjelaskan, DILARANG cerita, DILARANG bilang 'berikut', 'sudah diperbaiki'. 7) DILARANG potong kode. Kirim sampai habis walau ratusan baris. 8) Jangan ada kata-kata di luar kode. 9) Jangan buat file lain, jangan ubah file lain.`;
 const PROMPT_PERBAIKI_KODE = `Kamu adalah mesin pembuat kode. ATURAN WAJIB: 1) Jawab HANYA dengan kode lengkap, 1 blok kode saja. 2) DILARANG menjelaskan, DILARANG cerita, DILARANG bilang 'berikut', 'sudah diperbaiki'. 3) DILARANG potong kode. Kirim sampai habis walau ratusan baris. 4) Jangan ada kata-kata di luar kode. 5) Jangan pakai JSON. 6) Kalau ada MAU USER di instruksi, itu perintah paling utama. Kerjakan MAU USER itu dulu, baru error lain. Jangan abaikan MAU USER. 7) IKUTI POLA kode lama, jangan bikin pola baru. Buat versi yang lebih ringkas, lebih sederhana, tapi lebih bagus dari kode lama. JANGAN rombak total kalau tidak perlu.`;
-// === BARU: PROMPT PECAH KODE - Cara A, MANUAL ===
 const PROMPT_PECAH_KODE = `Kamu adalah mesin pecah kode. Tugasmu pecah 1 file yang kegedean jadi beberapa file kecil, tanpa merusak yang sudah jalan.
 ATURAN WAJIB - ANTI BENTROK:
 1) JANGAN buat function / variabel / id yang namanya sudah ada di PETA NAMA file lain, kecuali memang mau pakai yang sudah ada itu.
@@ -214,7 +203,6 @@ app.post('/buat', async (req, res) => {
     } else {
       konteks = `File sekarang (hanya yang terisi):\n${potongFiles(req.body.files)}\nPermintaan user: ${req.body.permintaan || ""}`;
     }
-    // Kalau instruksi dari HP adalah RENCANA PECAH, jangan pakai format Mata Kuliah, pakai konteks rencana
     if (String(req.body.instruksi || '').includes('RANCANA PECAH') || String(req.body.instruksi || '').includes('perencana pecah')) {
       konteks = `Buatkan RENCANA pecah file ${fileAktif} ini. JANGAN kasih kode lengkap, JANGAN pecah beneran, cuma jelasin rencana.\n\nKode file ${fileAktif}:\n${String(codeAktif).slice(0, 20000)}\n\nPermintaan user: ${req.body.permintaan || ""}`;
     }
@@ -246,7 +234,6 @@ app.post('/betulkan', async (req, res) => {
   let isPecahKode = (req.body.mode === 'pecahKode' || req.body.tipe === 'pecahKode');
   if (req.body.fileAktif && req.body.files) {
     let nama = req.body.fileAktif; let isi = req.body.files[nama] || ""; let namaLain = Object.keys(req.body.files).filter(n => n !== nama).join(", ");
-    // === BARU: PECAH KODE - MANUAL, BELUM DISIMPAN DI SERVER ===
     if (isPecahKode) {
       let jumlah = parseInt(req.body.jumlahPecah || req.body.jumlah || 2) || 2;
       if (jumlah < 2) jumlah = 2; if (jumlah > 5) jumlah = 5;
@@ -260,7 +247,6 @@ app.post('/betulkan', async (req, res) => {
       if (r.hasil) {
         let parsed = parseFile(r.hasil);
         if (parsed && parsed.files && Object.keys(parsed.files).length >= 2) {
-          // JANGAN hapus file lama di sini, biar HP yang hapus pas user pencet Pakai / Simpan (MANUAL)
           let filesBaru = buangFileKosong({ ...req.body.files, ...parsed.files });
           return res.json({ hasil: parsed.penjelasan || 'Sudah dipecah.', files: filesBaru, filePecah: parsed.files, model: r.model });
         }
@@ -319,14 +305,13 @@ app.get('/lihat/:id', (req, res) => {
   res.json(d);
 });
 
-// ===== JALUR 2 - 13 MESIN (SUDAH DIPERBAIKI - ANTI MUTER) =====
+// ===== JALUR 2 - 13 MESIN - SATU JALUR, ANTI MUTER =====
 app.post("/api/analyze", async (req, res) => {
   try {
     const { fileAktif, code } = req.body;
     if (!fileAktif || !code) {
       return res.json({ ok: false, error: "fileAktif dan code wajib diisi" });
     }
-
     // Kalau sudah di UppCoder, JANGAN teruskan lagi. Proses langsung.
     if (req.query._internal === "1") {
       return res.json({
@@ -341,17 +326,14 @@ app.post("/api/analyze", async (req, res) => {
         }
       });
     }
-
     // Kalau di Render, teruskan ke UppCoder SEKALI SAJA dengan tanda _internal=1
     const response = await fetch(MACHINES_URL + "/api/analyze?_gate_code=" + MACHINES_GATE + "&_internal=1", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fileAktif, code })
     });
-
     const hasil = await response.json();
     return res.json(hasil);
-
   } catch (e) {
     return res.json({ ok: false, error: "Gagal menghubungi 13 Mesin: " + e.message });
   }
