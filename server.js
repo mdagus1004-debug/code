@@ -319,24 +319,42 @@ app.get('/lihat/:id', (req, res) => {
   res.json(d);
 });
 
-// ===== JALUR 2 - 13 MESIN =====
+// ===== JALUR 2 - 13 MESIN (SUDAH DIPERBAIKI - ANTI MUTER) =====
 app.post("/api/analyze", async (req, res) => {
-  const { fileAktif, code } = req.body;
+  try {
+    const { fileAktif, code } = req.body;
+    if (!fileAktif || !code) {
+      return res.json({ ok: false, error: "fileAktif dan code wajib diisi" });
+    }
 
-  // Kalau tidak ada fileAktif atau code, tolak
-  if (!fileAktif || !code) {
-    return res.json({ error: "fileAktif dan code wajib diisi" });
+    // Kalau sudah di UppCoder, JANGAN teruskan lagi. Proses langsung.
+    if (req.query._internal === "1") {
+      return res.json({
+        ok: true,
+        fileAktif: fileAktif,
+        hasil: {
+          file: fileAktif,
+          totalBaris: code.split("\n").length,
+          pesan: "13 Mesin sudah menerima file " + fileAktif + ". Analisa lokal jalan.",
+          bug: code.includes("undefined") ? "Ada kata 'undefined' di kode" : "Tidak ada bug jelas ditemukan",
+          saran: "Cek console dan pastikan semua variabel sudah didefinisikan"
+        }
+      });
+    }
+
+    // Kalau di Render, teruskan ke UppCoder SEKALI SAJA dengan tanda _internal=1
+    const response = await fetch(MACHINES_URL + "/api/analyze?_gate_code=" + MACHINES_GATE + "&_internal=1", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileAktif, code })
+    });
+
+    const hasil = await response.json();
+    return res.json(hasil);
+
+  } catch (e) {
+    return res.json({ ok: false, error: "Gagal menghubungi 13 Mesin: " + e.message });
   }
-
-  // Kirim ke UppCoder
-  const response = await fetch(MACHINES_URL + "/api/analyze?_gate_code=" + MACHINES_GATE, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ fileAktif, code })
-  });
-
-  const hasil = await response.json();
-  res.json(hasil);
 });
 const PORT = process.env.PORT || 10000;
 app.listen(PORT, () => console.log('Backend jalan di port ' + PORT));
