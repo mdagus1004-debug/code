@@ -1,6 +1,6 @@
-// ================= ai.js - SATU JALUR =================
+// ================= ai.js - SATU JALUR - VERSI PERBAIKAN PROYEK =================
 // HP -> ai.js -> server.js (Render) -> UppCoder (13 Mesin)
-// ai.js TIDAK langsung ke UppCoder lagi, biar tidak muter dan gate tidak bocor
+// 13 Mesin cek 1 PROYEK: raport + perbandingan atas-bawah + copy + pakai kalau setuju
 let modelPilih = "cepat";
 let diskusiHistory = [];
 let abortCtrl = null;
@@ -16,26 +16,229 @@ let hasilPecahSementara = null;
 let filePecahAsal = "";
 let jumlahPecahDipilih = 2;
 let rencanaPecahTeks = "";
+// --- BARU: simpan hasil raport proyek ---
+let raportProyekTerakhir = null;
+let fileBaruProyek = {}; // { namaFile: kodeBaru }
+let fileLamaProyek = {}; // snapshot sebelum pakai
 
 function getBackend(){ return (document.getElementById("renderUrl")?.value || "https://code-5kb0.onrender.com").trim().replace(/\/$/,""); }
+function getEditor(){ return document.getElementById("codeBos"); }
+function getOutput(){ return document.getElementById("output"); }
 
+// ================= 13 MESIN - CEK 1 PROYEK (RAPORT) =================
 async function jalankan13Mesin(){
-  let outputEl = document.getElementById("output");
-  let editor = document.getElementById("codeBos");
-  if(!editor || !editor.value.trim()){ alert("Kode masih kosong"); return; }
+  let outputEl = getOutput();
+  let editor = getEditor();
+  if(!App || !App.files || Object.keys(App.files).length === 0){
+    alert("Proyek masih kosong, tidak ada file untuk dicek");
+    return;
+  }
   if(!tambahJatah()) return;
   saveEditor(); simpanDB();
-  if(outputEl) outputEl.textContent = "⚙️ 13 Mesin (lewat Render) sedang analisa " + App.activeFile + "... tunggu...";
+  // Snapshot file lama untuk perbandingan
+  fileLamaProyek = JSON.parse(JSON.stringify(App.files));
+  fileBaruProyek = {};
+  raportProyekTerakhir = null;
+  if(outputEl) outputEl.textContent = "⚙️ 13 Mesin lagi cek 1 PROYEK secara mendalam...\nTotal file: " + Object.keys(App.files).length + "\nTunggu ya, lagi periksa semua file + sambungan antar file...";
   tampilLayar('hasil');
-  // SATU JALUR: lewat panggilBackend ke server.js /api/analyze
-  let data = await panggilBackend("/api/analyze", {fileAktif: App.activeFile, code: editor.value});
+  let data = await panggilBackend("/api/analyze-proyek", { files: App.files, fileAktif: App.activeFile });
   if(data.error){ tampilkanError(data.error); return; }
-  // server.js balikin {ok:true, hasil:{...}} atau {hasil:...}
-  let teks = "";
-  if(data.hasil && typeof data.hasil === "object") teks = JSON.stringify(data.hasil, null, 2);
-  else teks = data.hasil || data.laporan || JSON.stringify(data, null, 2);
-  if(outputEl) outputEl.textContent = "=== HASIL 13 MESIN ===\n\n" + teks;
+  raportProyekTerakhir = data;
+  tampilkanRaportProyek(data);
+}
+
+function nilaiDariHasil(h){
+  if(!h) return 0;
+  let isi = h.hasil || h;
+  if(typeof isi.nilai === "number") return isi.nilai;
+  if(typeof isi.skor === "number") return isi.skor;
+  let bug = String(isi.bug || isi.error || "").trim();
+  if(bug === "" || bug === "-" || bug.toLowerCase().includes("tidak ada") || bug.toLowerCase().includes("aman")) return 95;
+  return 60;
+}
+function statusDariNilai(n){
+  if(n >= 90) return "BAGUS";
+  if(n >= 75) return "HAMPIR BAGUS";
+  if(n >= 50) return "ADA MASALAH";
+  return "BANYAK YANG KURANG";
+}
+function cariKurangProyek(data){
+  let kurang = [];
+  let files = App.files || {};
+  let hasil = data.hasil || {};
+  // 1. File yang dipanggil di HTML tapi tidak ada
+  let html = String(files["index.html"] || "");
+  let panggil = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(m=>m[1]).filter(x=>!x.startsWith("http") && !x.startsWith("#") && !x.startsWith("data:"));
+  panggil.forEach(p=>{
+    let bersih = p.split("?")[0];
+    if(bersih && !files[bersih] && !Object.keys(files).some(k=>k.endsWith(bersih))){
+      kurang.push("File dipanggil di index.html tapi tidak ada: " + bersih);
+    }
+  });
+  // 2. File yang tidak pernah dipanggil
+  Object.keys(files).forEach(n=>{
+    if(n === "index.html") return;
+    if(!html.includes(n)) kurang.push("File tidak dipanggil di index.html: " + n + " (mungkin tidak kepakai / lupa disambung)");
+  });
+  // 3. ID di HTML tapi tidak dipakai di JS, dan fungsi dipanggil tapi tidak ada
+  let idsHtml = [...new Set([...html.matchAll(/id="([^"]+)"/g)].map(m=>m[1]))];
+  let semuaJs = Object.keys(files).filter(k=>k.endsWith(".js")).map(k=>String(files[k]||"")).join("\n");
+  idsHtml.forEach(id=>{
+    if(!semuaJs.includes(id)) kurang.push("ID di HTML tidak dipakai di JS: " + id);
+  });
+  let panggilFungsi = [...new Set([...html.matchAll(/onclick="([A-Za-z0-9_]+)\(/g)].map(m=>m[1]))];
+  panggilFungsi.forEach(fn=>{
+    if(!semuaJs.includes("function " + fn) && !semuaJs.includes(fn + " =") && !semuaJs.includes(fn + "(")) kurang.push("Fungsi dipanggil di HTML tapi tidak ada di JS: " + fn + "()");
+  });
+  // 4. Bug per file dari 13 Mesin
+  Object.keys(hasil).forEach(nama=>{
+    let isi = hasil[nama].hasil || hasil[nama];
+    let bug = String(isi.bug || isi.error || "").trim();
+    if(bug && bug !== "-" && !bug.toLowerCase().includes("tidak ada") && !bug.toLowerCase().includes("aman")){
+      kurang.push(nama + ": " + bug.slice(0,120));
+    }
+    let saran = String(isi.saran || "").trim();
+    if(saran && saran !== "-") kurang.push(nama + " - Saran: " + saran.slice(0,120));
+  });
+  if(kurang.length === 0) kurang.push("Tidak ada yang kurang. Proyek sudah nyambung semua.");
+  return kurang;
+}
+
+function tampilkanRaportProyek(data){
+  let outputEl = getOutput();
+  if(!outputEl) return;
+  let hasil = data.hasil || {};
+  let namaFiles = Object.keys(hasil.length ? hasil : App.files);
+  if(Object.keys(hasil).length) namaFiles = Object.keys(hasil);
+  let totalNilai = 0, hitung = 0;
+  let barisFile = "";
+  namaFiles.forEach(nama=>{
+    let h = hasil[nama] || {};
+    let n = nilaiDariHasil(h);
+    totalNilai += n; hitung++;
+    let st = statusDariNilai(n);
+    let emoji = n >= 90 ? "✅" : n >= 75 ? "🟡" : "❌";
+    barisFile += emoji + " " + nama + " - NILAI: " + n + " - " + st + "\n";
+  });
+  let nilaiProyek = hitung ? Math.round(totalNilai / hitung) : 0;
+  let kurang = cariKurangProyek(data);
+  let teks = "📋 RAPORT PROYEK - 13 MESIN\n";
+  teks += "Total File: " + namaFiles.length + " file\n";
+  teks += "Nilai Proyek: " + nilaiProyek + " / 100 - " + statusDariNilai(nilaiProyek) + "\n";
+  teks += "--------------------------------\n\n";
+  teks += barisFile + "\n";
+  teks += "YANG KURANG DI PROYEK INI:\n";
+  kurang.forEach((k,i)=>{ teks += (i+1) + ". ❌ " + k + "\n"; });
+  teks += "\n--------------------------------\n";
+  teks += "Pencet tombol di bawah untuk LIHAT per file.\nFile lama TIDAK langsung diganti. Lihat dulu, baru pencet PAKAI kalau setuju.\n";
+  outputEl.textContent = teks;
+
+  let lama = document.getElementById("tombolRaportProyek");
+  if(lama) lama.remove();
+  let wrap = document.createElement("div");
+  wrap.id = "tombolRaportProyek";
+  wrap.style.display = "flex";
+  wrap.style.flexWrap = "wrap";
+  wrap.style.gap = "8px";
+  wrap.style.marginTop = "10px";
+  let btns = namaFiles.map(n=>'<button onclick="lihatPerbandinganFile(\''+n.replace(/'/g,"\\'")+'\')">📊 Lihat: '+n+'</button>').join("");
+  wrap.innerHTML = btns + '<button onclick="salinSemuaFileBaru()">📋 Salin Semua File Baru</button>';
+  outputEl.after(wrap);
   tampilLayar('hasil');
+}
+
+// ================= PERBANDINGAN ATAS-BAWAH + COPY + PAKAI =================
+function lihatPerbandinganFile(namaFile){
+  let outputEl = getOutput();
+  if(!outputEl) return;
+  let lama = fileLamaProyek[namaFile] ?? App.files[namaFile] ?? "";
+  // File baru: kalau server kirim file perbaikan, pakai itu. Kalau tidak, pakai hasil analisa sebagai panduan
+  let baru = fileBaruProyek[namaFile];
+  if(!baru){
+    let h = raportProyekTerakhir?.hasil?.[namaFile];
+    let isi = h?.hasil || h || {};
+    // Kalau server belum kirim kode perbaikan, kita minta perbaikan untuk file ini saja
+    outputEl.textContent = "⏳ 13 Mesin lagi buatkan file perbaikan untuk " + namaFile + "...\n\nTunggu sebentar, jangan pencet yang lain dulu.";
+    mintaFilePerbaikan(namaFile);
+    return;
+  }
+  tampilkanPerbandingan(namaFile, lama, baru);
+}
+function tampilkanPerbandingan(namaFile, lama, baru){
+  let outputEl = getOutput();
+  if(!outputEl) return;
+  let barisLama = lama ? lama.split("\n").length : 0;
+  let barisBaru = baru ? baru.split("\n").length : 0;
+  let teks = "📄 File: " + namaFile + "\n";
+  teks += "Baris lama: " + barisLama + " | Baris baru: " + barisBaru + " (" + (barisBaru-barisLama>=0?"+":"") + (barisBaru-barisLama) + ")\n";
+  teks += "STATUS: BELUM DIGANTI. File lama masih aman.\n";
+  teks += "--------------------------------\n\n";
+  teks += "--- ATAS: FILE LAMA (YANG SALAH / YANG SEKARANG) ---\n";
+  teks += lama + "\n\n";
+  teks += "--- BAWAH: FILE BARU (UDAH DIBENERIN 13 MESIN) ---\n";
+  teks += baru + "\n";
+  outputEl.textContent = teks;
+
+  let lamaBtn = document.getElementById("tombolBandingProyek");
+  if(lamaBtn) lamaBtn.remove();
+  let wrap = document.createElement("div");
+  wrap.id = "tombolBandingProyek";
+  wrap.style.display = "flex";
+  wrap.style.flexWrap = "wrap";
+  wrap.style.gap = "8px";
+  wrap.style.marginTop = "10px";
+  // Simpan nama file aktif untuk tombol pakai / salin
+  wrap.dataset.file = namaFile;
+  wrap.innerHTML = '<button onclick="salinFileBaruProyek()">📋 Copy File Baru</button><button onclick="pakaiFileBaruProyek()">✅ Pakai Yang Baru - Timpa File Lama</button><button onclick="batalFileBaruProyek()">❌ Batal - Tetap Pakai Lama</button><button onclick="tampilkanRaportProyek(raportProyekTerakhir)">↩️ Balik Ke Raport</button>';
+  outputEl.after(wrap);
+  tampilLayar('hasil');
+}
+async function mintaFilePerbaikan(namaFile){
+  let lama = fileLamaProyek[namaFile] ?? App.files[namaFile] ?? "";
+  let data = await panggilBackend("/betulkan", {
+    mode: "perbaikiKode", files: App.files, fileAktif: namaFile, model: modelPilih, proyek: App.proyekMode || "5",
+    instruksi: perintahTukang("Betulkan file " + namaFile + " saja sampai nyambung dengan file lain di proyek ini. Jangan rombak total. Ikuti pola lama.")
+  });
+  if(data.error){ tampilkanError(data.error); return; }
+  let baru = "";
+  if(data.files && data.files[namaFile]) baru = data.files[namaFile];
+  else if(data.hasil) baru = ambilKodeDariTeks(data.hasil);
+  if(!baru){ alert("AI gagal buatkan file perbaikan untuk " + namaFile + ". Coba lagi."); tampilkanRaportProyek(raportProyekTerakhir); return; }
+  fileBaruProyek[namaFile] = baru;
+  tampilkanPerbandingan(namaFile, lama, baru);
+}
+function fileAktifBanding(){
+  let w = document.getElementById("tombolBandingProyek");
+  return w ? w.dataset.file : App.activeFile;
+}
+function salinFileBaruProyek(){
+  let nama = fileAktifBanding();
+  let baru = fileBaruProyek[nama];
+  if(!baru){ alert("Belum ada file baru untuk " + nama); return; }
+  navigator.clipboard.writeText(baru).then(()=>alert("File baru " + nama + " disalin, tinggal paste."));
+}
+function pakaiFileBaruProyek(){
+  let nama = fileAktifBanding();
+  let baru = fileBaruProyek[nama];
+  if(!baru){ alert("Belum ada file baru"); return; }
+  if(!confirm("Pakai file baru untuk " + nama + "? File lama akan diganti.")) return;
+  App.files[nama] = baru;
+  App.activeFile = nama;
+  let editor = getEditor(); if(editor) editor.value = baru;
+  saveEditor(); simpanDB(); renderTabs();
+  alert("Sudah diganti ke file baru. Tinggal JALANKAN.");
+  tampilkanRaportProyek(raportProyekTerakhir);
+}
+function batalFileBaruProyek(){
+  let nama = fileAktifBanding();
+  delete fileBaruProyek[nama];
+  alert("Batal. File lama " + nama + " dipertahankan.");
+  tampilkanRaportProyek(raportProyekTerakhir);
+}
+function salinSemuaFileBaru(){
+  let teks = Object.keys(fileBaruProyek).map(n=>"===== " + n + " =====\n" + fileBaruProyek[n]).join("\n\n");
+  if(!teks){ alert("Belum ada file baru. Pencet Lihat dulu per file, biar AI buatkan perbaikannya."); return; }
+  navigator.clipboard.writeText(teks).then(()=>alert("Semua file baru disalin."));
 }
 
 function getJatah(){ return {tgl: new Date().toDateString(), hitung: 0}; }
@@ -100,7 +303,7 @@ function ambilKodeDariTeks(teks){
   return teks.trim();
 }
 function tampilkanHasilAI(judul, teksPanjang){
-  let outputEl = document.getElementById("output");
+  let outputEl = getOutput();
   if(!outputEl) return;
   hasilAIterakhir = ambilKodeDariTeks(teksPanjang || "");
   outputEl.textContent = "✅ " + judul + "\n\nFile sudah siap.\nTinggal tekan tombol di bawah.";
@@ -115,7 +318,7 @@ function tampilkanHasilAI(judul, teksPanjang){
   outputEl.after(wrap);
 }
 function pakaiHasilAI(){
-  let editor = document.getElementById("codeBos");
+  let editor = getEditor();
   if(!hasilAIterakhir){ alert("Belum ada hasil AI."); return; }
   if(editor) editor.value = hasilAIterakhir;
   saveEditor(); simpanDB(); renderTabs();
@@ -127,7 +330,7 @@ function salinHasilAI(){
 }
 async function chatAI(){
   let chatInput = document.getElementById("chatInput");
-  let outputEl = document.getElementById("output");
+  let outputEl = getOutput();
   let p=chatInput?.value.trim(); if(!p){ alert("Tulis dulu mau buat apa"); return; }
   if(!tambahJatah()) return; saveEditor(); simpanDB();
   if(outputEl) outputEl.textContent="Koding Kamu sedang membuat... tunggu...";
@@ -140,8 +343,8 @@ async function chatAI(){
   tambahRiwayat(p);
 }
 async function perbaikiKodeDenganAI(teksDiskusi){
-  let outputEl = document.getElementById("output");
-  let editor = document.getElementById("codeBos");
+  let outputEl = getOutput();
+  let editor = getEditor();
   if(!editor || !editor.value.trim()){ alert("Kode masih kosong"); return; }
   if(!tambahJatah()) return;
   saveEditor(); simpanDB();
@@ -169,8 +372,8 @@ async function mintaPerbaikiKodeAI(teks){ return perbaikiKodeDenganAI(teks); }
 async function perbaikiKodeAI(teks){ return perbaikiKodeDenganAI(teks); }
 function betulkan(){ betulkanPerFile(); }
 async function betulkanPerFile(){
-  let outputEl = document.getElementById("output");
-  let editor = document.getElementById("codeBos");
+  let outputEl = getOutput();
+  let editor = getEditor();
   let cek = cekSyntax();
   if(!cek.aman){ let sebelum = editor.value; betulkanOtomatis(); if(editor.value !== sebelum) return; }
   if(!tambahJatah()) return; saveEditor(); simpanDB(); if(outputEl) outputEl.textContent="Memperbaiki "+App.activeFile+"... (error susah, pakai AI)"; tampilLayar('hasil');
@@ -181,11 +384,11 @@ async function betulkanPerFile(){
   tampilLayar('hasil');
 }
 async function betulkanSemua(){
-  let outputEl = document.getElementById("output");
+  let outputEl = getOutput();
   if(!tambahJatah()) return; saveEditor(); simpanDB(); if(!confirm("Betulkan semua file? Ini lebih lama.")) return; if(outputEl) outputEl.textContent="Memperbaiki semua file..."; tampilLayar('hasil');
   let data=await panggilBackend("/betulkan",{files:App.files, model:modelPilih, proyek:App.proyekMode||"5", gambar:gambarTerpilih, instruksi: perintahTukang("Betulkan semua file yang error saja.")});
   if(data.error){ tampilkanError(data.error); return; }
-  if(data.files){ App.files=data.files; let editor = document.getElementById("codeBos"); editor.value=App.files[App.activeFile]; renderTabs(); simpanDB(); }
+  if(data.files){ App.files=data.files; let editor = getEditor(); editor.value=App.files[App.activeFile]; renderTabs(); simpanDB(); }
   tampilkanHasilAI("Selesai! Semua dibetulkan.", data.hasil||"");
   tampilLayar('hasil');
 }
@@ -202,7 +405,7 @@ function scanPetaNama(){
   return peta;
 }
 async function pecahFileAI(teks){
-  let editor = document.getElementById("codeBos");
+  let editor = getEditor();
   if(!editor || !editor.value.trim()){ alert("Kode masih kosong"); return; }
   if(!tambahJatah()) return;
   saveEditor(); simpanDB();
@@ -259,7 +462,7 @@ async function pilihJumlahPecah(jumlah){
 }
 function previewHasilPecah(){
   if(!hasilPecahSementara){ alert("Belum ada hasil pecah"); return; }
-  let editor = document.getElementById("codeBos"); if(!editor) return;
+  let editor = getEditor(); if(!editor) return;
   let namaPertama = Object.keys(hasilPecahSementara)[0];
   let simpanSementara = editor.value;
   editor.value = hasilPecahSementara[namaPertama];
@@ -285,7 +488,7 @@ function pakaiHasilPecah(){
   delete App.files[filePecahAsal];
   Object.keys(hasilPecahSementara).forEach(n => { App.files[n] = hasilPecahSementara[n]; });
   App.activeFile = Object.keys(hasilPecahSementara)[0];
-  let editor = document.getElementById("codeBos"); if(editor) editor.value = App.files[App.activeFile];
+  let editor = getEditor(); if(editor) editor.value = App.files[App.activeFile];
   saveEditor(); simpanDB(); renderTabs();
   tambahBubble("✅ Sudah disimpan! " + filePecahAsal + " sekarang jadi: " + Object.keys(hasilPecahSementara).join(", "), "ai");
   alert("Sudah disimpan! Tinggal JALANKAN.");
@@ -297,8 +500,8 @@ function batalHasilPecah(){
   alert("Batal. File lama tetap aman.");
 }
 async function terjemahkanKe(ke){
-  let editor = document.getElementById("codeBos");
-  let outputEl = document.getElementById("output");
+  let editor = getEditor();
+  let outputEl = getOutput();
   let code = editor?.value.trim();
   if(!code){ alert("Code masih kosong"); return; }
   let nama = App.activeFile || "main.py";
@@ -319,8 +522,8 @@ async function terjemahkanKe(ke){
 }
 async function terjemahkanDariDropdown(){ let pilih = document.getElementById("pilihTerjemah"); let ke = pilih ? pilih.value : "php"; terjemahkanKe(ke); }
 async function jalankanDiRender(){
-  let editor = document.getElementById("codeBos");
-  let outputEl = document.getElementById("output");
+  let editor = getEditor();
+  let outputEl = getOutput();
   let code = editor?.value.trim();
   if(!code){ alert("Code masih kosong"); return; }
   let nama = App.activeFile || "main.py";
@@ -364,7 +567,7 @@ async function kirimDiskusiDenganMode(mode){
   tambahBubble("Mengetik...","ai");
   updateDiskusiInfo();
   let fileAktif = App.activeFile || "";
-  let editor = document.getElementById("codeBos");
+  let editor = getEditor();
   let codeAktif = editor ? editor.value : (App.files[fileAktif] || "");
   let instruksi = (mode === "jelaskan") ? PROMPT_JELASKAN : PROMPT_DISKUSI_BUAT;
   let data = await panggilBackend("/buat",{modeDiskusi:true, mode:mode, instruksi:instruksi, permintaan:teks, history:historyUntukKirim, files:App.files, fileAktif:fileAktif, codeAktif:codeAktif, model:modelPilih, gambar:gambarTerpilih});
@@ -387,7 +590,7 @@ function tambahBubbleSaran(){
 }
 function previewSaran(){
   if(!saranKodeBaru){ alert("Belum ada saran"); return; }
-  let editor = document.getElementById("codeBos");
+  let editor = getEditor();
   if(!editor){ alert("Editor tidak ketemu"); return; }
   let simpanSementara = editor.value;
   editor.value = saranKodeBaru;
@@ -433,7 +636,7 @@ function bandingkanSaran(){
 function pakaiSaran(){
   if(!saranKodeBaru){ alert("Belum ada saran"); return; }
   if(!confirm("Pakai kode baru untuk " + saranFileBaru + "? Kode lama akan diganti.")) return;
-  let editor = document.getElementById("codeBos");
+  let editor = getEditor();
   if(editor) editor.value = saranKodeBaru;
   if(typeof App !== "undefined" && saranFileBaru) App.files[saranFileBaru] = saranKodeBaru;
   saveEditor(); simpanDB(); renderTabs();
@@ -443,7 +646,7 @@ function pakaiSaran(){
 function pertahankanLama(){ alert("Kode lama dipertahankan. Saran tadi tidak dipakai."); saranKodeBaru = ""; }
 function tambahBubble(teks,siapa){ let diskusiBox = document.getElementById("diskusiBox"); if(!diskusiBox) return; let d=document.createElement("div"); d.className="bubble "+siapa; d.textContent=teks; diskusiBox.appendChild(d); diskusiBox.scrollTop=diskusiBox.scrollHeight; }
 function tambahRiwayat(teks){ let list=document.getElementById("riwayatList"); if(!list) return; if(list.textContent.includes("Belum ada")) list.innerHTML=""; let d=document.createElement("div"); d.textContent=teks.slice(0,60); let chatInput = document.getElementById("chatInput"); d.addEventListener("click", ()=>{ if(chatInput) chatInput.value=teks; }); list.prepend(d); }
-async function bagikan(){ saveEditor(); simpanDB(); let editor = document.getElementById("codeBos"); let data=await panggilBackend("/simpan",{code:editor.value, files:App.files, proyek:App.proyekMode||"5"}); if(data.id){ let link=location.origin+location.pathname+"?lihat="+data.id; let box=document.getElementById("linkBox"); if(box) box.style.display="block"; let inp=document.getElementById("linkHasil"); if(inp) inp.value=link; tampilLayar('hasil'); } else alert("Gagal bagikan"); }
+async function bagikan(){ saveEditor(); simpanDB(); let editor = getEditor(); let data=await panggilBackend("/simpan",{code:editor.value, files:App.files, proyek:App.proyekMode||"5"}); if(data.id){ let link=location.origin+location.pathname+"?lihat="+data.id; let box=document.getElementById("linkBox"); if(box) box.style.display="block"; let inp=document.getElementById("linkHasil"); if(inp) inp.value=link; tampilLayar('hasil'); } else alert("Gagal bagikan"); }
 function salinLink(){ let i=document.getElementById("linkHasil"); if(i){ i.select(); navigator.clipboard.writeText(i.value); alert("Link disalin"); } }
 function pilihGambar(file, sumber){
   if(!file) return;
@@ -466,7 +669,7 @@ function pilihGambar(file, sumber){
       if(wrap) wrap.style.display = "flex";
       if(prev) prev.src = gambarTerpilih;
       if(nama) nama.textContent = namaGambarTerpilih;
-      let outputEl = document.getElementById("output");
+      let outputEl = getOutput();
       if(outputEl) outputEl.textContent = "Gambar dari " + sumber + " sudah terpilih. Sekarang tulis pertanyaan, lalu tekan Buatkan.";
       tampilLayar('hasil');
       let btns = document.querySelectorAll("#pilihanModel button");
@@ -487,18 +690,18 @@ function hapusGambar(){
   if(wrap) wrap.style.display = "none";
   let g = document.getElementById("inputGaleri"); if(g) g.value = "";
   let k = document.getElementById("inputKamera"); if(k) k.value = "";
-  let outputEl = document.getElementById("output");
+  let outputEl = getOutput();
   if(outputEl) outputEl.textContent = "Gambar dibuang.";
   tampilLayar('hasil');
 }
 async function tesSemua(){
-  let outputEl = document.getElementById("output");
+  let outputEl = getOutput();
   if(outputEl) outputEl.textContent = "🧪 Lagi tes semua...\n";
   tampilLayar('hasil');
   let hasil = [];
   try{ let r = await fetch(getBackend()+"/health"); let t = await r.text(); hasil.push((t.includes("Hidup") ? "✅" : "❌") + " Server: " + t); }catch(e){ hasil.push("❌ Server: tidak bisa dihubungi"); }
   try{ let d = await panggilBackend("/jalankan", {code:"print(2+3)", bahasa:"python", input:""}); hasil.push((String(d.hasil||"").includes("5") ? "✅" : "❌") + " Jalankan Python: " + (d.hasil||d.error||"")); }catch(e){ hasil.push("❌ Jalankan Python: error"); }
   try{ let d = await panggilBackend("/terjemahkan", {code:"print('halo')", dari:"python", ke:"javascript", model:"cepat"}); hasil.push((String(d.hasil||"").includes("console.log") ? "✅" : "❌") + " Terjemahkan: " + (d.hasil||"").slice(0,80)); }catch(e){ hasil.push("❌ Terjemahkan: error"); }
-  try{ let d = await panggilBackend("/api/analyze", {fileAktif:"test.js", code:"function halo(){ }"}); hasil.push((d.error || d.ok===false ? "❌" : "✅") + " 13 Mesin (lewat Render): " + (d.error || "nyambung")); }catch(e){ hasil.push("❌ 13 Mesin: error"); }
+  try{ let d = await panggilBackend("/api/analyze-proyek", {files:{ "test.js": "function halo(){ }" }}); hasil.push((d.error || d.ok===false ? "❌" : "✅") + " 13 Mesin Proyek (lewat Render): " + (d.error || "nyambung")); }catch(e){ hasil.push("❌ 13 Mesin Proyek: error"); }
   if(outputEl) outputEl.textContent = "=== HASIL TES OTOMATIS ===\n" + hasil.join("\n");
 }
