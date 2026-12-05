@@ -14,6 +14,10 @@ const { exec } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const app = express();
+
+// ===== TAMBAHAN 1 - URL 13 MESIN (UPPCODER) =====
+const MACHINES_URL = "https://o8go1q9k-node-js-machinecodemvx.apps-6.websson.cloud";
+const MACHINES_GATE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfZ2MiOjEsImdhdGVfdXNlcl9pZCI6OTc2NCwiZ2F0ZV9zZXJ2aWNlIjoibzhnbzFxOWstbm9kZS1qcy1tYWNoaW5lY29kZW12eCIsImV4cCI6MTc5NjQ2MTkyOX0.vLKUN15xkkGJFS9IwK_-K6JM8zlVtZ-SevEtOCJRBmc";
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static(__dirname, { index: 'index.html', maxAge: 0, setHeaders: (res, filePath) => { if (filePath.endsWith('index.html') || filePath.endsWith('app.js')) { res.set('Cache-Control', 'no-cache, no-store, must-revalidate'); } } }));
@@ -313,6 +317,26 @@ app.get('/lihat/:id', (req, res) => {
   let d = SIMPANAN[req.params.id];
   if(!d) return res.status(404).send('Tidak ketemu');
   res.json(d);
+});
+
+// ===== JALUR 2 - 13 MESIN =====
+app.post("/api/analyze", async (req, res) => {
+  const { fileAktif, code } = req.body;
+
+  // Kalau tidak ada fileAktif atau code, tolak
+  if (!fileAktif || !code) {
+    return res.json({ error: "fileAktif dan code wajib diisi" });
+  }
+
+  // Kirim ke UppCoder
+  const response = await fetch(MACHINES_URL + "/api/analyze?_gate_code=" + MACHINES_GATE, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fileAktif, code })
+  });
+
+  const hasil = await response.json();
+  res.json(hasil);
 });
 const PORT = process.env.PORT || 10000;
 app.listen(PORT, () => console.log('Backend jalan di port ' + PORT));
