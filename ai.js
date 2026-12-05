@@ -33,6 +33,10 @@ async function jalankan13Mesin(){
     return;
   }
   if(!tambahJatah()) return;
+  // FIX: simpan dulu ketikan terakhir ke App.files + ke proyek aktif, baru kirim.
+  // Kalau tidak, 13 Mesin cek file lama, bukan yang baru abang ketik.
+  if(typeof siapkanProyekUntuk13Mesin === "function") siapkanProyekUntuk13Mesin();
+  else if(typeof simpanProyekAktif === "function") simpanProyekAktif();
   saveEditor(); simpanDB();
   fileLamaProyek = JSON.parse(JSON.stringify(App.files));
   fileBaruProyek = {};
@@ -41,7 +45,7 @@ async function jalankan13Mesin(){
   tampilLayar('hasil');
   // MURNI: langsung ke server, tanpa cek lokal apapun di sini
   let data = await panggilBackend("/api/analyze-proyek", { files: App.files, fileAktif: App.activeFile });
-  if(data.error){ tampilkanError(data.error); return; }
+  if(!data || data.error || data.ok === false){ tampilkanError(data?.error || "13 Mesin gagal, coba lagi"); return; }
   raportProyekTerakhir = data;
   tampilkanRaportProyek(data);
 }
@@ -50,6 +54,7 @@ async function jalankan13Mesin(){
 function tampilkanRaportProyek(data){
   let outputEl = getOutput();
   if(!outputEl) return;
+  if(!data){ outputEl.textContent = "Belum ada raport. Pencet CEK 1 PROYEK dulu."; return; }
   // Server yang sudah hitung: nilai, status, kurang, per file
   let teks = data.raport || "";
   if(!teks){
@@ -147,6 +152,7 @@ function pakaiFileBaruProyek(){
   App.activeFile = nama;
   let editor = getEditor(); if(editor) editor.value = baru;
   saveEditor(); simpanDB(); renderTabs();
+  if(typeof simpanProyekAktif === "function") simpanProyekAktif();
   alert("Sudah diganti ke file baru. Tinggal JALANKAN.");
   tampilkanRaportProyek(raportProyekTerakhir);
 }
@@ -602,7 +608,7 @@ function hapusGambar(){
   if(wrap) wrap.style.display = "none";
   let g = document.getElementById("inputGaleri"); if(g) g.value = "";
   let k = document.getElementById("inputKamera"); if(k) k.value = "";
-  let outputEl = getOutput();
+  let outputEl = document.getElementById("output");
   if(outputEl) outputEl.textContent = "Gambar dibuang.";
   tampilLayar('hasil');
 }
