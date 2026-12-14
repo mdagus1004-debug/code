@@ -2,498 +2,216 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-visual">
-<title>M@vix Code</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#FDFBF7">
-<link rel="apple-touch-icon" href="icon-192.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="M@vix Code">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M@vix - V14 - Warna Asal - Siang Malam</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-html,body{overflow-x:hidden!important;max-width:100vw!important;width:100%}
-body{background:#F2EEE7;color:#3A3733;min-height:100dvh;display:flex;flex-direction:column}
-.top{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#FDFBF7;border-bottom:1px solid #E8E0D5;flex-shrink:0;gap:8px}
-.logo-wrap{display:flex;align-items:center;gap:9px;min-width:0}
-.logo-box{width:32px;height:32px;flex-shrink:0;background:#3A3733;color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;letter-spacing:.5px}
-.logo{font-weight:800;font-size:18px;color:#3A3733;white-space:nowrap}
-.logo span{color:#8A9A7B}
-.logo-sub{font-size:11px;color:#9A938A;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top-menus{display:flex;gap:6px;flex-shrink:0}
-.top-btn{border:1px solid #E0D9CE;background:#FDFBF7;padding:7px 10px;border-radius:999px;font-size:12px;cursor:pointer;white-space:nowrap;color:#4A463F}
-.top-btn.active{background:#8A9A7B;color:#fff;border-color:#8A9A7B}
-.menu-box{display:none;background:#FDFBF7;border-bottom:1px solid #E8E0D5;padding:10px 12px;gap:6px;flex-wrap:wrap;flex-shrink:0}
-.menu-box.show{display:flex}
-.menu-box button,.menu-box input,.menu-box label{border:1px solid #E0D9CE;background:#FDFBF7;padding:8px 10px;border-radius:999px;font-size:12px;cursor:pointer;color:#4A463F}
-.menu-box input{flex:1;min-width:0}
-.scrollArea{flex:1;min-height:0;display:flex;flex-direction:column}
-.modes{display:none!important}
-.files-bar{background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px 12px 0 0;padding:8px 8px 0;margin:0 12px}
-.files-head{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin:0 4px 6px;color:#4A463F}
-#bannerProyek{background:#8A9A7B;color:#fff;border-radius:10px;padding:10px;margin:0 4px 8px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-.proyek-bar{display:flex;gap:6px;overflow-x:auto;padding:0 4px 8px;scrollbar-width:none}
-.proyek-bar::-webkit-scrollbar{display:none}
-.proyek-chip{white-space:nowrap;border:1px solid #E0D9CE;background:#FDFBF7;padding:8px 12px;border-radius:999px;font-size:12px;cursor:pointer;flex-shrink:0;color:#4A463F}
-.proyek-chip.aktif{background:#3A3733;color:#fff;border-color:#3A3733;font-weight:700}
-.proyek-chip.add{border-style:dashed;font-weight:700}
-.proyek-wrap{display:inline-flex;align-items:center;gap:2px;border-radius:99px;padding:2px 2px 2px 8px;flex-shrink:0}
-.proyek-wrap:has(.proyek-chip.aktif){background:#E8E0D5}
-.btn-hapus-proyek{border:none;background:#fff;border-radius:99px;width:22px;height:22px;font-size:11px;cursor:pointer;color:#8A4A3A;flex-shrink:0}
-#fileTabs,.fileTabsDuplikat{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
-#fileTabs::-webkit-scrollbar,.fileTabsDuplikat::-webkit-scrollbar{display:none}
-.file-tab-wrap{display:inline-flex;align-items:center;gap:2px;background:transparent;border-radius:99px;padding:2px 2px 2px 8px;margin-right:4px;flex-shrink:0}
-.file-tab-wrap .tab{border:none;background:transparent;padding:8px 4px}
-.file-tab-wrap .tab.active{background:transparent;color:#4A463F}
-.file-tab-wrap:has(.tab.active){background:#E8E0D5}
-.file-tab-wrap .btn-hapus-file{border:none;background:#fff;border-radius:99px;width:22px;height:22px;font-size:11px;cursor:pointer;color:#8A4A3A;flex-shrink:0}
-.tab{white-space:nowrap;border:1px solid #E0D9CE;background:#FDFBF7;padding:8px 12px;border-radius:999px;font-size:12px;cursor:pointer;flex-shrink:0;color:#4A463F}
-.tab.active{background:#8A9A7B;color:#fff;border-color:#8A9A7B;font-weight:700}
-.tab.add{border-style:dashed}
-.layar-tabs{display:flex;gap:6px;padding:0 12px 8px}
-.layar-tabs button{flex:1;border:1px solid #E0D9CE;background:#FDFBF7;padding:10px 4px;border-radius:999px;font-size:12px;font-weight:700;color:#4A463F}
-.layar-tabs button.aktif{background:#8A9A7B;color:#fff;border-color:#8A9A7B}
-#layarKode{flex:1;min-height:0;display:flex;flex-direction:column}
-.main{display:flex;flex-direction:column;flex:1;min-height:0;padding:0 12px 8px;gap:8px}
-#statusSyntax{font-size:12px;font-weight:600;padding:8px 10px;border-radius:10px;background:#EDE9E1;color:#4A463F}
-#statusSyntax.ok{background:#E2EADF;color:#4A6B4F}
-#statusSyntax.err{background:#F3DDD9;color:#8A4A3A}
-.editor-wrap{display:block;flex:1;min-height:0}
-.simbol-bar{display:flex;gap:6px;margin-bottom:8px}
-#btnSimbol{border:1px solid #E0D9CE;background:#FDFBF7;padding:9px 14px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;color:#4A463F}
-#btnSimbol.aktif{background:#8A9A7B;color:#fff;border-color:#8A9A7B}
-#panelSimbol{display:none;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:8px;margin-bottom:8px}
-#panelSimbol.buka{display:block}
-#symbols{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-#symbols button{border:1px solid #E0D9CE;background:#FDFBF7;padding:12px 0;border-radius:10px;font-family:monospace;font-size:16px;width:100%;color:#4A463F;cursor:pointer}
-#codeBos{width:100%;flex:1;min-height:280px;border:1px solid #E8E0D5;border-radius:12px;padding:12px;font-family:monospace;font-size:14px;resize:none;outline:none;background:#FFFFFF;color:#3A3733;line-height:1.6}
-#codeBos.error{border:2px solid #C48A7A;background:#FDF2EF}
-#infoBaris,#nomorBaris,#jatahBox,#infoProyek,#diskusiInfo{font-size:11px;color:#9A938A}
-#layarPreview{flex:1;display:none;flex-direction:column;padding:0 12px 8px}
-#previewWrap{flex:1;display:flex;flex-direction:column}
-#preview{width:100%;flex:1;min-height:280px;border:1px solid #E8E0D5;border-radius:12px;background:#FDFBF7}
-#kotakErrorPreview{display:none;background:#F3DDD9;color:#8A4A3A;padding:10px;border-radius:10px;margin-bottom:8px;font-size:13px;white-space:pre-wrap;word-break:break-word}
-#layarDiskusi{flex:1;display:none;flex-direction:column;padding:0 12px 8px}
-.diskusi-judul{display:flex;justify-content:space-between;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:8px}
-#diskusiWrap{flex:1;display:flex!important;flex-direction:column;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:8px;position:relative}
-#diskusiBox{flex:1;overflow-y:auto;margin-bottom:8px}
-.bubble{font-size:13px;padding:8px 10px;background:#EDE9E1;border-radius:10px;margin-bottom:8px;white-space:pre-wrap;word-break:break-word;line-height:1.5;color:#3A3733}
-.bubble.me{background:#8A9A7B;color:#fff;margin-left:15%}
-.diskusi-input{display:flex;gap:6px;padding-top:8px;border-top:1px solid #EDE9E1;flex-wrap:wrap}
-.diskusi-input input{flex:1 1 100%;min-width:0;border:1px solid #E0D9CE;border-radius:999px;padding:10px 12px;outline:none;font-size:16px;background:#FDFBF7;color:#3A3733}
-.diskusi-input button{border:1px solid #B8B0A3;background:#FFFFFF;color:#3A3733;padding:10px 14px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;flex:1}
-.diskusi-input button:active,.diskusi-input button.tekan{background:#8A9A7B!important;color:#fff!important;border-color:#8A9A7B!important}
-#btnKeBawah{display:none;position:absolute;right:16px;bottom:70px;z-index:5;border:none;background:#8A9A7B;color:#fff;padding:10px 12px;border-radius:999px;font-size:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.2);cursor:pointer}
-#layarHasil{flex:1;display:none;flex-direction:column;padding:0 12px 8px;gap:8px}
-.hasil-judul{background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}
-#output{font-size:13px;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:12px;white-space:pre-wrap;word-break:break-word;line-height:1.6}
-#indoBox{display:none;font-size:14px;background:#F5EFE3;border:1px solid #E0D9CE;border-radius:12px;padding:12px;white-space:pre-wrap;word-break:break-word;line-height:1.7;color:#3A3733}
-#linkBox{display:none;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:12px}
-#linkBox input{width:100%;border:1px solid #E0D9CE;border-radius:999px;padding:8px;margin:6px 0;font-size:16px;background:#FDFBF7}
-#riwayatList{font-size:12px;color:#7A736B;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:8px 12px;word-break:break-word}
-#tombolErrorHasil{display:none;gap:6px;flex-wrap:wrap}
-#tombolErrorHasil button{border:1px solid #E0D9CE;background:#FDFBF7;padding:8px 12px;border-radius:999px;font-size:12px;font-weight:700;color:#4A463F}
-#loadingPython{display:none;background:#F5EFE3;border:1px solid #E0D9CE;border-radius:12px;padding:12px;font-size:13px;font-weight:600}
-#loadingPythonBar{background:#8A9A7B;height:100%;width:10%;transition:width .3s}
-body.mode-preview .modes{display:none!important}
-body.mode-diskusi .modes{display:none!important}
-body.mode-diskusi .bottom{display:none!important}
-body.mode-preview .bottom .ask-row{display:none!important}
-body.mode-preview #pilihanModel,body.mode-preview #keteranganModel,body.mode-preview .hint{display:none!important}
-body.mode-hasil .bottom .run-btn,body.mode-hasil .bottom .hint{display:none!important}
-.bottom{background:#FDFBF7;border-top:1px solid #E8E0D5;padding:10px 12px calc(10px + env(safe-area-inset-bottom));flex-shrink:0}
-#undoRow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-#undoRow button{border:1px solid #E0D9CE;background:#FDFBF7;padding:10px 6px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;flex:1;white-space:nowrap;color:#4A463F}
-#undoRow button:disabled{opacity:.4}
-.ask-row{display:flex;gap:6px;margin-bottom:8px}
-#chatInput{flex:1;min-width:0;border:1px solid #E0D9CE;border-radius:999px;padding:11px 12px;outline:none;font-size:15px;background:#F2EEE7;color:#3A3733}
-.ask-row button{border:none;background:#8A9A7B;color:#fff;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
-.run-btn{width:100%;border:none;background:#7A8A6B;color:#fff;padding:14px;border-radius:999px;font-size:15px;font-weight:800;letter-spacing:1px}
-#stopRow{display:none;justify-content:center;margin-top:6px}
-#stopRow button{border:1px solid #E0D9CE;background:#FDFBF7;padding:6px 12px;border-radius:999px;color:#4A463F}
-.hint{font-size:11px;color:#9A938A;text-align:center;margin-top:6px}
-#bawahLainnya{display:none;overflow:hidden}
-#bawahLainnya.open{display:block}
-#bawahLainnya.open > *{animation:naikWindows .35s cubic-bezier(.2,.9,.3,1.2) both}
-#bawahLainnya.open > *:nth-child(1){animation-delay:.02s}
-#bawahLainnya.open > *:nth-child(2){animation-delay:.07s}
-#bawahLainnya.open > *:nth-child(3){animation-delay:.12s}
-#bawahLainnya.open > *:nth-child(4){animation-delay:.17s}
-#bawahLainnya.open > *:nth-child(5){animation-delay:.22s}
-@keyframes naikWindows{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
-#pilihanModel{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-#pilihanModel button{flex:1 1 40%;border:1px solid #E0D9CE;background:#FDFBF7;padding:9px 2px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;color:#4A463F}
-#pilihanModel button.aktif{background:#8A9A7B;color:#fff;border-color:#8A9A7B}
-.btn-biasa{flex:1;border:1px solid #E0D9CE;background:#FDFBF7;padding:11px;border-radius:999px;font-size:12px;font-weight:700;color:#4A463F;cursor:pointer}
-.btn-biasa.aktif{background:#8A9A7B;color:#fff}
-#gambarWrap{display:none;margin:0 12px 8px;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:12px;padding:8px;align-items:center;gap:8px}
-#gambarPreview{width:60px;height:60px;object-fit:cover;border-radius:8px}
-#gambarNama{font-size:12px;flex:1;word-break:break-word}
-/* BARU: Raport + Perbandingan Atas-Bawah */
-#tombolRaportProyek button,#tombolBandingProyek button,#tombolHasilAI button{border:1px solid #B8B0A3;background:#fff;padding:10px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;color:#3A3733}
-#tombolRaportProyek button:active,#tombolBandingProyek button:active{background:#8A9A7B;color:#fff}
-.raport-box{border:1px solid #E8E0D5;border-radius:12px;padding:10px;background:#FDFBF7;margin-top:8px}
-body.dark{background:#2A2825;color:#E8E0D5}
-body.dark .top,body.dark .bottom,body.dark .menu-box{background:#33302B;border-color:#4A463F}
-body.dark .top-btn,body.dark .menu-box button,body.dark .menu-box input,body.dark .menu-box label,body.dark .modes button,body.dark .tab,body.dark .layar-tabs button,body.dark #symbols button,body.dark #btnSimbol,body.dark #undoRow button,body.dark #pilihanModel button,body.dark #stopRow button,body.dark #tombolErrorHasil button,body.dark .btn-biasa,body.dark .proyek-chip{background:#3A3733;color:#E8E0D5;border-color:#55504A}
-body.dark .modes button.aktif,body.dark .tab.active,body.dark .layar-tabs button.aktif,body.dark #pilihanModel button.aktif,body.dark .btn-biasa.aktif,body.dark #btnSimbol.aktif,body.dark .proyek-chip.aktif{background:#8A9A7B;color:#fff;border-color:#8A9A7B}
-body.dark #codeBos{background:#33302B;color:#E8E0D5;border-color:#4A463F}
-body.dark #codeBos.error{background:#4A322E;border-color:#C48A7A}
-body.dark #statusSyntax{background:#3A3733;color:#E8E0D5}
-body.dark #statusSyntax.ok{background:#3A4638;color:#A8C4A0}
-body.dark #statusSyntax.err{background:#4A322E;color:#E8AFA0}
-body.dark #output,body.dark .hasil-judul,body.dark #linkBox,body.dark #riwayatList,body.dark .diskusi-judul,body.dark #diskusiWrap,body.dark #indoBox,body.dark #panelSimbol{background:#33302B;color:#E8E0D5;border-color:#4A463F}
-body.dark #chatInput,body.dark .diskusi-input input{background:#3A3733;color:#E8E0D5;border-color:#55504A}
-body.dark .bubble{background:#3A3733;color:#E8E0D5}
-body.dark .bubble.me{background:#8A9A7B;color:#fff}
-body.dark #gambarWrap{background:#33302B;border-color:#4A463F}
-body.dark .run-btn,body.dark .ask-row button{background:#8A9A7B;color:#fff}
-body.dark .diskusi-input button{background:#3A3733;color:#E8E0D5;border-color:#55504A}
-body.dark .diskusi-input button:active,body.dark .diskusi-input button.tekan{background:#8A9A7B!important;color:#fff!important;border-color:#8A9A7B!important}
-body.dark #loadingPython{background:#33302B;border-color:#4A463F}
-body.dark #fileTabs .file-tab-wrap{background:#3A3733;border-color:#55504A}
-body.dark #fileTabs .file-tab-wrap:has(.tab.active){background:#8A9A7B}
-body.dark #fileTabs .file-tab-wrap .btn-hapus-file{background:#55504A;color:#fff}
-body.dark .proyek-wrap:has(.proyek-chip.aktif){background:#8A9A7B}
-body.dark .btn-hapus-proyek{background:#55504A;color:#fff}
-.gh-breadcrumb{padding:8px 12px 0;font-size:13px;color:#4A463F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gh-breadcrumb b{color:#3A3733}
-.gh-file-head{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font-size:12px;font-weight:700;color:#4A463F}
-.vs-statusbar{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font-size:11px;color:#9A938A;background:#FDFBF7;border:1px solid #E8E0D5;border-top:none;border-radius:0 0 12px 12px}
-.layout-row{display:flex;gap:6px;flex-wrap:wrap;width:100%}
-.layout-row button.aktif{background:#8A9A7B!important;color:#fff!important;border-color:#8A9A7B!important}
-#btnJalankanAtas{display:none;border:none;background:#8A9A7B;color:#fff;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
-#barSimbolA{display:none}
-@media (max-width:767px){
-  #barSimbolA{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none;position:sticky;top:0;z-index:5;background:#FDFBF7}
-  #barSimbolA::-webkit-scrollbar{display:none}
-  #barSimbolA button{flex-shrink:0;min-width:44px;height:44px;border:1px solid #E0D9CE;background:#FDFBF7;border-radius:12px;font-family:monospace;font-size:15px;font-weight:700;color:#4A463F}
-  #barSimbolA button:first-child{background:#8A9A7B;color:#fff;border-color:#8A9A7B;min-width:56px}
-  body.dark #barSimbolA{background:#33302B}
-  body.dark #barSimbolA button{background:#3A3733;color:#E8E0D5;border-color:#55504A}
-  body.dark #barSimbolA button:first-child{background:#8A9A7B;color:#fff}
-}
-#toolbarKanan{display:none}
-.tb-btn{position:relative;width:38px;height:40px;border:1px solid #E0D9CE;background:#FDFBF7;border-radius:11px;cursor:pointer;color:#4A463F;display:flex;align-items:center;justify-content:center}
-.tb-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tb-btn:hover{background:#E8E0D5;color:#3A3733}
-.tb-btn.jalankan{background:#8A9A7B;color:#fff;border-color:#8A9A7B}
-.tb-btn.jalankan:hover{background:#7A8A6B}
-.tb-btn .tb-label{display:none;position:absolute;right:46px;top:50%;transform:translateY(-50%);background:#3A3733;color:#fff;font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;white-space:nowrap;pointer-events:none;z-index:10}
-.tb-btn:hover .tb-label{display:block}
-.tb-sep{height:1px;background:#E8E0D5;margin:4px 2px}
-body.dark #toolbarKanan{background:#33302B;border-color:#4A463F}
-body.dark .tb-btn{background:#3A3733;color:#E8E0D5;border-color:#55504A}
-body.dark .tb-btn:hover{background:#55504A;color:#fff}
-body.dark .tb-btn.jalankan{background:#8A9A7B;color:#fff}
-#popupHapus{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:999;display:none;align-items:flex-end;justify-content:center;padding:12px}
-#popupHapus.buka{display:flex}
-#popupHapus .kotak{background:#FDFBF7;width:100%;max-width:360px;border-radius:16px;padding:16px}
-#popupHapus button{width:100%;padding:12px;border-radius:99px;border:1px solid #E0D9CE;background:#FDFBF7;font-weight:700;margin-bottom:8px;cursor:pointer;color:#4A463F}
-#popupHapus button.bahaya{color:#8A4A3A}
-body.dark #popupHapus .kotak{background:#33302B}
-body.dark #popupHapus button{background:#3A3733;color:#E8E0D5;border-color:#55504A}
-@media (min-width:768px){
-  body{max-width:1400px;margin:0 auto}
-  body.layout-laptop .main, body.layout-otomatis .main{flex-direction:column!important;align-items:stretch!important}
-  body.layout-laptop .files-bar, body.layout-otomatis .files-bar{width:auto!important;margin:0 12px!important;flex-shrink:0!important}
-  body.layout-laptop .proyek-bar, body.layout-otomatis .proyek-bar,
-  body.layout-laptop #fileTabs, body.layout-otomatis #fileTabs{flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important}
-  body.layout-laptop .proyek-chip, body.layout-otomatis .proyek-chip,
-  body.layout-laptop .file-tab-wrap, body.layout-otomatis .file-tab-wrap{width:auto!important}
-  body.layout-laptop #btnJalankanAtas, body.layout-otomatis #btnJalankanAtas{display:none!important}
-  body.layout-laptop #codeBos, body.layout-otomatis #codeBos{min-height:520px!important}
-  body.layout-laptop #toolbarKanan, body.layout-otomatis #toolbarKanan{display:flex!important;flex-direction:column;gap:6px;width:52px;flex-shrink:0;position:sticky;top:12px;background:#FDFBF7;border:1px solid #E8E0D5;border-radius:14px;padding:8px 6px}
-  body.layout-laptop .top-menus, body.layout-otomatis .top-menus{display:none!important}
-  body.layout-laptop #undoRow, body.layout-otomatis #undoRow{display:none!important}
-  body.layout-laptop #btnJalankan, body.layout-otomatis #btnJalankan{display:none!important}
-  body.layout-laptop #btnBawah, body.layout-otomatis #btnBawah{display:none!important}
-  body.layout-laptop .bottom, body.layout-otomatis .bottom{max-width:1400px}
-}
-@media (max-width:767px){
-  body.layout-laptop .main{display:block!important}
-  body.layout-laptop .files-bar{width:100%!important;margin:0 12px!important}
-}
-.btn-edit-file,.btn-ubah-file,.btn-pensil{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui;background:#1E1A17;color:#D8D3C3;height:100vh;display:flex;flex-direction:column}
+body.siang{background:#F2EDE3;color:#2A241E}
+header{padding:10px 14px;background:#171412;display:flex;justify-content:space-between;align-items:center}
+body.siang header{background:#E8DFCE}
+header b{font-size:16px}
+header span{font-size:11px;background:#8A7A5A;color:#1E1A17;padding:4px 8px;border-radius:20px}
+.tabs{display:flex;gap:6px;padding:8px 12px 0;flex-wrap:wrap}
+.tabs button{padding:8px 14px;border:0;border-radius:10px 10px 0 0;background:#2A2521;color:#C9C0AF;cursor:pointer}
+body.siang .tabs button{background:#D8CDB8;color:#2A241E}
+.tabs button.active{background:#1E1E1E;color:#FFF}
+body.siang .tabs button.active{background:#FFF;color:#2A241E}
+#breadcrumb{padding:6px 12px;background:#25201C;font-size:12px;color:#A99F8D}
+body.siang #breadcrumb{background:#E8DFCE;color:#6A5F4D}
+#quickBar{display:flex;gap:6px;padding:6px 12px;background:#25201C;flex-wrap:wrap}
+body.siang #quickBar{background:#E8DFCE}
+#quickBar button{padding:7px 11px;background:#3A332D;color:#E8E0D0;border-radius:8px;font-size:14px}
+body.siang #quickBar button{background:#D8CDB8;color:#2A241E}
+#mainRow{flex:1;display:flex;min-height:0}
+#sidebar{width:220px;background:#171412;border-right:1px solid #3A332D;display:flex;flex-direction:column;overflow:hidden}
+body.siang #sidebar{background:#E8DFCE;border-color:#D8CDB8}
+#sidebarHead{padding:10px;display:flex;gap:6px;flex-wrap:wrap}
+#sidebarHead button{padding:8px 10px;font-size:12px;background:#3A332D;color:#fff}
+body.siang #sidebarHead button{background:#D8CDB8;color:#2A241E}
+#fileList{flex:1;overflow:auto;padding:6px 8px}
+.folderRow{padding:7px 8px;background:#2A2521;border-radius:8px;margin:4px 0;font-size:13px;font-weight:700;cursor:pointer}
+body.siang .folderRow{background:#D8CDB8}
+.fileRow{padding:7px 8px 7px 26px;border-radius:8px;margin:2px 0;font-size:13px;cursor:pointer}
+.fileRow.aktif{background:#7A6A4F;color:#fff;font-weight:700}
+#editor{flex:1;border:1px solid #3A332D;min-height:0}
+.bar{padding:10px 12px;background:#171412;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+body.siang .bar{background:#E8DFCE}
+button{padding:11px 16px;border:0;border-radius:10px;background:#3A332D;color:#fff;cursor:pointer}
+body.siang button{background:#D8CDB8;color:#2A241E}
+button.autoloop{background:#7A6A4F;font-weight:700;border:2px solid #fff}
+body.siang button.autoloop{background:#7A6A4F;color:#fff}
+button.run{border:1px solid #8A9A7A;background:#1E1E1E;color:#A8C08A}
+body.siang button.run{background:#fff;color:#5A6A4A}
+#status{font-size:13px;color:#A99F8D}
+body.siang #status{color:#6A5F4D}
+#hasilBtn{display:none;margin:8px 12px;padding:12px;background:#7A6A4F;color:#fff;font-weight:700;border-radius:12px;text-align:center;cursor:pointer}
+#previewBox{display:none;position:fixed;inset:0;background:#1E1A17;z-index:10000;flex-direction:column}
+#previewHead{padding:12px;background:#171412;display:flex;gap:8px;align-items:center}
+#previewFrame{flex:1;width:100%;border:0;background:#fff}
+#settingBar{display:flex;gap:6px;padding:6px 12px;background:#25201C;flex-wrap:wrap}
+body.siang #settingBar{background:#E8DFCE}
+#settingBar input{padding:8px;border-radius:8px;border:0;background:#171412;color:#fff;flex:1;min-width:160px}
+body.siang #settingBar input{background:#fff;color:#2A241E}
+#historyBox,#laporanBox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10001;align-items:center;justify-content:center}
+#historyInner,#laporanInner{background:#1E1A17;padding:16px;border-radius:12px;width:min(700px,92vw);max-height:80vh;overflow:auto;white-space:pre-wrap;font-size:13px}
+body.siang #historyInner,body.siang #laporanInner{background:#FFF;color:#2A241E}
+.historyItem{padding:10px;background:#2A2521;border-radius:8px;margin:6px 0;cursor:pointer;font-size:13px}
+body.fokus #sidebar, body.fokus .tabs, body.fokus #quickBar, body.fokus #settingBar, body.fokus #breadcrumb{display:none}
 </style>
 </head>
-<body class="layout-otomatis">
-<div class="top">
-<div class="logo-wrap"><div class="logo-box">M</div><div><div class="logo">M@vix <span>Code</span></div><div class="logo-sub">M@vix / <span id="infoProyekTop">File Dinamis</span></div></div></div>
-<div class="top-menus"><button class="top-btn" id="btnMenuLainnya">⋯ Lainnya</button><button class="top-btn" id="btnMenuPengaturan">⚙ Pengaturan</button></div>
+<body>
+<header><b>M@vix - V14</b><span>MUSE EMBER + NEMOTRON + PLAYWRIGHT</span></header>
+<div id="settingBar">
+<input id="inpApiKey" placeholder="API Key OpenRouter: sk-or-v1-..." type="password">
+<input id="inpRenderBaru" placeholder="Link Render baru: https://mavix-playwright.onrender.com">
+<input id="inpGhRepo" placeholder="GitHub repo: owner/nama-repo">
+<input id="inpGhToken" placeholder="GitHub Token ghp_..." type="password">
+<button id="btnSiangMalam" style="background:#7A6A4F;font-weight:700;flex:0">🌙 Malam / ☀️ Siang</button>
 </div>
-<div id="menu-lainnya" class="menu-box">
-<button id="btnCekProyek13Mesin" style="background:#8A9A7B;color:#fff;border-color:#8A9A7B;font-weight:800">📋 CEK 1 PROYEK - 13 MESIN (RAPORT)</button>
-<button id="btnSalinKode">📋 Salin File Ini</button><button id="btnSalinSemua">📋 Salin Semua</button><button id="btnBersihkan">🗑 Bersihkan File</button><button id="btnCariDiFile">🔍 Cari di File</button><button id="btnKembalikanFile">🗑 Tong Sampah File</button><button id="btnBagikan">🔗 Bagikan</button><button id="btnBackup">💾 Backup Semua</button><button id="btnDownload">⬇ Unduh File Ini</button><button id="btnPulihkanVersi">⏪ Pulihkan 5 Menit Lalu</button><button id="btnProyekBaru">+ Proyek Baru</button><button id="btnHapusSimpanan">🗑 Hapus Semua</button>
-<button id="btnSimpanVersi">💾 Simpan Versi</button><button id="btnRiwayat">🕒 Riwayat</button><button id="btnCatatan">📝 Catatan</button>
-<button id="btnTemplateTugas">Template Tugas</button><button id="btnTemplateKalkulator">Template Kalkulator</button><button id="btnTemplateUlar">Template Ular</button>
-<label>📂 Pulihkan Backup <input type="file" id="inputPulihkanBackup" accept=".json" style="display:none"></label>
+<div class="tabs">
+<button class="active" data-lang="html">HTML</button>
+<button data-lang="css">CSS</button>
+<button data-lang="javascript">JS</button>
+<button data-lang="typescript">TypeScript</button>
+<button data-lang="json">JSON</button>
+<button data-lang="svg">SVG</button>
+<button id="btnFokus" style="margin-left:auto;background:#7A6A4F;font-weight:700">Fokus</button>
 </div>
-<div id="menu-pengaturan" class="menu-box">
-<button id="btnGantiMode">🌙 Mode Siang / Malam</button><button id="btnUkuranPlus">A+</button><button id="btnUkuranMinus">A-</button><button id="btnLayarPenuh">Layar Penuh</button><button id="btnInstall">Install</button><input id="renderUrl" value="https://code-5kb0.onrender.com" placeholder="URL Backend Render">
-<div style="width:100%;font-size:11px;color:#9A938A">13 Mesin sekarang lewat Render (satu jalur), tidak perlu isi URL lagi.</div>
-<div style="width:100%;font-size:12px;font-weight:700;color:#4A463F;margin-top:4px">🖥️ Layout Layar:</div>
-<div class="layout-row"><button id="btnLayoutOtomatis" class="aktif">🔄 Otomatis</button><button id="btnLayoutHP">📱 Mode HP</button><button id="btnLayoutLaptop">💻 Mode Laptop</button></div>
-<div id="layoutInfo" style="width:100%;font-size:11px;color:#9A938A">Otomatis: HP = tab atas, Laptop = sidebar kiri</div>
+<div id="breadcrumb">Baris 1 - file -</div>
+<div id="quickBar">
+<button data-sisip="()"> ( ) </button>
+<button data-sisip="{}"> { } </button>
+<button data-sisip="[]"> [ ] </button>
+<button data-sisip='""'> " " </button>
+<button data-sisip=";"> ; </button>
+<button data-sisip="="> = </button>
+<button id="btnCari">Cari</button>
 </div>
-<div class="scrollArea">
-<div class="gh-breadcrumb"><span id="ghProyekNama">Proyek Pertama</span> / <b id="ghFileNama">index.html</b> <span style="color:#9A938A">• <span id="jatahBox"></span></span></div>
-<div class="modes"><button id="btn1File">1 File</button><button id="btn5File" class="aktif">File Dinamis</button></div>
-<div style="padding:0 12px 8px"><span id="infoProyek">Proyek: File Dinamis</span></div>
-<div class="layar-tabs"><button id="tabKode" class="aktif">✏️ Kode</button><button id="tabPreview">👀 Preview</button><button id="tabDiskusi">💬 Diskusi</button><button id="tabHasil">📄 Hasil</button></div>
-<div class="files-bar">
-<div id="bannerProyek" title="Pencet untuk ganti nama proyek">📁 Proyek: ...</div>
-<div class="files-head"><span>📁 Proyek Kamu</span><span>Tekan proyek untuk pindah</span></div>
-<div id="proyekBar" class="proyek-bar"></div>
-<div class="files-head"><span>📁 File Kamu</span><span id="infoBaris"></span></div>
-<div id="fileTabs"></div>
-<div id="barBahasaProyek" style="padding:4px 4px 8px"></div>
-<div id="tabs1" style="display:none;font-size:12px;color:#888;margin-bottom:6px">Mode 1 File aktif</div>
+<div id="mainRow">
+<div id="sidebar">
+<div id="sidebarHead">
+<button id="btnFileBaru" style="background:#7A6A4F;font-weight:700">+ File</button>
+<button id="btnFolderBaru" style="background:#7A6A4F;font-weight:700">+ Folder</button>
+<button id="btnImportFolder" style="background:#e8590c;font-weight:700;width:100%">📁 Import Folder & Scan Otomatis</button>
+<input type="file" id="importFolderInput" webkitdirectory multiple style="display:none">
 </div>
-<div id="layarKode">
-<div class="main">
-<div class="editor-col">
-<div id="statusSyntax">✅ Aman — belum ada error</div>
-<div class="gh-file-head"><span>📄 <span id="ghFileNama2">index.html</span></span><button id="btnJalankanAtas">▶ JALANKAN</button></div>
-<div style="display:flex;justify-content:space-between"><span id="nomorBaris">Baris 1 • Kolom 1</span><span style="font-size:11px;color:#888">Ketik, lalu JALANKAN</span></div>
-<div id="barSimbolA">
-  <button type="button" data-sisip="    ">⇥ Tab</button>
-  <button type="button" data-sisip="<">&lt;</button>
-  <button type="button" data-sisip=">">&gt;</button>
-  <button type="button" data-sisip="/">/</button>
-  <button type="button" data-sisip="=">=</button>
-  <button type="button" data-sisip="&quot;">&quot;</button>
-  <button type="button" data-sisip="'">'</button>
-  <button type="button" data-sisip=";">;</button>
-  <button type="button" data-sisip="{">{</button>
-  <button type="button" data-sisip="}">}</button>
-  <button type="button" data-sisip="(">(</button>
-  <button type="button" data-sisip=")">)</button>
-  <button type="button" data-sisip=":">:</button>
-  <button type="button" data-sisip=".">.</button>
+<div id="fileList">Memuat file...</div>
 </div>
-<div class="editor-wrap"><textarea id="codeBos" placeholder="Kode kamu di sini..."></textarea></div>
-<div class="vs-statusbar"><span>🌿 main • <span id="vsBaris">Baris 1 • Kolom 1</span></span><span>✓ Tersimpan otomatis</span></div>
+<div id="editor"></div>
 </div>
-<div id="toolbarKanan">
-  <button class="tb-btn" id="tbUndo" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="tb-label">Undo</span></button>
-  <button class="tb-btn" id="tbRedo" title="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg><span class="tb-label">Redo</span></button>
-  <button class="tb-btn" id="tbCek" title="Cek"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/></svg><span class="tb-label">Cek</span></button>
-  <button class="tb-btn" id="tbSyntax" title="Perbaiki Syntax"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m13 4-2 16"/></svg><span class="tb-label">Perbaiki Syntax</span></button>
-  <button class="tb-btn" id="tbRapikan" title="Rapikan"><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M7 12h10"/><path d="M10 18h4"/><path d="M12 3v3"/></svg><span class="tb-label">Rapikan</span></button>
-  <button class="tb-btn jalankan" id="tbJalankan" title="JALANKAN"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M7 4.5v15l13-7.5z"/></svg><span class="tb-label">JALANKAN</span></button>
-  <div class="tb-sep"></div>
-  <button class="tb-btn" id="tbLainnya" title="Lainnya"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="tb-label">Lainnya</span></button>
-  <button class="tb-btn" id="tbPengaturan" title="Pengaturan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg><span class="tb-label">Pengaturan</span></button>
+<div class="bar">
+<button id="btnSimpan">Simpan</button>
+<button id="btnHistory" style="background:#5A6A8A;font-weight:700">History</button>
+<button class="run" id="btnJalan">▶ Jalankan Betulan</button>
+<button class="autoloop" id="btnAutoLoop">🔄 Jalan Otomatis Sampai Bersih (Nemotron + Playwright + Muse Ember)</button>
+<button id="btnGhSync" style="background:#1f883d">⬆ Sync GitHub</button>
+<button id="btnGhPull" style="background:#24292f">⬇ Pull GitHub</button>
+<span id="status">Siap ngetik...</span>
 </div>
-</div>
-</div>
-<div id="layarPreview"><div id="kotakErrorPreview"></div><div id="previewWrap"><iframe id="preview" sandbox="allow-scripts"></iframe></div></div>
-<div id="layarDiskusi">
-<div class="diskusi-judul"><span>💬 Diskusi <span id="diskusiInfo"></span></span><span>File yang dibuka</span></div>
-<div id="diskusiWrap"><div id="diskusiBox"></div><button id="btnKeBawah">↓ Chat Baru</button><div class="diskusi-input"><input id="diskusiInput" placeholder="Tanya tentang kode ini..." enterkeyhint="send"><button id="btnJelaskanDiskusi">Jelaskan</button><button id="btn13Mesin">13 Mesin - Cek 1 Proyek</button><button id="btnBuatKodeDiskusi">Buat Kode</button><button id="btnPerbaikiKodeDiskusi">Perbaiki Kode</button><button id="btnPecahKodeDiskusi">Pecah Kode</button><button id="btnBaruDiskusi">Baru</button></div></div>
-</div>
-<div id="layarHasil">
-<div class="hasil-judul">📄 Hasil - Raport 13 Mesin ada di sini</div>
-<div id="loadingPython">⏳ <span id="loadingPythonTeks">Sedang siapkan Python...</span><div style="background:#eee;height:6px;border-radius:99px;margin-top:8px;overflow:hidden"><div id="loadingPythonBar"></div></div><div style="font-size:11px;color:#888;font-weight:400;margin-top:4px">Pertama kali memang lama (download ~10MB), kedua kalinya langsung cepat. Jangan tutup aplikasi.</div></div>
-<div id="output">Siap. Pilih file, tekan JALANKAN atau Jelaskan. Untuk cek 1 proyek, pencet ⋯ Lainnya > CEK 1 PROYEK - 13 MESIN, atau di Diskusi > 13 Mesin.</div>
-<div id="tombolErrorHasil"><button id="btnJelaskanErrorHasil">💡 Jelaskan Error Ini</button><button id="btnTanyaDiskusiError">💬 Tanya di Diskusi</button></div>
-<div id="indoBox"></div><div id="linkBox"><b>Link Bagikan:</b><input id="linkHasil" readonly><button id="btnSalinLink">Salin Link</button></div><div id="riwayatList">Belum ada riwayat.</div>
-</div>
-</div>
-<div id="gambarWrap"><img id="gambarPreview" src=""><span id="gambarNama">Gambar terpilih</span><button id="btnHapusGambar" style="border:1px solid #E0D9CE;background:#FDFBF7;padding:6px 10px;border-radius:999px;color:#4A463F">✕ Buang</button></div>
-<div class="bottom">
-<div id="undoRow"><button id="btnUndo">↩ Undo</button><button id="btnRedo">↪ Redo</button><button id="btnCek">🔍 Cek</button><button id="btnPerbaikiSyntax">&lt;/&gt; Perbaiki Syntax</button><button id="btnRapikan">✨ Rapikan</button></div>
-<div class="ask-row"><input id="chatInput" placeholder="Tanya M@vix... Enter = Buatkan" enterkeyhint="send"><button id="btnChatAI">Buatkan</button><button id="btnTutupKeyboard" style="background:#FDFBF7;color:#4A463F;border:1px solid #E0D9CE">⌄</button></div>
-<button class="run-btn" id="btnJalankan">▶ JALANKAN</button>
-<button id="btnBawah" style="width:100%;margin-top:8px;padding:10px;border-radius:999px;background:#FDFBF7;border:1px solid #E0D9CE;font-size:12px;font-weight:700;color:#4A463F">⋯ Menu Bawah Lainnya</button>
-<div id="bawahLainnya">
-<div style="display:flex;gap:6px;margin-top:8px"><button id="btnGaleri" class="btn-biasa">🖼️ Galeri</button><button id="btnKamera" class="btn-biasa">📷 Kamera</button><input type="file" id="inputGaleri" accept="image/*" style="display:none"><input type="file" id="inputKamera" accept="image/*" capture="environment" style="display:none"></div>
-<div style="display:flex;gap:6px;margin-top:8px;"><button id="btnJalankanRender" class="btn-biasa">☁️ Jalankan di Render</button><button id="btnCekProyekBawah" class="btn-biasa" style="background:#8A9A7B;color:#fff">📋 Cek 1 Proyek - 13 Mesin</button></div>
-<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;"><button id="btnKeJS" class="btn-biasa" style="padding:12px;font-size:14px;font-weight:800">🔄 Ke JS - Biar Jalan di HP</button><button id="btnKePython" class="btn-biasa" style="padding:12px;font-size:14px;font-weight:800">🐍 Ke Python - Buat Belajar / Render</button><div style="display:flex;gap:6px;"><select id="pilihTerjemah" style="flex:1;padding:11px;border-radius:12px;font-size:15px;border:1px solid #E0D9CE;background:#FDFBF7;color:#4A463F"><option value="php">Ke PHP - Jalan di Render</option><option value="cpp">Ke C++ - Jalan di Render</option><option value="java">Ke Java - Jalan di Render</option><option value="go">Ke Go - Jalan di Render</option><option value="lua">Ke Lua - Jalan di Render</option><option value="ruby">Ke Ruby - Jalan di Render</option></select><button id="btnTerjemahDropdown" style="padding:11px 14px;border-radius:12px;background:#8A9A7B;color:#fff;border:none;font-size:15px;">Terjemahkan</button></div></div>
-<button id="btnTesLokal" class="btn-biasa" style="width:100%;margin-top:8px;padding:12px;font-size:13px;font-weight:800;">🧪 TES LOKAL</button><button id="btnTesServer" class="btn-biasa" style="width:100%;margin-top:8px;padding:12px;font-size:13px;font-weight:800;">☁️ TES SERVER</button>
-<div id="pilihanModel"><button id="btnModelCepat" class="aktif">GPT-OSS</button><button id="btnModelBikin">Particle</button><button id="btnModelPintar">Nemotron Ultra</button><button id="btnModelGambar">Super VL</button></div>
-<div style="text-align:center;font-size:11px;color:#9A938A;margin-top:4px" id="keteranganModel">GPT-OSS 120B • Groq • Cepat</div>
-</div>
-<div id="stopRow"><button id="btnStopAI">■ Berhenti</button></div>
-<div class="hint">Enter = Kirim / Buatkan • Shift + Enter = baris baru • Ketik, cek error, perbaiki, jalankan.</div>
-</div>
-<div id="popupHapus"><div class="kotak"><b id="popupHapusJudul" style="display:block;margin-bottom:12px">Proyek</b><button id="popupBtnUbah">Ubah Nama</button><button id="popupBtnHapus" class="bahaya">Hapus</button><button id="popupBtnBatal">Batal</button></div></div>
+<div id="hasilBtn">Lihat Hasil - Klik untuk buka Preview terakhir</div>
+<div id="previewBox"><div id="previewHead"><button id="btnTutupPreview" style="background:#7A6A4F;font-weight:700">Kembali</button><b>Jalankan Betulan - Preview</b><span id="previewStatus" style="font-size:12px;color:#A99F8D"></span></div><iframe id="previewFrame"></iframe></div>
+<div id="historyBox"><div id="historyInner"><h3>History File Ini</h3><div id="historyList"></div><button id="btnTutupHistory" style="margin-top:10px">Tutup</button></div></div>
+<div id="laporanBox"><div id="laporanInner"><h3 id="laporanJudul">Laporan</h3><div id="laporanIsi"></div><button id="btnTutupLaporan" style="margin-top:12px">Tutup</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
 <script>
-let diskusiDiBawah = true; let diskusiBoxEl = null;
-let modeDiskusiTerakhir = "buat";
-let popupTargetJenis = ""; let popupTargetId = "";
-function pasangDiskusiPintar(){ let b=document.getElementById("diskusiBox"); if(!b||diskusiBoxEl) return; diskusiBoxEl=b; b.addEventListener("scroll",function(){ let sisa=b.scrollHeight-b.scrollTop-b.clientHeight; diskusiDiBawah=sisa<100; let btn=document.getElementById("btnKeBawah"); if(btn) btn.style.display=diskusiDiBawah?"none":"block"; }); }
-function scrollDiskusiPintar(paksa){ let b=document.getElementById("diskusiBox"); if(!b) return; if(paksa||diskusiDiBawah){ b.scrollTop=b.scrollHeight; diskusiDiBawah=true; let btn=document.getElementById("btnKeBawah"); if(btn) btn.style.display="none"; } }
-function toggleBawah(){ let el=document.getElementById('bawahLainnya'); let btn=document.getElementById('btnBawah'); let buka=!el.classList.contains('open'); if(buka){ el.style.display='block'; requestAnimationFrame(function(){ el.classList.add('open'); }); } else { el.classList.remove('open'); setTimeout(function(){ if(!el.classList.contains('open')) el.style.display='none'; },200); } if(btn) btn.textContent=buka?'⌄ Tutup Menu Bawah':'⋯ Menu Bawah Lainnya'; }
-function tutupKeyboard(){ if(document.activeElement) document.activeElement.blur(); }
-function toggleMenu(nama){ ['lainnya','pengaturan'].forEach(m=>{ let el=document.getElementById('menu-'+m); let sudahBuka=el.classList.contains('show'); el.classList.remove('show'); if(m===nama && !sudahBuka) el.classList.add('show'); }); }
-function tampilLayar(mana){ let kode=document.getElementById("layarKode"); let prev=document.getElementById("layarPreview"); let disk=document.getElementById("layarDiskusi"); let hasil=document.getElementById("layarHasil"); let tabK=document.getElementById("tabKode"); let tabP=document.getElementById("tabPreview"); let tabD=document.getElementById("tabDiskusi"); let tabH=document.getElementById("tabHasil"); if(kode) kode.style.display="none"; if(prev) prev.style.display="none"; if(disk) disk.style.display="none"; if(hasil) hasil.style.display="none"; document.body.classList.remove('mode-preview','mode-diskusi','mode-hasil'); if(tabK) tabK.classList.remove("aktif"); if(tabP) tabP.classList.remove("aktif"); if(tabD) tabD.classList.remove("aktif"); if(tabH) tabH.classList.remove("aktif"); if(mana==="preview"){ if(prev) prev.style.display="flex"; document.body.classList.add('mode-preview'); if(tabP) tabP.classList.add("aktif"); } else if(mana==="diskusi"){ if(disk) disk.style.display="flex"; document.body.classList.add('mode-diskusi'); if(tabD) tabD.classList.add("aktif"); let w=document.getElementById("diskusiWrap"); if(w) w.style.display="flex"; pasangDiskusiPintar(); scrollDiskusiPintar(true); } else if(mana==="hasil"){ if(hasil) hasil.style.display="flex"; document.body.classList.add('mode-hasil'); if(tabH) tabH.classList.add("aktif"); } else { if(kode) kode.style.display="flex"; if(tabK) tabK.classList.add("aktif"); } let sa=document.querySelector('.scrollArea'); if(sa) sa.scrollTop=0; }
-function setLayout(mode){
-  try{ localStorage.setItem('mavix_layout', mode); }catch(e){}
-  document.body.classList.remove('layout-otomatis','layout-hp','layout-laptop');
-  document.body.classList.add('layout-'+mode);
-  ['btnLayoutOtomatis','btnLayoutHP','btnLayoutLaptop'].forEach(function(id){ var el=document.getElementById(id); if(el) el.classList.remove('aktif'); });
-  var aktif = mode==='hp' ? 'btnLayoutHP' : mode==='laptop' ? 'btnLayoutLaptop' : 'btnLayoutOtomatis';
-  var elA=document.getElementById(aktif); if(elA) elA.classList.add('aktif');
-  var info=document.getElementById('layoutInfo');
-  if(info) info.textContent = mode==='hp' ? 'Mode HP: file di atas, editor full lebar' : mode==='laptop' ? 'Mode Laptop: file di atas, toolbar kanan hover' : 'Otomatis: HP = tab atas, Laptop = file di atas + toolbar kanan';
+var MODEL_MUSE_EMBER="meta/muse-ember-1.1:free";
+var MODEL_NEMOTRON="nvidia/nemotron-3-ultra-550b-a55b:free";
+var bahasa="html",editor=null,fileAktifId=null,adaPerubahan=false,lastPreviewUrl="",gabunganTerakhir="";
+function getRenderUrl(){return document.getElementById("inpRenderBaru").value.trim().replace(/\/$/,"");}
+function setStatus(t){document.getElementById("status").textContent=t;}
+function getApiKey(){return document.getElementById("inpApiKey").value.trim();}
+function esc(s){return String(s||"").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function updateBreadcrumb(){var pos=editor?editor.getPosition():null;dbGet("files",fileAktifId).then(function(f){var nama=f?f.nama:"-";document.getElementById("breadcrumb").textContent="Baris "+(pos?pos.lineNumber:1)+" - file "+nama+" - "+bahasa;}).catch(function(){});}
+function tampilLaporan(j,t){document.getElementById("laporanJudul").textContent=j;document.getElementById("laporanIsi").textContent=t;document.getElementById("laporanBox").style.display="flex";}
+var dbPromise=null;
+function bukaDB(){if(dbPromise) return dbPromise;dbPromise=new Promise(function(res,rej){var req=indexedDB.open("mavix-db",4);req.onupgradeneeded=function(){var db=req.result;if(!db.objectStoreNames.contains("files")) db.createObjectStore("files",{keyPath:"id",autoIncrement:true});if(!db.objectStoreNames.contains("folders")) db.createObjectStore("folders",{keyPath:"id",autoIncrement:true});if(!db.objectStoreNames.contains("history")){var h=db.createObjectStore("history",{keyPath:"id",autoIncrement:true});h.createIndex("byFile","fileId",{});}if(!db.objectStoreNames.contains("ingatan")) db.createObjectStore("ingatan",{keyPath:"id",autoIncrement:true});};req.onsuccess=function(){res(req.result);};req.onerror=function(){rej(req.error);};});return dbPromise;}
+function dbAll(s){return bukaDB().then(function(db){return new Promise(function(res,rej){var r=db.transaction(s,"readonly").objectStore(s).getAll();r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});});}
+function dbPut(s,o){return bukaDB().then(function(db){return new Promise(function(res,rej){var r=db.transaction(s,"readwrite").objectStore(s).put(o);r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});});}
+function dbGet(s,id){return bukaDB().then(function(db){return new Promise(function(res,rej){var r=db.transaction(s,"readonly").objectStore(s).get(id);r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});});}
+function simpanHistory(id,isi){return dbPut("history",{fileId:id,isi:isi,waktu:Date.now()});}
+function gabungSemuaFile(files){var o="";files.forEach(function(f){o+="\n\n=== FILE: "+f.nama+" ===\n"+(f.isi||"");});return o;}
+async function importFolderManual(fileList){
+var files=Array.from(fileList).filter(function(f){var p=f.webkitRelativePath||f.name;if(p.indexOf("/.git/")!==-1) return false;if(p.indexOf("node_modules")!==-1) return false;if(p.match(/\.(png|jpg|jpeg|gif|mp4|zip|pdf)$/i)) return false;return true;});
+if(!files.length){alert("Folder kosong");return;}
+setStatus("Scan folder... "+files.length+" file...");var count=0;
+for(var i=0;i<files.length;i++){var f=files[i];var isi=await f.text();var path=f.webkitRelativePath||f.name;var lama=(await dbAll("files")).find(function(x){return x.nama===path;});if(lama){lama.isi=isi;await dbPut("files",lama);}else{await dbPut("files",{nama:path,folder:0,isi:isi,bahasa:tebakBahasa(path),diubah:Date.now()});}count++;}
+await renderFileList();var all=await dbAll("files");gabunganTerakhir=gabungSemuaFile(all);setStatus("Import selesai: "+count+" file. Total "+all.length+" file.");alert("Import Selesai\nFile baru: "+count+"\nTotal: "+all.length+" file\n\nKlik Jalan Otomatis Sampai Bersih.");
 }
-function loadLayout(){ var m='otomatis'; try{ m=localStorage.getItem('mavix_layout')||'otomatis'; }catch(e){} setLayout(m); }
-function updateNomorBaris(){
-  var code=document.getElementById("codeBos"); if(!code) return;
-  var pos=code.selectionStart||0; var sebelum=code.value.slice(0,pos);
-  var baris=sebelum.split("\n").length; var kolom=pos - sebelum.lastIndexOf("\n");
-  var teks="Baris "+baris+" • Kolom "+kolom;
-  var a=document.getElementById("nomorBaris"); if(a) a.textContent=teks;
-  var b=document.getElementById("vsBaris"); if(b) b.textContent=teks;
-  var total=code.value.split("\n").length;
-  var info=document.getElementById("infoBaris"); if(info) info.textContent=total+" baris";
+function panggilOpenRouter(model,sys,user){
+var key=getApiKey();if(!key){alert("Isi dulu API Key OpenRouter!");return Promise.reject(new Error("No key"));}
+return fetch("https://openrouter.ai/api/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key,"HTTP-Referer":"https://mavix.app","X-Title":"M@vix V14"},body:JSON.stringify({model:model,messages:[{role:"system",content:sys},{role:"user",content:user}]})}).then(function(r){return r.json();}).then(function(d){if(d.error) throw new Error(d.error.message);var h=d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content;if(!h) throw new Error("AI tidak jawab");return h;});
 }
-function bukaPopupHapus(jenis,id,nama){
-  popupTargetJenis=jenis; popupTargetId=id;
-  var judul=document.getElementById("popupHapusJudul"); if(judul) judul.textContent=(jenis==="proyek"?"Proyek: ":"File: ")+nama;
-  var pop=document.getElementById("popupHapus"); if(pop) pop.classList.add("buka");
+function jalankanBetulan(){
+if(!editor) return;var kode=editor.getValue();
+dbAll("files").then(function(files){var css="",js="";files.forEach(function(f){if(f.nama&&f.nama.endsWith(".css")) css+=(f.isi||"")+"\n";if(f.nama&&f.nama.endsWith(".js")) js+=(f.isi||"")+"\n";});var htmlFull="";
+if(bahasa==="html"){htmlFull=kode;if(css){if(htmlFull.indexOf("</head>")!==-1) htmlFull=htmlFull.replace("</head>","<style>"+css+"</style></head>");else htmlFull="<style>"+css+"</style>"+htmlFull;}if(js){if(htmlFull.indexOf("</body>")!==-1) htmlFull=htmlFull.replace("</body>","<script>"+js+"<\/script></body>");else htmlFull=htmlFull+"<script>"+js+"<\/script>";}var penangkap="<script>window.addEventListener('error',function(e){var d=document.createElement('div');d.style.cssText='background:#7f1d1d;color:#fff;padding:10px;position:fixed;bottom:0;left:0;right:0;z-index:99999;font-size:13px';d.textContent='ERROR: '+e.message;document.body.appendChild(d);});<\/script>";if(htmlFull.indexOf("</body>")!==-1) htmlFull=htmlFull.replace("</body>",penangkap+"</body>");else htmlFull+=penangkap;}
+else if(bahasa==="css"){htmlFull="<style>"+kode+"</style><h1>Preview CSS</h1>";}
+else if(bahasa==="javascript"){htmlFull="<h1>Output JS</h1><pre id='out'></pre><script>try{"+kode+"}catch(e){document.getElementById('out').textContent='ERROR: '+e.message;}"+"</scr"+"ipt>";}
+else if(bahasa==="json"){try{JSON.parse(kode);htmlFull="<pre>JSON Valid</pre><pre>"+esc(kode)+"</pre>";}catch(e){htmlFull="<pre>JSON Error: "+esc(e.message)+"</pre>";}}
+else{htmlFull="<pre>"+esc(kode)+"</pre>";}
+if(lastPreviewUrl) URL.revokeObjectURL(lastPreviewUrl);var blob=new Blob([htmlFull],{type:"text/html"});lastPreviewUrl=URL.createObjectURL(blob);document.getElementById("previewFrame").src=lastPreviewUrl;document.getElementById("previewBox").style.display="flex";document.getElementById("hasilBtn").style.display="block";setStatus("Jalankan Betulan - Jalan");});
 }
-function tutupPopupHapus(){ var pop=document.getElementById("popupHapus"); if(pop) pop.classList.remove("buka"); }
-function jelaskanError(){ let out=document.getElementById("output"); let cek=typeof cekSyntax==="function"?cekSyntax():{aman:true,baris:0,pesan:""}; let errTerakhir=(typeof errorTerakhir!=="undefined"&&errorTerakhir)?errorTerakhir:""; if(cek.aman&&!errTerakhir){ if(out) out.textContent="Tidak ada error yang perlu dijelaskan. Kodenya aman."; tampilLayar('hasil'); return; } let teks="Error di Baris "+(cek.baris||"?")+": "+(cek.pesan||errTerakhir); if(out) out.textContent="Penjelasan error:\n"+teks+"\n\nCoba pencet Perbaiki Syntax, lalu JALANKAN lagi."; tampilLayar('hasil'); }
-function tanyaDiskusiError(){ tampilLayar('diskusi'); let inp=document.getElementById("diskusiInput"); let cek=typeof cekSyntax==="function"?cekSyntax():{aman:true,pesan:""}; let errTerakhir=(typeof errorTerakhir!=="undefined"&&errorTerakhir)?errorTerakhir:""; if(inp) inp.value="Tolong jelaskan error ini: "+(cek.pesan||errTerakhir||"di kode saya"); if(inp) inp.focus(); }
-function perbaikiSyntax(){ if(typeof betulkanOtomatis==="function") betulkanOtomatis(); }
-function perbaikiKodeAI(teks){
-  if(typeof perbaikiKodeDenganAI==="function"){ perbaikiKodeDenganAI(teks); return; }
-  if(typeof mintaPerbaikiKodeAI==="function"){ mintaPerbaikiKodeAI(teks); return; }
-  let chat=document.getElementById("chatInput");
-  let kode=document.getElementById("codeBos")?document.getElementById("codeBos").value:"";
-  if(chat){ chat.value="Perbaiki kode ini, jangan ubah logikanya:\n"+kode; }
-  if(typeof chatAI==="function"){ chatAI(); return; }
-  if(typeof betulkanOtomatis==="function") betulkanOtomatis();
+async function ambilIngatanBersih(){try{var all=await dbAll("ingatan");var b=[];all.forEach(function(it){(it.hasilKlik||[]).forEach(function(k){if(k.hasil&&k.hasil.indexOf("Berhasil")!==-1) b.push(k.teks);});});return [...new Set(b)];}catch(e){return [];}}
+async function tesViaRender(){
+var url=getRenderUrl();if(!url){alert("Isi dulu Link Render baru di atas!");return null;}
+var files=await dbAll("files");var html=gabungSemuaFile(files);setStatus("Playwright di Render lagi tes tombol...");
+var res=await fetch(url+"/tes-tombol",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({html:html})});
+var data=await res.json();if(data.error) throw new Error(data.error);
+await dbPut("ingatan",{waktu:Date.now(),total:data.total||0,hasilKlik:data.hasilKlik||[]});return data;
 }
-function pasangEnter(id,fungsi){ let el=document.getElementById(id); if(!el) return; el.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); if(typeof fungsi==="function") fungsi(); } }); }
-function tandaiTombolDiskusi(id){ ["btnJelaskanDiskusi","btn13Mesin","btnBuatKodeDiskusi","btnBaruDiskusi","btnPerbaikiKodeDiskusi","btnPecahKodeDiskusi"].forEach(function(b){ var el=document.getElementById(b); if(el) el.classList.remove("tekan"); }); var pilih=document.getElementById(id); if(pilih) pilih.classList.add("tekan"); if(id==="btnJelaskanDiskusi") modeDiskusiTerakhir="jelaskan"; if(id==="btnBuatKodeDiskusi") modeDiskusiTerakhir="buat"; if(id==="btnPerbaikiKodeDiskusi") modeDiskusiTerakhir="perbaiki"; if(id==="btnPecahKodeDiskusi") modeDiskusiTerakhir="pecah"; }
-function kirimDiskusiSesuaiModeTerakhir(){
-  if(modeDiskusiTerakhir==="jelaskan") return kirimDiskusiJelaskan();
-  if(modeDiskusiTerakhir==="perbaiki"){
-    let inp = document.getElementById("diskusiInput");
-    let teks = inp ? inp.value.trim() : "";
-    return perbaikiKodeAI(teks);
-  }
-  if(modeDiskusiTerakhir==="pecah"){
-    let inp = document.getElementById("diskusiInput");
-    let teks = inp ? inp.value.trim() : "";
-    if(typeof pecahFileAI==="function") return pecahFileAI(teks);
-    return;
-  }
-  return kirimDiskusiBuatKode();
+async function jalanOtomatisSampaiBersih(){
+var files=await dbAll("files");if(!files.length){alert("Import Folder dulu.");return;}
+if(!confirm("Jalan Otomatis Sampai Bersih?\n\n1. Nemotron cek + rencana\n2. Playwright di Render tes semua tombol\n3. Muse Ember perbaiki yang rusak\n4. Ulang sampai bersih, max 3x\n\nLanjut?")) return;
+for(var putaran=1;putaran<=3;putaran++){
+try{
+setStatus("Putaran "+putaran+"/3: Nemotron cek mendalam...");
+var bersih=await ambilIngatanBersih();
+var laporan=await panggilOpenRouter(MODEL_NEMOTRON,"Kamu senior QA + perencana tes. Cek mendalam semua file sebagai 1 aplikasi. Buatkan rencana tes Playwright yang mendalam. Tombol sudah bersih jangan cek lagi: "+bersih.join(", "),"Total "+files.length+" file. Cari bug dan list tombol yang rusak + rencana tesnya.\n\n"+gabungSemuaFile(files).slice(0,900000));
+setStatus("Putaran "+putaran+"/3: Playwright di Render tes tombol...");
+var hasilTes=await tesViaRender();if(!hasilTes) return;
+var rusak=(hasilTes.hasilKlik||[]).filter(function(x){return x.hasil.indexOf("Gagal")!==-1;});
+if(rusak.length===0){setStatus("Bersih di putaran "+putaran);tampilLaporan("BERSIH - Putaran "+putaran+"/3","Laporan Nemotron:\n"+laporan+"\n\nHasil Tes Playwright di Render:\nTotal "+hasilTes.total+" tombol, 0 rusak.");return;}
+setStatus("Putaran "+putaran+"/3: Muse Ember perbaiki "+rusak.length+" yang rusak...");
+var perbaikan=await panggilOpenRouter(MODEL_MUSE_EMBER,"Kamu programmer senior. Perbaiki kode berdasarkan laporan Nemotron + hasil tes Playwright. Kembalikan HANYA kode file yang rusak, tanpa penjelasan.","Laporan Nemotron:\n"+laporan+"\n\nTombol rusak dari Playwright:\n"+JSON.stringify(rusak)+"\n\nKode gabungan:\n"+gabungSemuaFile(files).slice(0,800000));
+tampilLaporan("Putaran "+putaran+"/3 - Perbaikan Muse Ember","Tombol rusak: "+rusak.length+"\n\nPerbaikan dari Muse Ember:\n"+perbaikan.slice(0,5000)+"\n\nCopy perbaikan ini ke file yang rusak, lalu Auto Loop akan tes lagi di putaran berikutnya.");
+}catch(e){setStatus("Putaran "+putaran+" gagal: "+e.message);alert("Putaran "+putaran+" gagal: "+e.message);return;}
 }
-function cekProyek13Mesin(){
-  if(typeof jalankan13Mesin==="function") jalankan13Mesin();
-  else alert("Fungsi jalankan13Mesin belum ada di ai.js - pastikan ai.js sudah yang baru");
+setStatus("Sudah 3 putaran, masih ada yang rusak.");alert("Sudah 3 putaran, masih ada yang rusak. Cek laporan terakhir.");
 }
-document.addEventListener("click", function(e){
-  let ghP = document.getElementById("ghProyekNama");
-  let ghF = document.getElementById("ghFileNama");
-  let ghF2 = document.getElementById("ghFileNama2");
-  if(ghP && window.App && App.proyek){
-    let cur = App.proyek.find(x => x.id === App.idProyekAktif);
-    if(cur) ghP.textContent = cur.nama;
-  }
-  if(ghF && window.App) ghF.textContent = App.activeFile || "index.html";
-  if(ghF2 && window.App) ghF2.textContent = App.activeFile || "index.html";
-});
-function pasangSemuaTombol(){
-let pasang=function(id,fn){ let el=document.getElementById(id); if(el) el.addEventListener("click",fn); };
-pasang("btnMenuLainnya",function(){ toggleMenu('lainnya'); }); pasang("btnMenuPengaturan",function(){ toggleMenu('pengaturan'); });
-pasang("btnCekProyek13Mesin",function(){ cekProyek13Mesin(); });
-pasang("btnCekProyekBawah",function(){ cekProyek13Mesin(); });
-pasang("btnSalinKode",function(){ if(typeof salinKode==="function") salinKode(); }); pasang("btnSalinSemua",function(){ if(typeof salinSemuaFile==="function") salinSemuaFile(); }); pasang("btnBersihkan",function(){ if(typeof bersihkan==="function") bersihkan(); }); pasang("btnCariDiFile",function(){ if(typeof cariDiFile==="function") cariDiFile(); }); pasang("btnKembalikanFile",function(){ if(typeof kembalikanFileTerhapus==="function") kembalikanFileTerhapus(); }); pasang("btnBagikan",function(){ if(typeof bagikan==="function") bagikan(); }); pasang("btnBackup",function(){ if(typeof unduhBackup==="function") unduhBackup(); }); pasang("btnDownload",function(){ if(typeof download==="function") download(); }); pasang("btnPulihkanVersi",function(){ if(typeof pulihkanVersiTerakhir==="function") pulihkanVersiTerakhir(); }); pasang("btnProyekBaru",function(){ if(typeof buatProyekBaru==="function") buatProyekBaru(); }); pasang("btnHapusSimpanan",function(){ if(typeof hapusSimpanan==="function") hapusSimpanan(); });
-pasang("btnGantiMode",function(){ if(typeof gantiMode==="function") gantiMode(); }); pasang("btnUkuranPlus",function(){ if(typeof ubahUkuran==="function") ubahUkuran(1); }); pasang("btnUkuranMinus",function(){ if(typeof ubahUkuran==="function") ubahUkuran(-1); }); pasang("btnLayarPenuh",function(){ if(typeof layarPenuh==="function") layarPenuh(); }); pasang("btnInstall",function(){ if(typeof installPWA==="function") installPWA(); });
-pasang("btnLayoutOtomatis",function(){ setLayout('otomatis'); }); pasang("btnLayoutHP",function(){ setLayout('hp'); }); pasang("btnLayoutLaptop",function(){ setLayout('laptop'); });
-pasang("btn1File",function(){ if(typeof gantiProyek==="function") gantiProyek('1'); }); pasang("btn5File",function(){ if(typeof gantiProyek==="function") gantiProyek('5'); });
-pasang("tabKode",function(){ tampilLayar('kode'); }); pasang("tabPreview",function(){ tampilLayar('preview'); }); pasang("tabDiskusi",function(){ tampilLayar('diskusi'); }); pasang("tabHasil",function(){ tampilLayar('hasil'); });
-pasang("btnUndo",function(){ if(typeof undoEditor==="function") undoEditor(); }); pasang("btnRedo",function(){ if(typeof redoEditor==="function") redoEditor(); }); pasang("btnCek",function(){ if(typeof cekSyntaxManual==="function") cekSyntaxManual(); }); pasang("btnPerbaikiSyntax",function(){ perbaikiSyntax(); }); pasang("btnRapikan",function(){ if(typeof rapikanKode==="function") rapikanKode(); });
-pasang("btnTemplateTugas",function(){ if(typeof pakaiTemplate5==="function") pakaiTemplate5('tugas'); }); pasang("btnTemplateKalkulator",function(){ if(typeof pakaiTemplate5==="function") pakaiTemplate5('kalkulator'); }); pasang("btnTemplateUlar",function(){ if(typeof pakaiTemplate5==="function") pakaiTemplate5('ular'); });
-pasang("btnKeBawah",function(){ scrollDiskusiPintar(true); }); pasang("btnJelaskanDiskusi",function(){ tandaiTombolDiskusi("btnJelaskanDiskusi"); if(typeof kirimDiskusiJelaskan==="function") kirimDiskusiJelaskan(); }); pasang("btn13Mesin",function(){ tandaiTombolDiskusi("btn13Mesin"); cekProyek13Mesin(); }); pasang("btnBuatKodeDiskusi",function(){ tandaiTombolDiskusi("btnBuatKodeDiskusi"); if(typeof kirimDiskusiBuatKode==="function") kirimDiskusiBuatKode(); }); pasang("btnPerbaikiKodeDiskusi",function(){ tandaiTombolDiskusi("btnPerbaikiKodeDiskusi"); let inp=document.getElementById("diskusiInput"); let teks=inp?inp.value.trim():""; if(typeof perbaikiKodeAI==="function") perbaikiKodeAI(teks); }); pasang("btnPecahKodeDiskusi",function(){ tandaiTombolDiskusi("btnPecahKodeDiskusi"); let inp=document.getElementById("diskusiInput"); let teks=inp?inp.value.trim():""; if(typeof pecahFileAI==="function") pecahFileAI(teks); else alert("Fungsi pecahFileAI belum ada di ai.js"); }); pasang("btnBaruDiskusi",function(){ tandaiTombolDiskusi("btnBaruDiskusi"); if(typeof baruDiskusi==="function") baruDiskusi(); });
-pasang("btnJelaskanErrorHasil",function(){ jelaskanError(); }); pasang("btnTanyaDiskusiError",function(){ tanyaDiskusiError(); }); pasang("btnSalinLink",function(){ if(typeof salinLink==="function") salinLink(); }); pasang("btnHapusGambar",function(){ if(typeof hapusGambar==="function") hapusGambar(); }); pasang("btnChatAI",function(){ if(typeof chatAI==="function") chatAI(); }); pasang("btnTutupKeyboard",function(){ tutupKeyboard(); }); pasang("btnJalankan",function(){ if(typeof jalankan==="function") jalankan(); }); pasang("btnJalankanAtas",function(){ if(typeof jalankan==="function") jalankan(); }); pasang("btnBawah",function(){ toggleBawah(); });
-pasang("tbUndo",function(){ if(typeof undoEditor==="function") undoEditor(); });
-pasang("tbRedo",function(){ if(typeof redoEditor==="function") redoEditor(); });
-pasang("tbCek",function(){ if(typeof cekSyntaxManual==="function") cekSyntaxManual(); });
-pasang("tbSyntax",function(){ perbaikiSyntax(); });
-pasang("tbRapikan",function(){ if(typeof rapikanKode==="function") rapikanKode(); });
-pasang("tbJalankan",function(){ if(typeof jalankan==="function") jalankan(); });
-pasang("tbLainnya",function(){ toggleBawah(); });
-pasang("tbPengaturan",function(){ toggleMenu('pengaturan'); });
-pasang("btnGaleri",function(){ document.getElementById('inputGaleri').click(); }); pasang("btnKamera",function(){ document.getElementById('inputKamera').click(); }); pasang("btnJalankanRender",function(){ if(typeof jalankanDiRender==="function") jalankanDiRender(); }); pasang("btnKeJS",function(){ if(typeof terjemahkanKe==="function") terjemahkanKe('javascript'); }); pasang("btnKePython",function(){ if(typeof terjemahkanKe==="function") terjemahkanKe('python'); }); pasang("btnTerjemahDropdown",function(){ if(typeof terjemahkanDariDropdown==="function") terjemahkanDariDropdown(); }); pasang("btnTesLokal",function(){ if(typeof tesSemuaLokal==="function") tesSemuaLokal(); }); pasang("btnTesServer",function(){ if(typeof tesSemua==="function") tesSemua(); });
-pasang("btnModelCepat",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'cepat'); }); pasang("btnModelBikin",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'bikin'); }); pasang("btnModelPintar",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'pintar'); }); pasang("btnModelGambar",function(e){ if(typeof pilihModel==="function") pilihModel(e.currentTarget,'gambar'); }); pasang("btnStopAI",function(){ if(typeof stopAI==="function") stopAI(); });
-pasang("btnSimpanVersi",function(){ if(typeof simpanCommit==="function") simpanCommit(); else alert("proyek.js belum terbaru"); }); pasang("btnRiwayat",function(){ if(typeof lihatRiwayatCommit==="function") lihatRiwayatCommit(); else alert("proyek.js belum terbaru"); }); pasang("btnCatatan",function(){ if(typeof lihatCatatan==="function") lihatCatatan(); else alert("proyek.js belum terbaru"); });
-pasang("popupBtnBatal",function(){ tutupPopupHapus(); });
-pasang("popupBtnUbah",function(){ tutupPopupHapus(); if(popupTargetJenis==="proyek"){ if(typeof gantiNamaProyek==="function") gantiNamaProyek(popupTargetId); } else { if(typeof gantiNamaFile==="function") gantiNamaFile(popupTargetId); } });
-pasang("popupBtnHapus",function(){ tutupPopupHapus(); if(popupTargetJenis==="proyek"){ if(typeof hapusProyek==="function") hapusProyek(popupTargetId); } else { if(typeof hapusFile==="function") hapusFile(popupTargetId); } });
-var popEl=document.getElementById("popupHapus"); if(popEl) popEl.addEventListener("click",function(e){ if(e.target===popEl) tutupPopupHapus(); });
-pasangEnter("chatInput",function(){ if(typeof chatAI==="function") chatAI(); }); pasangEnter("diskusiInput",function(){ kirimDiskusiSesuaiModeTerakhir(); });
-let inputBackup=document.getElementById("inputPulihkanBackup"); if(inputBackup) inputBackup.addEventListener("change",function(){ if(this.files[0]&&typeof pulihkanBackup==="function") pulihkanBackup(this.files[0]); });
-let inputGaleri=document.getElementById("inputGaleri"); if(inputGaleri) inputGaleri.addEventListener("change",function(){ if(this.files[0]&&typeof pilihGambar==="function") pilihGambar(this.files[0],'Galeri'); });
-let inputKamera=document.getElementById("inputKamera"); if(inputKamera) inputKamera.addEventListener("change",function(){ if(this.files[0]&&typeof pilihGambar==="function") pilihGambar(this.files[0],'Kamera'); });
-let codeBos=document.getElementById("codeBos"); if(codeBos){ codeBos.addEventListener("input",function(){ if(typeof onKetik==="function") onKetik(); updateNomorBaris(); }); codeBos.addEventListener("keyup",function(){ updateNomorBaris(); }); codeBos.addEventListener("click",function(){ updateNomorBaris(); }); codeBos.addEventListener("keydown",function(e){ if(e.key==="Enter"){ return; } if(typeof autoTutupKurung==="function") autoTutupKurung(e); }); }
-document.querySelectorAll('#barSimbolA button').forEach(function(btn){
-  btn.addEventListener('click', function(){
-    var code = document.getElementById('codeBos');
-    if(!code) return;
-    var sisip = btn.getAttribute('data-sisip') || '';
-    var awal = code.selectionStart || 0;
-    var akhir = code.selectionEnd || 0;
-    var teks = code.value;
-    code.value = teks.slice(0, awal) + sisip + teks.slice(akhir);
-    code.focus();
-    code.selectionStart = code.selectionEnd = awal + sisip.length;
-    if(typeof onKetik === 'function') onKetik();
-    updateNomorBaris();
-  });
-});
-setInterval(function(){
-  document.querySelectorAll('button').forEach(function(b){
-    var t=b.textContent.trim();
-    if(t==='✎' || t==='✏️' || t==='✏' || b.className.indexOf('pensil')>-1){ b.style.display='none'; }
-  });
-  document.querySelectorAll('.btn-hapus-file,.btn-hapus-proyek').forEach(function(b){
-    if(b.dataset.sudahPopup) return; b.dataset.sudahPopup='1';
-    b.addEventListener('click', function(e){
-      e.stopPropagation(); e.preventDefault();
-      var wrap=b.closest('.file-tab-wrap,.proyek-wrap');
-      var jenis=b.classList.contains('btn-hapus-proyek')?'proyek':'file';
-      var nama=wrap ? wrap.textContent.replace('✕','').replace('✖','').trim() : 'File';
-      var id=nama;
-      if(jenis==='proyek'){
-        var chip = wrap ? wrap.querySelector('[data-proyek]') : null;
-        if(chip) id = chip.getAttribute('data-proyek');
-        else {
-          var found = (window.App && App.proyek) ? App.proyek.find(function(p){ return p.nama===nama; }) : null;
-          if(found) id = found.id;
-        }
-      } else {
-        var tab = wrap ? wrap.querySelector('.tab') : null;
-        if(tab && tab.getAttribute('data-file')) id = tab.getAttribute('data-file');
-        else id = nama;
-      }
-      if(typeof bukaPopupHapus==='function') bukaPopupHapus(jenis, id, nama);
-    }, true);
-  });
-}, 500);
-loadLayout();
-updateNomorBaris();
-}
-if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",pasangSemuaTombol); } else { pasangSemuaTombol(); }
-if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js?v=3').catch(function(){}); }); }
+function encodePath(n){return n.split("/").map(function(p){return encodeURIComponent(p);}).join("/");}
+function ghSyncSemua(){var repo=document.getElementById("inpGhRepo").value.trim();var token=document.getElementById("inpGhToken").value.trim();if(!repo||!token){alert("Isi repo dan token!");return;}if(!confirm("Sync SEMUA file ke GitHub "+repo+"?")) return;setStatus("Sync...");dbAll("files").then(function(files){var j=Promise.resolve();var s=0,g=0;files.forEach(function(f){j=j.then(function(){var path=encodePath(f.nama);return fetch("https://api.github.com/repos/"+repo+"/contents/"+path,{headers:{Authorization:"Bearer "+token}}).then(function(r){return r.json();}).then(function(cj){var sha=cj.sha||undefined;var bytes=new TextEncoder().encode(f.isi||"");var bin="";bytes.forEach(function(b){bin+=String.fromCharCode(b);});return fetch("https://api.github.com/repos/"+repo+"/contents/"+path,{method:"PUT",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({message:"Sync dari M@vix V14 - "+f.nama,content:btoa(bin),sha:sha})});}).then(function(r){if(r.ok) s++;else g++;}).catch(function(){g++;});});});return j.then(function(){setStatus("Sync selesai: "+s+" berhasil, "+g+" gagal");});});}
+function ghPullRecursive(path,token,repo){path=path||"";return fetch("https://api.github.com/repos/"+repo+"/contents/"+encodePath(path),{headers:{Authorization:"Bearer "+token}}).then(function(r){return r.json();}).then(function(list){if(!Array.isArray(list)) return Promise.resolve();var j=Promise.resolve();list.forEach(function(item){if(item.type==="dir"){j=j.then(function(){return ghPullRecursive(item.path,token,repo);});}else if(item.type==="file"){j=j.then(function(){return fetch(item.download_url).then(function(r){return r.text();}).then(function(teks){return dbAll("files").then(function(all){var lama=all.find(function(x){return x.nama===item.path;});if(lama){lama.isi=teks;return dbPut("files",lama);}return dbPut("files",{nama:item.path,folder:0,isi:teks,bahasa:tebakBahasa(item.path),diubah:Date.now()});});});});}});return j;});}
+function ghPullSemua(){var repo=document.getElementById("inpGhRepo").value.trim();var token=document.getElementById("inpGhToken").value.trim();if(!repo||!token){alert("Isi repo dan token!");return;}setStatus("Pull dari GitHub...");ghPullRecursive("",token,repo).then(function(){setStatus("Pull selesai");renderFileList();}).catch(function(e){setStatus("Pull gagal: "+e.message);});}
+function monacoLang(b){if(b==="typescript") return "typescript";if(b==="css") return "css";if(b==="json") return "json";if(b==="svg") return "xml";return b;}
+function tebakBahasa(n){n=(n||"").toLowerCase();if(n.endsWith(".js")) return "javascript";if(n.endsWith(".css")) return "css";if(n.endsWith(".ts")) return "typescript";if(n.endsWith(".json")) return "json";if(n.endsWith(".svg")) return "svg";return "html";}
+function renderFileList(){return Promise.all([dbAll("files"),dbAll("folders")]).then(function(arr){var files=arr[0],folders=arr[1];var el=document.getElementById("fileList");var html="";folders.forEach(function(f){html+="<div class='folderRow'>"+esc(f.nama)+"</div>";files.filter(function(x){return x.folder===f.id;}).forEach(function(file){html+="<div class='fileRow "+(file.id===fileAktifId?"aktif":"")+"' data-file='"+file.id+"'>"+esc(file.nama)+"</div>";});});var tanpa=files.filter(function(x){return !x.folder;});html+="<div class='folderRow'>Tanpa Folder</div>";tanpa.forEach(function(file){html+="<div class='fileRow "+(file.id===fileAktifId?"aktif":"")+"' data-file='"+file.id+"'>"+esc(file.nama)+"</div>";});el.innerHTML=html;});}
+function bukaFile(id){if(fileAktifId&&editor&&adaPerubahan) simpan(false);dbGet("files",id).then(function(f){if(!f) return;fileAktifId=id;bahasa=f.bahasa||tebakBahasa(f.nama);adaPerubahan=false;if(editor){var old=editor.getModel();var model=monaco.editor.createModel(f.isi||"",monacoLang(bahasa));editor.setModel(model);if(old) old.dispose();}document.querySelectorAll(".tabs button[data-lang]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-lang")===bahasa);});setStatus("Buka: "+f.nama);renderFileList();updateBreadcrumb();});}
+function simpan(tampil){if(!editor) return Promise.resolve();if(!fileAktifId) return Promise.resolve();adaPerubahan=true;return dbGet("files",fileAktifId).then(function(f){if(!f) return;var isiBaru=editor.getValue();if(f.isi!==isiBaru) simpanHistory(fileAktifId,f.isi||"");f.isi=isiBaru;f.diubah=Date.now();return dbPut("files",f);}).then(function(){if(tampil!==false) setStatus("Tersimpan");adaPerubahan=false;});}
+function gantiBahasa(l){bahasa=l;if(editor){var isi=editor.getValue();var old=editor.getModel();var model=monaco.editor.createModel(isi,monacoLang(bahasa));editor.setModel(model);if(old) old.dispose();}document.querySelectorAll(".tabs button[data-lang]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-lang")===l);});if(fileAktifId) dbGet("files",fileAktifId).then(function(f){if(f){f.bahasa=l;dbPut("files",f);}});updateBreadcrumb();}
+function sisipTeks(t){if(!editor) return;var sel=editor.getSelection();var pos=sel?sel.getStartPosition():editor.getPosition();var peta={"()":1,"{}":1,"[]":1,'""':1};editor.executeEdits("",[{range:new monaco.Range(pos.lineNumber,pos.column,pos.lineNumber,pos.column),text:t}]);if(peta[t]) editor.setPosition({lineNumber:pos.lineNumber,column:pos.column+1});editor.focus();}
+require.config({paths:{vs:"https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs"}});
+require(["vs/editor/editor.main"],function(){editor=monaco.editor.create(document.getElementById("editor"),{value:"<!-- M@vix V14 -->\n<h1>Halo, ini M@vix V14</h1>\n<p>1. Isi API Key + Link Render\n2. Klik Import Folder\n3. Klik Jalan Otomatis Sampai Bersih</p>",language:"html",theme:"vs-dark",fontSize:15,minimap:{enabled:false},wordWrap:"on",automaticLayout:true});editor.onDidChangeModelContent(function(){adaPerubahan=true;updateBreadcrumb();});editor.onDidChangeCursorPosition(function(){updateBreadcrumb();});dbAll("files").then(function(files){if(files.length===0){return dbPut("folders",{nama:"bos"}).then(function(fid){return dbPut("files",{nama:"index.html",folder:fid,isi:"<h1>Halo Aplikasi</h1>",bahasa:"html",diubah:Date.now()});});}}).then(function(){return renderFileList();}).then(function(){return dbAll("files");}).then(function(all){if(all.length) bukaFile(all[0].id);});});
+document.addEventListener("click",function(e){var f=e.target.closest("[data-file]");if(f){bukaFile(parseInt(f.getAttribute("data-file")));return;}});
+document.getElementById("btnJalan").addEventListener("click",jalankanBetulan);
+document.getElementById("btnTutupPreview").addEventListener("click",function(){document.getElementById("previewBox").style.display="none";});
+document.getElementById("btnAutoLoop").addEventListener("click",jalanOtomatisSampaiBersih);
+document.getElementById("btnGhSync").addEventListener("click",ghSyncSemua);
+document.getElementById("btnGhPull").addEventListener("click",ghPullSemua);
+document.getElementById("btnSimpan").addEventListener("click",function(){simpan(true);});
+document.getElementById("btnFileBaru").addEventListener("click",function(){var n=prompt("Nama file:");if(!n) return;dbPut("files",{nama:n,folder:0,isi:"",bahasa:tebakBahasa(n),diubah:Date.now()}).then(function(id){renderFileList();bukaFile(id);});});
+document.getElementById("btnFolderBaru").addEventListener("click",function(){var n=prompt("Nama folder:");if(!n) return;dbPut("folders",{nama:n}).then(renderFileList);});
+document.getElementById("btnImportFolder").addEventListener("click",function(){document.getElementById("importFolderInput").click();});
+document.getElementById("importFolderInput").addEventListener("change",function(ev){if(ev.target.files.length) importFolderManual(ev.target.files);ev.target.value="";});
+document.getElementById("btnCari").addEventListener("click",function(){if(editor) editor.getAction("actions.find").run();});
+document.querySelectorAll("#quickBar button[data-sisip]").forEach(function(btn){btn.addEventListener("click",function(){sisipTeks(btn.getAttribute("data-sisip"));});});
+document.querySelectorAll(".tabs button[data-lang]").forEach(function(btn){btn.addEventListener("click",function(){gantiBahasa(btn.getAttribute("data-lang"));});});
+document.getElementById("btnFokus").addEventListener("click",function(){var on=document.body.classList.toggle("fokus");this.textContent=on?"Keluar Fokus":"Fokus";setStatus(on?"Mode Fokus aktif":"Mode Fokus mati");});
+document.getElementById("btnSiangMalam").addEventListener("click",function(){var siang=document.body.classList.toggle("siang");this.textContent=siang?"🌙 Malam":"☀️ Siang";if(editor) monaco.editor.setTheme(siang?"vs":"vs-dark");setStatus(siang?"Mode Siang":"Mode Malam");});
+document.getElementById("btnHistory").addEventListener("click",function(){if(!fileAktifId){alert("Buka file dulu");return;}dbAll("history").then(function(all){var milik=all.filter(function(x){return x.fileId===fileAktifId;}).sort(function(a,b){return b.waktu-a.waktu;});var list=document.getElementById("historyList");if(!milik.length) list.innerHTML="<p>Belum ada history.</p>";else list.innerHTML=milik.map(function(h){return "<div class='historyItem' data-his='"+h.id+"'>"+new Date(h.waktu).toLocaleString("id-ID")+" - "+esc((h.isi||"").slice(0,80))+"...</div>";}).join("");document.getElementById("historyBox").style.display="flex";list.querySelectorAll(".historyItem").forEach(function(item){item.addEventListener("click",function(){var id=parseInt(item.getAttribute("data-his"));dbGet("history",id).then(function(h){if(h&&editor){if(confirm("Kembalikan ke versi ini?")){editor.setValue(h.isi||"");setStatus("Dikembalikan");document.getElementById("historyBox").style.display="none";}}});});});});});
+document.getElementById("btnTutupHistory").addEventListener("click",function(){document.getElementById("historyBox").style.display="none";});
+document.getElementById("btnTutupLaporan").addEventListener("click",function(){document.getElementById("laporanBox").style.display="none";});
+document.getElementById("hasilBtn").addEventListener("click",function(){if(lastPreviewUrl) document.getElementById("previewBox").style.display="flex";else jalankanBetulan();});
 </script>
-<script src="https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js"></script>
-<script src="state.js"></script>
-<script src="kamus.js"></script>
-<script src="error.js"></script>
-<script src="cekantarfile.js"></script>
-<script src="formatter.js"></script>
-<script src="app.js"></script>
-<script src="proyek.js"></script>
-<script src="ai.js"></script>
-<script src="test.js?v=9"></script>
 </body>
 </html>
