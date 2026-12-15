@@ -2,220 +2,771 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1E1A17">
 <title>M@vix - V14 - Warna Asal - Siang Malam</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui;background:#1E1A17;color:#D8D3C3;height:100vh;display:flex;flex-direction:column}
+body{margin:0;font-family:system-ui;background:#1E1A17;color:#D8D3C3;height:100vh;display:flex;flex-direction:column;overflow:hidden}
 body.siang{background:#F2EDE3;color:#2A241E}
-header{padding:10px 14px;background:#171412;display:flex;justify-content:space-between;align-items:center}
-body.siang header{background:#E8DFCE}
-header b{font-size:16px}
-header span{font-size:11px;background:#8A7A5A;color:#1E1A17;padding:4px 8px;border-radius:20px}
+body.siang{--bg:#F2EDE3;--text:#2A241E;--header:#E8DFCE;--sidebar:#E8DFCE;--border:#D8CDB8;--btn:#D8CDB8;--btn-text:#2A241E;--active:#FFF;--active-text:#2A241E;--quick:#E8DFCE;--quick-btn:#D8CDB8;--quick-btn-text:#2A241E}
+body:not(.siang){--bg:#1E1A17;--text:#D8D3C3;--header:#171412;--sidebar:#171412;--border:#3A332D;--btn:#3A332D;--btn-text:#fff;--active:#1E1E1E;--active-text:#FFF;--quick:#25201C;--quick-btn:#3A332D;--quick-btn-text:#E8E0D0}
+
+header{padding:10px 14px;background:var(--header);display:flex;justify-content:space-between;align-items:center;gap:8px}
+header b{font-size:16px;white-space:nowrap}
+header span{font-size:11px;background:#8A7A5A;color:#1E1A17;padding:4px 8px;border-radius:20px;white-space:nowrap}
+
 .tabs{display:flex;gap:6px;padding:8px 12px 0;flex-wrap:wrap}
-.tabs button{padding:8px 14px;border:0;border-radius:10px 10px 0 0;background:#2A2521;color:#C9C0AF;cursor:pointer}
-body.siang .tabs button{background:#D8CDB8;color:#2A241E}
-.tabs button.active{background:#1E1E1E;color:#FFF}
-body.siang .tabs button.active{background:#FFF;color:#2A241E}
-#breadcrumb{padding:6px 12px;background:#25201C;font-size:12px;color:#A99F8D}
-body.siang #breadcrumb{background:#E8DFCE;color:#6A5F4D}
-#quickBar{display:flex;gap:6px;padding:6px 12px;background:#25201C;flex-wrap:wrap}
-body.siang #quickBar{background:#E8DFCE}
-#quickBar button{padding:7px 11px;background:#3A332D;color:#E8E0D0;border-radius:8px;font-size:14px}
-body.siang #quickBar button{background:#D8CDB8;color:#2A241E}
-#mainRow{flex:1;display:flex;min-height:0}
-#sidebar{width:220px;background:#171412;border-right:1px solid #3A332D;display:flex;flex-direction:column;overflow:hidden}
-body.siang #sidebar{background:#E8DFCE;border-color:#D8CDB8}
+.tabs button{padding:8px 14px;border:0;border-radius:10px 10px 0 0;background:var(--btn);color:var(--btn-text);cursor:pointer;font-size:13px}
+.tabs button.active{background:var(--active);color:var(--active-text);font-weight:700}
+
+#breadcrumb{padding:6px 12px;background:var(--quick);font-size:12px;color:#A99F8D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.siang #breadcrumb{color:#6A5F4D}
+
+#quickBar{display:flex;gap:6px;padding:6px 12px;background:var(--quick);flex-wrap:wrap}
+#quickBar button{padding:7px 11px;background:var(--quick-btn);color:var(--quick-btn-text);border-radius:8px;font-size:14px;border:0;cursor:pointer}
+
+#mainRow{flex:1;display:flex;min-height:0;position:relative}
+#sidebar{width:220px;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;position:relative;z-index:50}
 #sidebarHead{padding:10px;display:flex;gap:6px;flex-wrap:wrap}
-#sidebarHead button{padding:8px 10px;font-size:12px;background:#3A332D;color:#fff}
-body.siang #sidebarHead button{background:#D8CDB8;color:#2A241E}
+#sidebarHead button{padding:8px 10px;font-size:12px;background:var(--btn);color:var(--btn-text);border:0;border-radius:6px;cursor:pointer}
 #fileList{flex:1;overflow:auto;padding:6px 8px}
-.folderRow{padding:7px 8px;background:#2A2521;border-radius:8px;margin:4px 0;font-size:13px;font-weight:700;cursor:pointer}
-body.siang .folderRow{background:#D8CDB8}
-.fileRow{padding:7px 8px 7px 26px;border-radius:8px;margin:2px 0;font-size:13px;cursor:pointer}
+.folderRow{padding:7px 8px;background:var(--btn);border-radius:8px;margin:4px 0;font-size:13px;font-weight:700;cursor:pointer;color:var(--btn-text)}
+.fileRow{padding:7px 8px 7px 26px;border-radius:8px;margin:2px 0;font-size:13px;cursor:pointer;color:var(--text)}
 .fileRow.aktif{background:#7A6A4F;color:#fff;font-weight:700}
-#editor{flex:1;border:1px solid #3A332D;min-height:0}
-.bar{padding:10px 12px;background:#171412;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-body.siang .bar{background:#E8DFCE}
-button{padding:11px 16px;border:0;border-radius:10px;background:#3A332D;color:#fff;cursor:pointer}
-body.siang button{background:#D8CDB8;color:#2A241E}
-button.autoloop{background:#7A6A4F;font-weight:700;border:2px solid #fff}
-body.siang button.autoloop{background:#7A6A4F;color:#fff}
+
+#editor{flex:1;border:1px solid var(--border);min-height:0}
+
+.bar{padding:10px 12px;background:var(--header);display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--border)}
+button{padding:11px 16px;border:0;border-radius:10px;background:var(--btn);color:var(--btn-text);cursor:pointer;font-size:14px}
+button.autoloop{background:#7A6A4F;font-weight:700;border:2px solid #fff;color:#fff}
 button.run{border:1px solid #8A9A7A;background:#1E1E1E;color:#A8C08A}
 body.siang button.run{background:#fff;color:#5A6A4A}
-#status{font-size:13px;color:#A99F8D}
+#status{font-size:13px;color:#A99F8D;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.siang #status{color:#6A5F4D}
+
 #hasilBtn{display:none;margin:8px 12px;padding:12px;background:#7A6A4F;color:#fff;font-weight:700;border-radius:12px;text-align:center;cursor:pointer}
-#previewBox{display:none;position:fixed;inset:0;background:#1E1A17;z-index:10000;flex-direction:column}
-#previewHead{padding:12px;background:#171412;display:flex;gap:8px;align-items:center}
+
+#previewBox{display:none;position:fixed;inset:0;background:var(--bg);z-index:10000;flex-direction:column}
+#previewHead{padding:12px;background:var(--header);display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--border)}
 #previewFrame{flex:1;width:100%;border:0;background:#fff}
-#settingBar{display:flex;gap:6px;padding:6px 12px;background:#25201C;flex-wrap:wrap}
-body.siang #settingBar{background:#E8DFCE}
-#settingBar input{padding:8px;border-radius:8px;border:0;background:#171412;color:#fff;flex:1;min-width:160px}
-body.siang #settingBar input{background:#fff;color:#2A241E}
-#historyBox,#laporanBox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10001;align-items:center;justify-content:center}
-#historyInner,#laporanInner{background:#1E1A17;padding:16px;border-radius:12px;width:min(700px,92vw);max-height:80vh;overflow:auto;white-space:pre-wrap;font-size:13px}
-body.siang #historyInner,body.siang #laporanInner{background:#FFF;color:#2A241E}
-.historyItem{padding:10px;background:#2A2521;border-radius:8px;margin:6px 0;cursor:pointer;font-size:13px}
-body.fokus #sidebar, body.fokus .tabs, body.fokus #quickBar, body.fokus #settingBar, body.fokus #breadcrumb{display:none}
+
+#settingBar{display:flex;gap:6px;padding:6px 12px;background:var(--quick);flex-wrap:wrap}
+#settingBar input{padding:8px;border-radius:8px;border:0;background:var(--sidebar);color:var(--text);flex:1;min-width:160px;font-size:13px}
+
+#historyBox,#laporanBox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:10001;align-items:center;justify-content:center;padding:16px}
+#historyInner,#laporanInner{background:var(--sidebar);color:var(--text);padding:16px;border-radius:12px;width:min(700px,95vw);max-height:85vh;overflow:auto;white-space:pre-wrap;font-size:13px;word-break:break-word;overflow-x:auto;border:1px solid var(--border)}
+.historyItem{padding:10px;background:var(--btn);border-radius:8px;margin:6px 0;cursor:pointer;font-size:13px;color:var(--btn-text)}
+
+body.fokus #sidebar, body.fokus .tabs, body.fokus #quickBar, body.fokus #settingBar, body.fokus #breadcrumb{display:none !important}
+
+/* PERBAIKAN UX HP: Sidebar jadi overlay di layar kecil */
+#btnMobileMenu { display: none; }
+@media (max-width: 768px) {
+  #btnMobileMenu { display: block; }
+  #sidebar { position: fixed; left: -220px; top: 0; bottom: 0; width: 85vw; max-width: 280px; transition: left 0.3s ease; box-shadow: 2px 0 10px rgba(0,0,0,0.5); }
+  #sidebar.buka { left: 0; }
+  #overlaySidebar { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 40; }
+  #overlaySidebar.buka { display: block; }
+  .tabs button { padding: 6px 10px; font-size: 12px; }
+  button { padding: 10px 12px; font-size: 13px; }
+}
 </style>
 </head>
 <body>
-<header><b>M@vix - V14</b><span>MUSE EMBER + NEMOTRON + PLAYWRIGHT</span></header>
+<header>
+  <div style="display:flex;align-items:center;gap:8px">
+    <button id="btnMobileMenu" style="padding:6px 10px;background:transparent;border:1px solid var(--border);color:var(--text)">☰</button>
+    <b>M@vix - V14</b>
+  </div>
+  <span>MUSE EMBER + NEMOTRON + PLAYWRIGHT</span>
+</header>
+
 <div id="settingBar">
-<input id="inpApiKey" placeholder="API Key OpenRouter: sk-or-v1-..." type="password">
-<input id="inpRenderBaru" placeholder="Link Render baru: https://mavix-playwright.onrender.com">
-<input id="inpGhRepo" placeholder="GitHub repo: owner/nama-repo">
-<input id="inpGhToken" placeholder="GitHub Token ghp_..." type="password">
-<button id="btnSiangMalam" style="background:#7A6A4F;font-weight:700;flex:0">🌙 Malam / ☀️ Siang</button>
+  <input id="inpApiKey" placeholder="API Key OpenRouter: sk-or-v1-..." type="password">
+  <input id="inpRenderBaru" placeholder="Link Render baru: https://..." style="flex:2">
+  <input id="inpGhRepo" placeholder="GitHub: owner/repo">
+  <input id="inpGhToken" placeholder="GitHub Token: ghp_..." type="password">
+  <button id="btnSiangMalam" style="background:#7A6A4F;font-weight:700;flex:0;color:#fff">🌙/☀️</button>
 </div>
+
 <div class="tabs">
-<button class="active" data-lang="html">HTML</button>
-<button data-lang="css">CSS</button>
-<button data-lang="javascript">JS</button>
-<button data-lang="typescript">TypeScript</button>
-<button data-lang="json">JSON</button>
-<button data-lang="svg">SVG</button>
-<button id="btnFokus" style="margin-left:auto;background:#7A6A4F;font-weight:700">Fokus</button>
+  <button class="active" data-lang="html">HTML</button>
+  <button data-lang="css">CSS</button>
+  <button data-lang="javascript">JS</button>
+  <button data-lang="typescript">TS</button>
+  <button data-lang="json">JSON</button>
+  <button data-lang="svg">SVG</button>
+  <button id="btnFokus" style="margin-left:auto;background:#7A6A4F;font-weight:700;color:#fff">Fokus</button>
 </div>
+
 <div id="breadcrumb">Baris 1 - file -</div>
+
 <div id="quickBar">
-<button data-sisip="()"> ( ) </button>
-<button data-sisip="{}"> { } </button>
-<button data-sisip="[]"> [ ] </button>
-<button data-sisip='""'> " " </button>
-<button data-sisip=";"> ; </button>
-<button data-sisip="="> = </button>
-<button id="btnCari">Cari</button>
+  <button data-sisip="()"> ( ) </button>
+  <button data-sisip="{}"> { } </button>
+  <button data-sisip="[]"> [ ] </button>
+  <button data-sisip='""'> " " </button>
+  <button data-sisip=";"> ; </button>
+  <button data-sisip="="> = </button>
+  <button id="btnCari">Cari</button>
 </div>
+
 <div id="mainRow">
-<div id="sidebar">
-<div id="sidebarHead">
-<button id="btnFileBaru" style="background:#7A6A4F;font-weight:700">+ File</button>
-<button id="btnFolderBaru" style="background:#7A6A4F;font-weight:700">+ Folder</button>
-<button id="btnImportFolder" style="background:#e8590c;font-weight:700;width:100%">📁 Import Folder & Scan Otomatis</button>
-<input type="file" id="importFolderInput" webkitdirectory multiple style="display:none">
+  <div id="overlaySidebar"></div>
+  <div id="sidebar">
+    <div id="sidebarHead">
+      <button id="btnFileBaru" style="background:#7A6A4F;color:#fff;font-weight:700">+ File</button>
+      <button id="btnFolderBaru" style="background:#7A6A4F;color:#fff;font-weight:700">+ Folder</button>
+      <button id="btnImportFolder" style="background:#e8590c;color:#fff;font-weight:700;width:100%">📁 Import & Scan</button>
+      <input type="file" id="importFolderInput" webkitdirectory multiple style="display:none">
+    </div>
+    <div id="fileList">Memuat file...</div>
+  </div>
+  <div id="editor"></div>
 </div>
-<div id="fileList">Memuat file...</div>
-</div>
-<div id="editor"></div>
-</div>
+
 <div class="bar">
-<button id="btnSimpan">Simpan</button>
-<button id="btnHistory" style="background:#5A6A8A;font-weight:700">History</button>
-<button class="run" id="btnJalan">▶ Jalankan Betulan</button>
-<button class="autoloop" id="btnAutoLoop">🔄 Jalan Otomatis Sampai Bersih (Nemotron + Playwright + Muse Ember)</button>
-<button id="btnGhSync" style="background:#1f883d">⬆ Sync GitHub</button>
-<button id="btnGhPull" style="background:#24292f">⬇ Pull GitHub</button>
-<span id="status">Siap ngetik...</span>
+  <button id="btnSimpan">Simpan</button>
+  <button id="btnHistory" style="background:#5A6A8A;color:#fff;font-weight:700">History</button>
+  <button class="run" id="btnJalan">▶ Jalan</button>
+  <button class="autoloop" id="btnAutoLoop">🔄 Auto Loop Bersih</button>
+  <button id="btnGhSync" style="background:#1f883d;color:#fff">⬆ Sync</button>
+  <button id="btnGhPull" style="background:#24292f;color:#fff">⬇ Pull</button>
+  <span id="status">Siap ngetik...</span>
 </div>
+
 <div id="hasilBtn">Lihat Hasil - Klik untuk buka Preview terakhir</div>
-<div id="previewBox"><div id="previewHead"><button id="btnTutupPreview" style="background:#7A6A4F;font-weight:700">Kembali</button><b>Jalankan Betulan - Preview</b><span id="previewStatus" style="font-size:12px;color:#A99F8D"></span></div><iframe id="previewFrame"></iframe></div>
-<div id="historyBox"><div id="historyInner"><h3>History File Ini</h3><div id="historyList"></div><button id="btnTutupHistory" style="margin-top:10px">Tutup</button></div></div>
-<div id="laporanBox"><div id="laporanInner"><h3 id="laporanJudul">Laporan</h3><div id="laporanIsi"></div><button id="btnTutupLaporan" style="margin-top:12px">Tutup</button></div></div>
+
+<div id="previewBox">
+  <div id="previewHead">
+    <button id="btnTutupPreview" style="background:#7A6A4F;color:#fff;font-weight:700">Kembali</button>
+    <b>Preview</b>
+    <span id="previewStatus" style="font-size:12px;color:#A99F8D;margin-left:auto"></span>
+  </div>
+  <iframe id="previewFrame"></iframe>
+</div>
+
+<div id="historyBox">
+  <div id="historyInner">
+    <h3 style="margin-top:0">History File Ini</h3>
+    <div id="historyList"></div>
+    <button id="btnTutupHistory" style="margin-top:10px;width:100%">Tutup</button>
+  </div>
+</div>
+
+<div id="laporanBox">
+  <div id="laporanInner">
+    <h3 id="laporanJudul" style="margin-top:0">Laporan</h3>
+    <div id="laporanIsi"></div>
+    <button id="btnTutupLaporan" style="margin-top:12px;width:100%">Tutup</button>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
 <script>
 var MODEL_MUSE_EMBER="meta/muse-ember-1.1:free";
 var MODEL_NEMOTRON="nvidia/nemotron-3-ultra-550b-a55b:free";
 var bahasa="html",editor=null,fileAktifId=null,adaPerubahan=false,lastPreviewUrl="",gabunganTerakhir="";
+
 function getRenderUrl(){return document.getElementById("inpRenderBaru").value.trim().replace(/\/$/,"");}
 function setStatus(t){document.getElementById("status").textContent=t;}
 function getApiKey(){return document.getElementById("inpApiKey").value.trim();}
 function esc(s){return String(s||"").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
-function updateBreadcrumb(){var pos=editor?editor.getPosition():null;dbGet("files",fileAktifId).then(function(f){var nama=f?f.nama:"-";document.getElementById("breadcrumb").textContent="Baris "+(pos?pos.lineNumber:1)+" - file "+nama+" - "+bahasa;}).catch(function(){});}
-function tampilLaporan(j,t){document.getElementById("laporanJudul").textContent=j;document.getElementById("laporanIsi").textContent=t;document.getElementById("laporanBox").style.display="flex";}
+
+// PERBAIKAN BUG #1: UTF-8 to Base64 yang aman untuk GitHub Sync
+function utf8ToBase64(str) {
+  try {
+    return btoa(unescape(encodeURIComponent(str || "")));
+  } catch(e) {
+    console.error("Base64 error", e);
+    return btoa(str || "");
+  }
+}
+
+function updateBreadcrumb(){
+  var pos=editor?editor.getPosition():null;
+  dbGet("files",fileAktifId).then(function(f){
+    var nama=f?f.nama:"-";
+    document.getElementById("breadcrumb").textContent="Baris "+(pos?pos.lineNumber:1)+" - "+nama+" ("+bahasa+")";
+  }).catch(function(){});
+}
+
+function tampilLaporan(j,t){
+  document.getElementById("laporanJudul").textContent=j;
+  document.getElementById("laporanIsi").textContent=t;
+  document.getElementById("laporanBox").style.display="flex";
+}
+
 var dbPromise=null;
-function bukaDB(){if(dbPromise) return dbPromise;dbPromise=new Promise(function(res,rej){var req=indexedDB.open("mavix-db",4);req.onupgradeneeded=function(){var db=req.result;if(!db.objectStoreNames.contains("files")) db.createObjectStore("files",{keyPath:"id",autoIncrement:true});if(!db.objectStoreNames.contains("folders")) db.createObjectStore("folders",{keyPath:"id",autoIncrement:true});if(!db.objectStoreNames.contains("history")){var h=db.createObjectStore("history",{keyPath:"id",autoIncrement:true});h.createIndex("byFile","fileId",{});}if(!db.objectStoreNames.contains("ingatan")) db.createObjectStore("ingatan",{keyPath:"id",autoIncrement:true});};req.onsuccess=function(){res(req.result);};req.onerror=function(){rej(req.error);};});return dbPromise;}
+function bukaDB(){
+  if(dbPromise) return dbPromise;
+  dbPromise=new Promise(function(res,rej){
+    var req=indexedDB.open("mavix-db",4);
+    req.onupgradeneeded=function(){
+      var db=req.result;
+      if(!db.objectStoreNames.contains("files")) db.createObjectStore("files",{keyPath:"id",autoIncrement:true});
+      if(!db.objectStoreNames.contains("folders")) db.createObjectStore("folders",{keyPath:"id",autoIncrement:true});
+      if(!db.objectStoreNames.contains("history")){
+        var h=db.createObjectStore("history",{keyPath:"id",autoIncrement:true});
+        h.createIndex("byFile","fileId",{});
+      }
+      if(!db.objectStoreNames.contains("ingatan")) db.createObjectStore("ingatan",{keyPath:"id",autoIncrement:true});
+    };
+    req.onsuccess=function(){res(req.result);};
+    req.onerror=function(){rej(req.error);};
+  });
+  return dbPromise;
+}
+
 function dbAll(s){return bukaDB().then(function(db){return new Promise(function(res,rej){var r=db.transaction(s,"readonly").objectStore(s).getAll();r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});});}
 function dbPut(s,o){return bukaDB().then(function(db){return new Promise(function(res,rej){var r=db.transaction(s,"readwrite").objectStore(s).put(o);r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});});}
 function dbDelete(s,id){return bukaDB().then(function(db){return new Promise(function(res,rej){var r=db.transaction(s,"readwrite").objectStore(s).delete(id);r.onsuccess=function(){res();};r.onerror=function(){rej(r.error);};});});}
 function dbGet(s,id){return bukaDB().then(function(db){return new Promise(function(res,rej){var r=db.transaction(s,"readonly").objectStore(s).get(id);r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});});}
+
 function simpanHistory(id,isi){return dbPut("history",{fileId:id,isi:isi,waktu:Date.now()});}
 function gabungSemuaFile(files){var o="";files.forEach(function(f){o+="\n\n=== FILE: "+f.nama+" ===\n"+(f.isi||"");});return o;}
+
 async function importFolderManual(fileList){
-var files=Array.from(fileList).filter(function(f){var p=f.webkitRelativePath||f.name;if(p.indexOf("/.git/")!==-1) return false;if(p.indexOf("node_modules")!==-1) return false;if(p.match(/\.(png|jpg|jpeg|gif|mp4|zip|pdf)$/i)) return false;return true;});
-if(!files.length){alert("Folder kosong");return;}
-setStatus("Scan folder... "+files.length+" file...");var count=0;
-for(var i=0;i<files.length;i++){var f=files[i];var isi=await f.text();var path=f.webkitRelativePath||f.name;var lama=(await dbAll("files")).find(function(x){return x.nama===path;});if(lama){lama.isi=isi;await dbPut("files",lama);}else{await dbPut("files",{nama:path,folder:0,isi:isi,bahasa:tebakBahasa(path),diubah:Date.now()});}count++;}
-await renderFileList();var all=await dbAll("files");gabunganTerakhir=gabungSemuaFile(all);setStatus("Import selesai: "+count+" file. Total "+all.length+" file.");alert("Import Selesai\nFile baru: "+count+"\nTotal: "+all.length+" file\n\nKlik Jalan Otomatis Sampai Bersih.");
+  var files=Array.from(fileList).filter(function(f){
+    var p=f.webkitRelativePath||f.name;
+    if(p.indexOf("/.git/")!==-1) return false;
+    if(p.indexOf("node_modules")!==-1) return false;
+    if(p.match(/\.(png|jpg|jpeg|gif|mp4|zip|pdf|exe)$/i)) return false;
+    return true;
+  });
+  if(!files.length){alert("Folder kosong atau semua file di-filter.");return;}
+  setStatus("Scan folder... "+files.length+" file...");
+  var count=0;
+  for(var i=0;i<files.length;i++){
+    var f=files[i];
+    var isi=await f.text();
+    var path=f.webkitRelativePath||f.name;
+    var lama=(await dbAll("files")).find(function(x){return x.nama===path;});
+    if(lama){
+      lama.isi=isi;
+      await dbPut("files",lama);
+    }else{
+      await dbPut("files",{nama:path,folder:0,isi:isi,bahasa:tebakBahasa(path),diubah:Date.now()});
+    }
+    count++;
+    if(i%10===0) setStatus("Memproses... "+i+"/"+files.length); // UX: Progress indicator
+  }
+  await renderFileList();
+  var all=await dbAll("files");
+  gabunganTerakhir=gabungSemuaFile(all);
+  setStatus("Import selesai: "+count+" file. Total "+all.length+" file.");
+  alert("Import Selesai\nFile baru: "+count+"\nTotal: "+all.length+" file\n\nKlik 'Auto Loop Bersih' untuk mulai.");
 }
+
 function panggilOpenRouter(model,sys,user){
-var key=getApiKey();if(!key){alert("Isi dulu API Key OpenRouter!");return Promise.reject(new Error("No key"));}
-return fetch("https://openrouter.ai/api/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key,"HTTP-Referer":"https://mavix.app","X-Title":"M@vix V14"},body:JSON.stringify({model:model,messages:[{role:"system",content:sys},{role:"user",content:user}]})}).then(function(r){return r.json();}).then(function(d){if(d.error) throw new Error(d.error.message);var h=d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content;if(!h) throw new Error("AI tidak jawab");return h;});
+  var key=getApiKey();
+  if(!key){alert("Isi dulu API Key OpenRouter di pengaturan atas!");return Promise.reject(new Error("No key"));}
+  return fetch("https://openrouter.ai/api/v1/chat/completions",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+key,"HTTP-Referer":"https://mavix.app","X-Title":"M@vix V14"},
+    body:JSON.stringify({model:model,messages:[{role:"system",content:sys},{role:"user",content:user}]})
+  }).then(function(r){
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return r.json();
+  }).then(function(d){
+    if(d.error) throw new Error(d.error.message);
+    var h=d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content;
+    if(!h) throw new Error("AI tidak memberikan jawaban");
+    return h;
+  });
 }
+
 function jalankanBetulan(){
-if(!editor) return;var kode=editor.getValue();
-dbAll("files").then(function(files){var css="",js="";files.forEach(function(f){if(f.nama&&f.nama.endsWith(".css")) css+=(f.isi||"")+"\n";if(f.nama&&f.nama.endsWith(".js")) js+=(f.isi||"")+"\n";});var htmlFull="";
-if(bahasa==="html"){htmlFull=kode;if(css){if(htmlFull.indexOf("</head>")!==-1) htmlFull=htmlFull.replace("</head>","<style>"+css+"</style></head>");else htmlFull="<style>"+css+"</style>"+htmlFull;}if(js){if(htmlFull.indexOf("</body>")!==-1) htmlFull=htmlFull.replace("</body>","<script>"+js+"<\/script></body>");else htmlFull=htmlFull+"<script>"+js+"<\/script>";}var penangkap="<script>window.addEventListener('error',function(e){var d=document.createElement('div');d.style.cssText='background:#7f1d1d;color:#fff;padding:10px;position:fixed;bottom:0;left:0;right:0;z-index:99999;font-size:13px';d.textContent='ERROR: '+e.message;document.body.appendChild(d);});<\/script>";if(htmlFull.indexOf("</body>")!==-1) htmlFull=htmlFull.replace("</body>",penangkap+"</body>");else htmlFull+=penangkap;}
-else if(bahasa==="css"){htmlFull="<style>"+kode+"</style><h1>Preview CSS</h1>";}
-else if(bahasa==="javascript"){htmlFull="<h1>Output JS</h1><pre id='out'></pre><script>try{"+kode+"}catch(e){document.getElementById('out').textContent='ERROR: '+e.message;}"+"</scr"+"ipt>";}
-else if(bahasa==="json"){try{JSON.parse(kode);htmlFull="<pre>JSON Valid</pre><pre>"+esc(kode)+"</pre>";}catch(e){htmlFull="<pre>JSON Error: "+esc(e.message)+"</pre>";}}
-else{htmlFull="<pre>"+esc(kode)+"</pre>";}
-if(lastPreviewUrl) URL.revokeObjectURL(lastPreviewUrl);var blob=new Blob([htmlFull],{type:"text/html"});lastPreviewUrl=URL.createObjectURL(blob);document.getElementById("previewFrame").src=lastPreviewUrl;document.getElementById("previewBox").style.display="flex";document.getElementById("hasilBtn").style.display="block";setStatus("Jalankan Betulan - Jalan");});
+  if(!editor) return;
+  var kode=editor.getValue();
+  dbAll("files").then(function(files){
+    var css="",js="";
+    files.forEach(function(f){
+      if(f.nama&&f.nama.endsWith(".css")) css+=(f.isi||"")+"\n";
+      if(f.nama&&f.nama.endsWith(".js")) js+=(f.isi||"")+"\n";
+    });
+    var htmlFull="";
+    if(bahasa==="html"){
+      htmlFull=kode;
+      if(css){
+        if(htmlFull.indexOf("</head>")!==-1) htmlFull=htmlFull.replace("</head>","<style>"+css+"</style></head>");
+        else htmlFull="<style>"+css+"</style>"+htmlFull;
+      }
+      if(js){
+        if(htmlFull.indexOf("</body>")!==-1) htmlFull=htmlFull.replace("</body>","<script>"+js+"<\/script></body>");
+        else htmlFull=htmlFull+"<script>"+js+"<\/script>";
+      }
+      var penangkap="<script>window.addEventListener('error',function(e){var d=document.createElement('div');d.style.cssText='background:#7f1d1d;color:#fff;padding:10px;position:fixed;bottom:0;left:0;right:0;z-index:99999;font-size:13px';d.textContent='ERROR: '+e.message;document.body.appendChild(d);});<\/script>";
+      if(htmlFull.indexOf("</body>")!==-1) htmlFull=htmlFull.replace("</body>",penangkap+"</body>");
+      else htmlFull+=penangkap;
+    } else if(bahasa==="css"){
+      htmlFull="<style>"+kode+"</style><h1>Preview CSS</h1>";
+    } else if(bahasa==="javascript"){
+      htmlFull="<h1>Output JS</h1><pre id='out' style='padding:10px;background:#f4f4f4'></pre><script>try{"+kode+"}catch(e){document.getElementById('out').textContent='ERROR: '+e.message;}"+"<\/script>";
+    } else if(bahasa==="json"){
+      try{JSON.parse(kode);htmlFull="<pre style='padding:10px'>JSON Valid</pre><pre style='padding:10px;background:#f4f4f4'>"+esc(kode)+"</pre>";}
+      catch(e){htmlFull="<pre style='padding:10px;background:#7f1d1d;color:#fff'>JSON Error: "+esc(e.message)+"</pre>";}
+    } else {
+      htmlFull="<pre style='padding:10px'>"+esc(kode)+"</pre>";
+    }
+    
+    if(lastPreviewUrl) URL.revokeObjectURL(lastPreviewUrl);
+    var blob=new Blob([htmlFull],{type:"text/html"});
+    lastPreviewUrl=URL.createObjectURL(blob);
+    document.getElementById("previewFrame").src=lastPreviewUrl;
+    document.getElementById("previewBox").style.display="flex";
+    document.getElementById("hasilBtn").style.display="block";
+    setStatus("Preview aktif");
+  });
 }
-async function ambilIngatanBersih(){try{var all=await dbAll("ingatan");var b=[];all.forEach(function(it){(it.hasilKlik||[]).forEach(function(k){if(k.hasil&&k.hasil.indexOf("Berhasil")!==-1) b.push(k.teks);});});return [...new Set(b)];}catch(e){return [];}}
+
+async function ambilIngatanBersih(){
+  try{
+    var all=await dbAll("ingatan");
+    var b=[];
+    all.forEach(function(it){
+      (it.hasilKlik||[]).forEach(function(k){
+        if(k.hasil&&k.hasil.indexOf("Berhasil")!==-1) b.push(k.teks);
+      });
+    });
+    return [...new Set(b)];
+  }catch(e){return [];}
+}
+
 async function tesViaRender(){
-var url=getRenderUrl();if(!url){alert("Isi dulu Link Render baru di atas!");return null;}
-var files=await dbAll("files");var html=gabungSemuaFile(files);setStatus("Playwright di Render lagi tes tombol...");
-var res=await fetch(url+"/tes-tombol",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({html:html})});
-var data=await res.json();if(data.error) throw new Error(data.error);
-await dbPut("ingatan",{waktu:Date.now(),total:data.total||0,hasilKlik:data.hasilKlik||[]});return data;
+  var url=getRenderUrl();
+  if(!url){alert("Isi dulu 'Link Render baru' di pengaturan atas!");return null;}
+  var files=await dbAll("files");
+  var html=gabungSemuaFile(files);
+  setStatus("Playwright di Render sedang tes tombol...");
+  var res=await fetch(url+"/tes-tombol",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({html:html})});
+  var data=await res.json();
+  if(data.error) throw new Error(data.error);
+  await dbPut("ingatan",{waktu:Date.now(),total:data.total||0,hasilKlik:data.hasilKlik||[]});
+  return data;
 }
+
 async function jalanOtomatisSampaiBersih(){
-var files=await dbAll("files");if(!files.length){alert("Import Folder dulu.");return;}
-if(!confirm("Jalan Otomatis Sampai Bersih?\n\n1. Nemotron cek + rencana\n2. Playwright di Render tes semua tombol\n3. Muse Ember perbaiki yang rusak\n4. Ulang sampai bersih, max 3x\n\nLanjut?")) return;
-for(var putaran=1;putaran<=3;putaran++){
-try{
-setStatus("Putaran "+putaran+"/3: Nemotron cek mendalam...");
-var bersih=await ambilIngatanBersih();
-var laporan=await panggilOpenRouter(MODEL_NEMOTRON,"Kamu senior QA + perencana tes. Cek mendalam semua file sebagai 1 aplikasi. Buatkan rencana tes Playwright yang mendalam. Tombol sudah bersih jangan cek lagi: "+bersih.join(", "),"Total "+files.length+" file. Cari bug dan list tombol yang rusak + rencana tesnya.\n\n"+gabungSemuaFile(files).slice(0,900000));
-setStatus("Putaran "+putaran+"/3: Playwright di Render tes tombol...");
-var hasilTes=await tesViaRender();if(!hasilTes) return;
-var rusak=(hasilTes.hasilKlik||[]).filter(function(x){return x.hasil.indexOf("Gagal")!==-1;});
-if(rusak.length===0){setStatus("Bersih di putaran "+putaran);tampilLaporan("BERSIH - Putaran "+putaran+"/3","Laporan Nemotron:\n"+laporan+"\n\nHasil Tes Playwright di Render:\nTotal "+hasilTes.total+" tombol, 0 rusak.");return;}
-setStatus("Putaran "+putaran+"/3: Muse Ember perbaiki "+rusak.length+" yang rusak...");
-var perbaikan=await panggilOpenRouter(MODEL_MUSE_EMBER,"Kamu programmer senior. Perbaiki kode berdasarkan laporan Nemotron + hasil tes Playwright. Kembalikan HANYA kode file yang rusak, tanpa penjelasan.","Laporan Nemotron:\n"+laporan+"\n\nTombol rusak dari Playwright:\n"+JSON.stringify(rusak)+"\n\nKode gabungan:\n"+gabungSemuaFile(files).slice(0,800000));
-tampilLaporan("Putaran "+putaran+"/3 - Perbaikan Muse Ember","Tombol rusak: "+rusak.length+"\n\nPerbaikan dari Muse Ember:\n"+perbaikan.slice(0,5000)+"\n\nCopy perbaikan ini ke file yang rusak, lalu Auto Loop akan tes lagi di putaran berikutnya.");
-}catch(e){setStatus("Putaran "+putaran+" gagal: "+e.message);alert("Putaran "+putaran+" gagal: "+e.message);return;}
+  var files=await dbAll("files");
+  if(!files.length){alert("Import Folder dulu.");return;}
+  
+  // PERBAIKAN BUG #5: Cek ukuran sebelum kirim ke AI
+  var totalSize = gabungSemuaFile(files).length;
+  if(totalSize > 800000) {
+    if(!confirm("PERINGATAN: Total kode sangat besar ("+(totalSize/1000).toFixed(1)+" KB). AI mungkin akan memotong kode. Lanjutkan?")) return;
+  }
+
+  if(!confirm("Jalan Otomatis Sampai Bersih?\n\n1. Nemotron cek + rencana\n2. Playwright di Render tes semua tombol\n3. Muse Ember perbaiki yang rusak\n4. Ulang sampai bersih, max 3x\n\nLanjut?")) return;
+  
+  for(var putaran=1;putaran<=3;putaran++){
+    try{
+      setStatus("Putaran "+putaran+"/3: Nemotron cek mendalam...");
+      var bersih=await ambilIngatanBersih();
+      var kodeUntukAI = gabungSemuaFile(files).slice(0, 900000); // Batas aman
+      var laporan=await panggilOpenRouter(MODEL_NEMOTRON,
+        "Kamu senior QA + perencana tes. Cek mendalam semua file sebagai 1 aplikasi. Buatkan rencana tes Playwright yang mendalam. Tombol sudah bersih jangan cek lagi: "+bersih.join(", "),
+        "Total "+files.length+" file. Cari bug dan list tombol yang rusak + rencana tesnya.\n\n"+kodeUntukAI
+      );
+      
+      setStatus("Putaran "+putaran+"/3: Playwright di Render tes tombol...");
+      var hasilTes=await tesViaRender();
+      if(!hasilTes) return;
+      
+      var rusak=(hasilTes.hasilKlik||[]).filter(function(x){return x.hasil&&x.hasil.indexOf("Gagal")!==-1;});
+      if(rusak.length===0){
+        setStatus("Bersih di putaran "+putaran);
+        tampilLaporan("BERSIH - Putaran "+putaran+"/3","Laporan Nemotron:\n"+laporan+"\n\nHasil Tes Playwright di Render:\nTotal "+hasilTes.total+" tombol, 0 rusak.");
+        return;
+      }
+      
+      setStatus("Putaran "+putaran+"/3: Muse Ember perbaiki "+rusak.length+" yang rusak...");
+      var perbaikan=await panggilOpenRouter(MODEL_MUSE_EMBER,
+        "Kamu programmer senior. Perbaiki kode berdasarkan laporan Nemotron + hasil tes Playwright. Kembalikan HANYA kode file yang rusak, tanpa penjelasan.",
+        "Laporan Nemotron:\n"+laporan+"\n\nTombol rusak dari Playwright:\n"+JSON.stringify(rusak)+"\n\nKode gabungan:\n"+kodeUntukAI.slice(0, 800000)
+      );
+      
+      tampilLaporan("Putaran "+putaran+"/3 - Perbaikan Muse Ember","Tombol rusak: "+rusak.length+"\n\nPerbaikan dari Muse Ember:\n"+perbaikan.slice(0, 5000)+"\n\n[Copy perbaikan ini ke file yang rusak, lalu Auto Loop akan tes lagi di putaran berikutnya.]");
+      
+      // Jeda sebentar agar UI tidak freeze total
+      await new Promise(r => setTimeout(r, 1000));
+    }catch(e){
+      setStatus("Putaran "+putaran+" gagal: "+e.message);
+      alert("Putaran "+putaran+" gagal: "+e.message);
+      return;
+    }
+  }
+  setStatus("Sudah 3 putaran, masih ada yang rusak.");
+  alert("Sudah 3 putaran, masih ada yang rusak. Cek laporan terakhir.");
 }
-setStatus("Sudah 3 putaran, masih ada yang rusak.");alert("Sudah 3 putaran, masih ada yang rusak. Cek laporan terakhir.");
-}
+
 function encodePath(n){return n.split("/").map(function(p){return encodeURIComponent(p);}).join("/");}
-function ghSyncSemua(){var repo=document.getElementById("inpGhRepo").value.trim();var token=document.getElementById("inpGhToken").value.trim();if(!repo||!token){alert("Isi repo dan token!");return;}if(!confirm("Sync SEMUA file ke GitHub "+repo+"?")) return;setStatus("Sync...");dbAll("files").then(function(files){var j=Promise.resolve();var s=0,g=0;files.forEach(function(f){j=j.then(function(){var path=encodePath(f.nama);return fetch("https://api.github.com/repos/"+repo+"/contents/"+path,{headers:{Authorization:"Bearer "+token}}).then(function(r){return r.json();}).then(function(cj){var sha=cj.sha||undefined;var bytes=new TextEncoder().encode(f.isi||"");var bin="";bytes.forEach(function(b){bin+=String.fromCharCode(b);});return fetch("https://api.github.com/repos/"+repo+"/contents/"+path,{method:"PUT",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({message:"Sync dari M@vix V14 - "+f.nama,content:btoa(bin),sha:sha})});}).then(function(r){if(r.ok) s++;else g++;}).catch(function(){g++;});});});return j.then(function(){setStatus("Sync selesai: "+s+" berhasil, "+g+" gagal");});});}
-function ghPullRecursive(path,token,repo){path=path||"";return fetch("https://api.github.com/repos/"+repo+"/contents/"+encodePath(path),{headers:{Authorization:"Bearer "+token}}).then(function(r){return r.json();}).then(function(list){if(!Array.isArray(list)) return Promise.resolve();var j=Promise.resolve();list.forEach(function(item){if(item.type==="dir"){j=j.then(function(){return ghPullRecursive(item.path,token,repo);});}else if(item.type==="file"){j=j.then(function(){return fetch(item.download_url).then(function(r){return r.text();}).then(function(teks){return dbAll("files").then(function(all){var lama=all.find(function(x){return x.nama===item.path;});if(lama){lama.isi=teks;return dbPut("files",lama);}return dbPut("files",{nama:item.path,folder:0,isi:teks,bahasa:tebakBahasa(item.path),diubah:Date.now()});});});});}});return j;});}
-function ghPullSemua(){var repo=document.getElementById("inpGhRepo").value.trim();var token=document.getElementById("inpGhToken").value.trim();if(!repo||!token){alert("Isi repo dan token!");return;}setStatus("Pull dari GitHub...");ghPullRecursive("",token,repo).then(function(){setStatus("Pull selesai");renderFileList();}).catch(function(e){setStatus("Pull gagal: "+e.message);});}
-function monacoLang(b){if(b==="typescript") return "typescript";if(b==="css") return "css";if(b==="json") return "json";if(b==="svg") return "xml";return b;}
-function tebakBahasa(n){n=(n||"").toLowerCase();if(n.endsWith(".js")) return "javascript";if(n.endsWith(".css")) return "css";if(n.endsWith(".ts")) return "typescript";if(n.endsWith(".json")) return "json";if(n.endsWith(".svg")) return "svg";return "html";}
-function renderFileList(){return Promise.all([dbAll("files"),dbAll("folders")]).then(function(arr){var files=arr[0],folders=arr[1];var el=document.getElementById("fileList");var html="";folders.forEach(function(f){html+="<div class='folderRow'>"+esc(f.nama)+"</div>";files.filter(function(x){return x.folder===f.id;}).forEach(function(file){html+="<div class='fileRow "+(file.id===fileAktifId?"aktif":"")+"' data-file='"+file.id+"'>"+esc(file.nama)+" <span data-rename='"+file.id+"' style='float:right;margin-left:4px'>✏️</span><span data-hapus='"+file.id+"' style='float:right;color:#ff6b6b'>🗑️</span></div>";});});var tanpa=files.filter(function(x){return !x.folder;});html+="<div class='folderRow'>Tanpa Folder</div>";tanpa.forEach(function(file){html+="<div class='fileRow "+(file.id===fileAktifId?"aktif":"")+"' data-file='"+file.id+"'>"+esc(file.nama)+" <span data-rename='"+file.id+"' style='float:right;margin-left:4px'>✏️</span><span data-hapus='"+file.id+"' style='float:right;color:#ff6b6b'>🗑️</span></div>";});el.innerHTML=html;});}
-function bukaFile(id){if(fileAktifId&&editor&&adaPerubahan) simpan(false);dbGet("files",id).then(function(f){if(!f) return;fileAktifId=id;bahasa=f.bahasa||tebakBahasa(f.nama);adaPerubahan=false;if(editor){var old=editor.getModel();var model=monaco.editor.createModel(f.isi||"",monacoLang(bahasa));editor.setModel(model);if(old) old.dispose();}document.querySelectorAll(".tabs button[data-lang]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-lang")===bahasa);});setStatus("Buka: "+f.nama);renderFileList();updateBreadcrumb();});}
-function simpan(tampil){if(!editor) return Promise.resolve();if(!fileAktifId) return Promise.resolve();adaPerubahan=true;return dbGet("files",fileAktifId).then(function(f){if(!f) return;var isiBaru=editor.getValue();if(f.isi!==isiBaru) simpanHistory(fileAktifId,f.isi||"");f.isi=isiBaru;f.diubah=Date.now();return dbPut("files",f);}).then(function(){if(tampil!==false) setStatus("Tersimpan");adaPerubahan=false;});}
-function gantiBahasa(l){bahasa=l;if(editor){var isi=editor.getValue();var old=editor.getModel();var model=monaco.editor.createModel(isi,monacoLang(bahasa));editor.setModel(model);if(old) old.dispose();}document.querySelectorAll(".tabs button[data-lang]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-lang")===l);});if(fileAktifId) dbGet("files",fileAktifId).then(function(f){if(f){f.bahasa=l;dbPut("files",f);}});updateBreadcrumb();}
-function sisipTeks(t){if(!editor) return;var sel=editor.getSelection();var pos=sel?sel.getStartPosition():editor.getPosition();var peta={"()":1,"{}":1,"[]":1,'""':1};editor.executeEdits("",[{range:new monaco.Range(pos.lineNumber,pos.column,pos.lineNumber,pos.column),text:t}]);if(peta[t]) editor.setPosition({lineNumber:pos.lineNumber,column:pos.column+1});editor.focus();}
+
+function ghSyncSemua(){
+  var repo=document.getElementById("inpGhRepo").value.trim();
+  var token=document.getElementById("inpGhToken").value.trim();
+  if(!repo||!token){alert("Isi repo dan token GitHub dulu!");return;}
+  if(!confirm("Sync SEMUA file ke GitHub "+repo+"?")) return;
+  setStatus("Sync ke GitHub...");
+  dbAll("files").then(function(files){
+    var j=Promise.resolve();
+    var s=0,g=0;
+    files.forEach(function(f){
+      j=j.then(function(){
+        var path=encodePath(f.nama);
+        return fetch("https://api.github.com/repos/"+repo+"/contents/"+path,{headers:{Authorization:"Bearer "+token}})
+        .then(function(r){return r.json();})
+        .then(function(cj){
+          var sha=cj.sha||undefined;
+          // PERBAIKAN BUG #1: Gunakan utf8ToBase64
+          return fetch("https://api.github.com/repos/"+repo+"/contents/"+path,{
+            method:"PUT",
+            headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+            body:JSON.stringify({message:"Sync dari M@vix V14 - "+f.nama, content:utf8ToBase64(f.isi), sha:sha})
+          });
+        }).then(function(r){
+          if(r.ok) s++; else g++;
+        }).catch(function(){g++;});
+      });
+    });
+    return j.then(function(){
+      setStatus("Sync selesai: "+s+" berhasil, "+g+" gagal");
+      alert("Sync selesai:\nBerhasil: "+s+"\nGagal: "+g);
+    });
+  });
+}
+
+function ghPullRecursive(path,token,repo){
+  path=path||"";
+  return fetch("https://api.github.com/repos/"+repo+"/contents/"+encodePath(path),{headers:{Authorization:"Bearer "+token}})
+  .then(function(r){
+    if(!r.ok) throw new Error("Gagal ambil daftar file");
+    return r.json();
+  }).then(function(list){
+    if(!Array.isArray(list)) return Promise.resolve();
+    var j=Promise.resolve();
+    list.forEach(function(item){
+      if(item.type==="dir"){
+        j=j.then(function(){return ghPullRecursive(item.path,token,repo);});
+      }else if(item.type==="file"){
+        j=j.then(function(){
+          return fetch(item.download_url).then(function(r){return r.text();})
+          .then(function(teks){
+            return dbAll("files").then(function(all){
+              var lama=all.find(function(x){return x.nama===item.path;});
+              if(lama){
+                lama.isi=teks;
+                return dbPut("files",lama);
+              }
+              return dbPut("files",{nama:item.path,folder:0,isi:teks,bahasa:tebakBahasa(item.path),diubah:Date.now()});
+            });
+          });
+        });
+      }
+    });
+    return j;
+  });
+}
+
+function ghPullSemua(){
+  var repo=document.getElementById("inpGhRepo").value.trim();
+  var token=document.getElementById("inpGhToken").value.trim();
+  if(!repo||!token){alert("Isi repo dan token GitHub dulu!");return;}
+  setStatus("Pull dari GitHub...");
+  ghPullRecursive("",token,repo).then(function(){
+    setStatus("Pull selesai");
+    renderFileList();
+    alert("Pull dari GitHub selesai!");
+  }).catch(function(e){
+    setStatus("Pull gagal: "+e.message);
+    alert("Pull gagal: "+e.message);
+  });
+}
+
+function monacoLang(b){
+  if(b==="typescript") return "typescript";
+  if(b==="css") return "css";
+  if(b==="json") return "json";
+  if(b==="svg") return "xml";
+  return b;
+}
+
+function tebakBahasa(n){
+  n=(n||"").toLowerCase();
+  if(n.endsWith(".js")) return "javascript";
+  if(n.endsWith(".css")) return "css";
+  if(n.endsWith(".ts")) return "typescript";
+  if(n.endsWith(".json")) return "json";
+  if(n.endsWith(".svg")) return "svg";
+  return "html";
+}
+
+function renderFileList(){
+  return Promise.all([dbAll("files"),dbAll("folders")]).then(function(arr){
+    var files=arr[0],folders=arr[1];
+    var el=document.getElementById("fileList");
+    var html="";
+    folders.forEach(function(f){
+      html+="<div class='folderRow'>📁 "+esc(f.nama)+"</div>";
+      files.filter(function(x){return x.folder===f.id;}).forEach(function(file){
+        html+="<div class='fileRow "+(file.id===fileAktifId?"aktif":"")+"' data-file='"+file.id+"'>"+esc(file.nama)+" <span data-rename='"+file.id+"' style='float:right;margin-left:4px'>✏️</span><span data-hapus='"+file.id+"' style='float:right;color:#ff6b6b'>🗑️</span></div>";
+      });
+    });
+    var tanpa=files.filter(function(x){return !x.folder;});
+    if(tanpa.length) {
+      html+="<div class='folderRow'>📄 Tanpa Folder</div>";
+      tanpa.forEach(function(file){
+        html+="<div class='fileRow "+(file.id===fileAktifId?"aktif":"")+"' data-file='"+file.id+"'>"+esc(file.nama)+" <span data-rename='"+file.id+"' style='float:right;margin-left:4px'>✏️</span><span data-hapus='"+file.id+"' style='float:right;color:#ff6b6b'>🗑️</span></div>";
+      });
+    }
+    el.innerHTML=html;
+  });
+}
+
+// PERBAIKAN BUG #2: Async/Await untuk mencegah race condition
+async function bukaFile(id){
+  if(fileAktifId && editor && adaPerubahan) {
+    await simpan(false); // Tunggu simpan selesai
+  }
+  dbGet("files",id).then(function(f){
+    if(!f) return;
+    fileAktifId=id;
+    bahasa=f.bahasa||tebakBahasa(f.nama);
+    adaPerubahan=false;
+    if(editor){
+      var old=editor.getModel();
+      var model=monaco.editor.createModel(f.isi||"",monacoLang(bahasa));
+      editor.setModel(model);
+      if(old) old.dispose();
+    }
+    document.querySelectorAll(".tabs button[data-lang]").forEach(function(b){
+      b.classList.toggle("active",b.getAttribute("data-lang")===bahasa);
+    });
+    setStatus("Buka: "+f.nama);
+    renderFileList();
+    updateBreadcrumb();
+    // Tutup sidebar di mobile setelah pilih file
+    document.getElementById("sidebar").classList.remove("buka");
+    document.getElementById("overlaySidebar").classList.remove("buka");
+  });
+}
+
+async function simpan(tampil){
+  if(!editor) return Promise.resolve();
+  if(!fileAktifId) return Promise.resolve();
+  adaPerubahan=true;
+  return dbGet("files",fileAktifId).then(function(f){
+    if(!f) return;
+    var isiBaru=editor.getValue();
+    if(f.isi!==isiBaru) simpanHistory(fileAktifId,f.isi||"");
+    f.isi=isiBaru;
+    f.diubah=Date.now();
+    return dbPut("files",f);
+  }).then(function(){
+    if(tampil!==false) setStatus("Tersimpan");
+    adaPerubahan=false;
+  });
+}
+
+function gantiBahasa(l){
+  bahasa=l;
+  if(editor){
+    var isi=editor.getValue();
+    var old=editor.getModel();
+    var model=monaco.editor.createModel(isi,monacoLang(bahasa));
+    editor.setModel(model);
+    if(old) old.dispose();
+  }
+  document.querySelectorAll(".tabs button[data-lang]").forEach(function(b){
+    b.classList.toggle("active",b.getAttribute("data-lang")===l);
+  });
+  if(fileAktifId) {
+    dbGet("files",fileAktifId).then(function(f){
+      if(f){f.bahasa=l;dbPut("files",f);}
+    });
+  }
+  updateBreadcrumb();
+}
+
+function sisipTeks(t){
+  if(!editor) return;
+  var sel=editor.getSelection();
+  var pos=sel?sel.getStartPosition():editor.getPosition();
+  var peta={"()":1,"{}":1,"[]":1,'""':1};
+  editor.executeEdits("",[{range:new monaco.Range(pos.lineNumber,pos.column,pos.lineNumber,pos.column),text:t}]);
+  if(peta[t]) editor.setPosition({lineNumber:pos.lineNumber,column:pos.column+1});
+  editor.focus();
+}
+
 require.config({paths:{vs:"https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs"}});
-require(["vs/editor/editor.main"],function(){editor=monaco.editor.create(document.getElementById("editor"),{value:"<!-- M@vix V14 -->\n<h1>Halo, ini M@vix V14</h1>\n<p>1. Isi API Key + Link Render\n2. Klik Import Folder\n3. Klik Jalan Otomatis Sampai Bersih</p>",language:"html",theme:"vs-dark",fontSize:15,minimap:{enabled:false},wordWrap:"on",automaticLayout:true});editor.onDidChangeModelContent(function(){adaPerubahan=true;updateBreadcrumb();});editor.onDidChangeCursorPosition(function(){updateBreadcrumb();});dbAll("files").then(function(files){if(files.length===0){return dbPut("folders",{nama:"bos"}).then(function(fid){return dbPut("files",{nama:"index.html",folder:fid,isi:"<h1>Halo Aplikasi</h1>",bahasa:"html",diubah:Date.now()});});}}).then(function(){return renderFileList();}).then(function(){return dbAll("files");}).then(function(all){if(all.length) bukaFile(all[0].id);});});
+require(["vs/editor/editor.main"],function(){
+  editor=monaco.editor.create(document.getElementById("editor"),{
+    value:"<!-- M@vix V14 -->\n<h1>Halo, ini M@vix V14</h1>\n<p>1. Isi API Key + Link Render<br>2. Klik Import & Scan<br>3. Klik Auto Loop Bersih</p>",
+    language:"html",
+    theme:"vs-dark",
+    fontSize:14,
+    minimap:{enabled:false},
+    wordWrap:"on",
+    automaticLayout:true
+  });
+  editor.onDidChangeModelContent(function(){adaPerubahan=true;updateBreadcrumb();});
+  editor.onDidChangeCursorPosition(function(){updateBreadcrumb();});
+  
+  dbAll("files").then(function(files){
+    if(files.length===0){
+      return dbPut("folders",{nama:"default"}).then(function(fid){
+        return dbPut("files",{nama:"index.html",folder:fid,isi:"<h1>Halo Aplikasi</h1>",bahasa:"html",diubah:Date.now()});
+      });
+    }
+  }).then(function(){
+    return renderFileList();
+  }).then(function(){
+    return dbAll("files");
+  }).then(function(all){
+    if(all.length) bukaFile(all[0].id);
+  });
+});
+
+// Event Delegation
 document.addEventListener("click",function(e){
-var h=e.target.closest("[data-hapus]");if(h){e.stopPropagation();var id=parseInt(h.getAttribute("data-hapus"));if(confirm("Hapus file ini?")){dbDelete("files",id).then(function(){if(fileAktifId===id) fileAktifId=null;renderFileList();setStatus("File dihapus");});}return;}
-var r=e.target.closest("[data-rename]");if(r){e.stopPropagation();var id2=parseInt(r.getAttribute("data-rename"));dbGet("files",id2).then(function(f){var baru=prompt("Nama baru:",f.nama);if(baru){f.nama=baru;f.bahasa=tebakBahasa(baru);dbPut("files",f).then(renderFileList);}});return;}
-var f=e.target.closest("[data-file]");if(f){bukaFile(parseInt(f.getAttribute("data-file")));return;}});
+  var h=e.target.closest("[data-hapus]");
+  if(h){
+    e.stopPropagation();
+    var id=parseInt(h.getAttribute("data-hapus"));
+    if(confirm("Hapus file ini?")){
+      dbDelete("files",id).then(function(){
+        if(fileAktifId===id) fileAktifId=null;
+        renderFileList();
+        setStatus("File dihapus");
+      });
+    }
+    return;
+  }
+  
+  var r=e.target.closest("[data-rename]");
+  if(r){
+    e.stopPropagation();
+    var id2=parseInt(r.getAttribute("data-rename"));
+    dbGet("files",id2).then(function(f){
+      var baru=prompt("Nama baru:",f.nama);
+      if(baru){
+        f.nama=baru;
+        f.bahasa=tebakBahasa(baru);
+        dbPut("files",f).then(renderFileList);
+      }
+    });
+    return;
+  }
+  
+  var f=e.target.closest("[data-file]");
+  if(f){
+    bukaFile(parseInt(f.getAttribute("data-file")));
+    return;
+  }
+});
+
+// Tombol Mobile Menu
+document.getElementById("btnMobileMenu").addEventListener("click", function(){
+  document.getElementById("sidebar").classList.toggle("buka");
+  document.getElementById("overlaySidebar").classList.toggle("buka");
+});
+document.getElementById("overlaySidebar").addEventListener("click", function(){
+  document.getElementById("sidebar").classList.remove("buka");
+  this.classList.remove("buka");
+});
+
 document.getElementById("btnJalan").addEventListener("click",jalankanBetulan);
 document.getElementById("btnTutupPreview").addEventListener("click",function(){document.getElementById("previewBox").style.display="none";});
 document.getElementById("btnAutoLoop").addEventListener("click",jalanOtomatisSampaiBersih);
 document.getElementById("btnGhSync").addEventListener("click",ghSyncSemua);
 document.getElementById("btnGhPull").addEventListener("click",ghPullSemua);
 document.getElementById("btnSimpan").addEventListener("click",function(){simpan(true);});
-document.getElementById("btnFileBaru").addEventListener("click",function(){var n=prompt("Nama file:");if(!n) return;dbPut("files",{nama:n,folder:0,isi:"",bahasa:tebakBahasa(n),diubah:Date.now()}).then(function(id){renderFileList();bukaFile(id);});});
-document.getElementById("btnFolderBaru").addEventListener("click",function(){var n=prompt("Nama folder:");if(!n) return;dbPut("folders",{nama:n}).then(renderFileList);});
-document.getElementById("btnImportFolder").addEventListener("click",function(){document.getElementById("importFolderInput").click();});
-document.getElementById("importFolderInput").addEventListener("change",function(ev){if(ev.target.files.length) importFolderManual(ev.target.files);ev.target.value="";});
-document.getElementById("btnCari").addEventListener("click",function(){if(editor) editor.getAction("actions.find").run();});
-document.querySelectorAll("#quickBar button[data-sisip]").forEach(function(btn){btn.addEventListener("click",function(){sisipTeks(btn.getAttribute("data-sisip"));});});
-document.querySelectorAll(".tabs button[data-lang]").forEach(function(btn){btn.addEventListener("click",function(){gantiBahasa(btn.getAttribute("data-lang"));});});
-document.getElementById("btnFokus").addEventListener("click",function(){var on=document.body.classList.toggle("fokus");this.textContent=on?"Keluar Fokus":"Fokus";setStatus(on?"Mode Fokus aktif":"Mode Fokus mati");});
-document.getElementById("btnSiangMalam").addEventListener("click",function(){var siang=document.body.classList.toggle("siang");this.textContent=siang?"🌙 Malam":"☀️ Siang";if(editor) monaco.editor.setTheme(siang?"vs":"vs-dark");setStatus(siang?"Mode Siang":"Mode Malam");});
-document.getElementById("btnHistory").addEventListener("click",function(){if(!fileAktifId){alert("Buka file dulu");return;}dbAll("history").then(function(all){var milik=all.filter(function(x){return x.fileId===fileAktifId;}).sort(function(a,b){return b.waktu-a.waktu;});var list=document.getElementById("historyList");if(!milik.length) list.innerHTML="<p>Belum ada history.</p>";else list.innerHTML=milik.map(function(h){return "<div class='historyItem' data-his='"+h.id+"'>"+new Date(h.waktu).toLocaleString("id-ID")+" - "+esc((h.isi||"").slice(0,80))+"...</div>";}).join("");document.getElementById("historyBox").style.display="flex";list.querySelectorAll(".historyItem").forEach(function(item){item.addEventListener("click",function(){var id=parseInt(item.getAttribute("data-his"));dbGet("history",id).then(function(h){if(h&&editor){if(confirm("Kembalikan ke versi ini?")){editor.setValue(h.isi||"");setStatus("Dikembalikan");document.getElementById("historyBox").style.display="none";}}});});});});});
+
+document.getElementById("btnFileBaru").addEventListener("click",function(){
+  var n=prompt("Nama file (cth: style.css):");
+  if(!n) return;
+  dbPut("files",{nama:n,folder:0,isi:"",bahasa:tebakBahasa(n),diubah:Date.now()}).then(function(id){
+    renderFileList();
+    bukaFile(id);
+  });
+});
+
+document.getElementById("btnFolderBaru").addEventListener("click",function(){
+  var n=prompt("Nama folder:");
+  if(!n) return;
+  dbPut("folders",{nama:n}).then(renderFileList);
+});
+
+document.getElementById("btnImportFolder").addEventListener("click",function(){
+  document.getElementById("importFolderInput").click();
+});
+
+document.getElementById("importFolderInput").addEventListener("change",function(ev){
+  if(ev.target.files.length) importFolderManual(ev.target.files);
+  ev.target.value=""; // Reset agar bisa pilih folder yang sama lagi
+});
+
+document.getElementById("btnCari").addEventListener("click",function(){
+  if(editor) editor.getAction("actions.find").run();
+});
+
+document.querySelectorAll("#quickBar button[data-sisip]").forEach(function(btn){
+  btn.addEventListener("click",function(){sisipTeks(btn.getAttribute("data-sisip"));});
+});
+
+document.querySelectorAll(".tabs button[data-lang]").forEach(function(btn){
+  btn.addEventListener("click",function(){gantiBahasa(btn.getAttribute("data-lang"));});
+});
+
+document.getElementById("btnFokus").addEventListener("click",function(){
+  var on=document.body.classList.toggle("fokus");
+  this.textContent=on?"Keluar Fokus":"Fokus";
+  setStatus(on?"Mode Fokus aktif":"Mode Fokus mati");
+});
+
+document.getElementById("btnSiangMalam").addEventListener("click",function(){
+  var siang=document.body.classList.toggle("siang");
+  this.textContent=siang?"🌙":"☀️";
+  if(editor) monaco.editor.setTheme(siang?"vs":"vs-dark");
+  setStatus(siang?"Mode Siang":"Mode Malam");
+  // Update theme color meta tag untuk mobile browser
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", siang ? "#F2EDE3" : "#1E1A17");
+});
+
+document.getElementById("btnHistory").addEventListener("click",function(){
+  if(!fileAktifId){alert("Buka file dulu");return;}
+  dbAll("history").then(function(all){
+    var milik=all.filter(function(x){return x.fileId===fileAktifId;}).sort(function(a,b){return b.waktu-a.waktu;});
+    var list=document.getElementById("historyList");
+    if(!milik.length) list.innerHTML="<p>Belum ada history.</p>";
+    else list.innerHTML=milik.map(function(h){
+      return "<div class='historyItem' data-his='"+h.id+"'>"+new Date(h.waktu).toLocaleString("id-ID")+" - "+esc((h.isi||"").slice(0,80))+"...</div>";
+    }).join("");
+    document.getElementById("historyBox").style.display="flex";
+    list.querySelectorAll(".historyItem").forEach(function(item){
+      item.addEventListener("click",function(){
+        var id=parseInt(item.getAttribute("data-his"));
+        dbGet("history",id).then(function(h){
+          if(h&&editor){
+            if(confirm("Kembalikan ke versi ini?")){
+              editor.setValue(h.isi||"");
+              setStatus("Dikembalikan ke versi lama");
+              document.getElementById("historyBox").style.display="none";
+            }
+          }
+        });
+      });
+    });
+  });
+});
+
 document.getElementById("btnTutupHistory").addEventListener("click",function(){document.getElementById("historyBox").style.display="none";});
 document.getElementById("btnTutupLaporan").addEventListener("click",function(){document.getElementById("laporanBox").style.display="none";});
-document.getElementById("hasilBtn").addEventListener("click",function(){if(lastPreviewUrl) document.getElementById("previewBox").style.display="flex";else jalankanBetulan();});
+
+document.getElementById("hasilBtn").addEventListener("click",function(){
+  if(lastPreviewUrl) document.getElementById("previewBox").style.display="flex";
+  else jalankanBetulan();
+});
 </script>
 </body>
 </html>
