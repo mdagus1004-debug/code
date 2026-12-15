@@ -1,6 +1,6 @@
 {
-  "name": "mavix-v14",
-  "version": "1.0.0",
+  "name": "mavix-v15",
+  "version": "15.0.0",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
